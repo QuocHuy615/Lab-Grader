@@ -1,0 +1,144 @@
+# LeeTKOB architecture
+
+This repository is an npm workspace containing a React frontend and an Express
+backend. Node.js 22.12+ (within Node 22), TypeScript and one root lockfile are used.
+Install from the root with `npm ci`; do not maintain separate app lockfiles.
+
+## Directory map
+
+```text
+apps/
+  frontend/
+    src/
+      app/                 React shell, browser routing, overview page
+      features/
+        auth/pages/        Account page scaffold
+        classes/pages/     Class page scaffold
+        labs/pages/        Lab page scaffold
+        submissions/pages/ Submission page scaffold
+        reviews/           Review page scaffold, public API types/client
+      components/          Reusable presentation components
+      lib/                 HTTP client; no SQL or server secrets
+      styles/              Global styles
+  backend/
+    src/
+      app.ts               Express composition; no listener or SQL
+      app.types.ts         Injected application dependencies
+      index.ts             HTTP process entry point
+      config/              Root-relative environment and filesystem paths
+      modules/
+        auth/              Principal types and existing TA middleware
+        classes/           Documented boundary; endpoints pending
+        labs/              Transactional repository and domain types
+        submissions/       Documented boundary; endpoints/queue pending
+        reviews/           Router/controller/validation/service/repository/types
+      db/                  Shared pool, transaction helper, migration runner
+      shared/http/         Problem Details and error middleware
+      fixtures/            Explicit synthetic PA2 demo dependencies
+      worker/              Documented separate-process boundary; pending
+      judge/               Documented sandbox boundary; pending
+      checker/             Documented hard-rule/model/CLI boundary; pending
+    tests/                 HTTP contracts and process startup tests
+    integration/           Real PostgreSQL integration tests
+db/migrations/             Versioned SQL, unchanged by this reorganization
+docker/                    Trusted PostgreSQL initialization script
+scripts/                   Root database administration commands
+docs/                      Contracts, architecture, setup and evidence
+compose.yaml               PostgreSQL infrastructure
+```
+
+Boundaries marked pending contain explanatory READMEs, not placeholder services
+that pretend to be working. The frontend is a navigable scaffold, not a completed
+PA3 product flow. Real authentication, lab HTTP creation, submissions, worker,
+sandbox and model checks remain to be built.
+
+## Backend modules
+
+Organize by business capability. Within a module, separate responsibilities when
+they exist:
+
+```text
+routes -> middleware/validation -> controller -> service -> repository -> PostgreSQL
+```
+
+- Routes register URLs and middleware; preserve the documented validation order.
+- Controllers map HTTP requests/results/errors; they do not contain SQL.
+- Validation checks request shapes and field rules.
+- Services coordinate business policy and use repositories; avoid Express types.
+- Repositories own data access and transaction boundaries; avoid HTTP objects.
+- Types define module contracts. Share only what another module actually needs.
+
+The `reviews` module demonstrates these layers and preserves the exact PA2 URL,
+403/404 behavior, pagination and public schema. Its repository still adapts
+injected in-memory data. The `labs` module contains the existing real PostgreSQL
+creation repository; it deliberately does not add a no-op service/controller to
+fill every filename. Add the remaining layers with the real create-lab endpoint.
+
+Authentication middleware preserves the injected token resolver for the existing
+contract tests. Demo tokens are synthetic and opt-in, not production login.
+Server authorization remains mandatory regardless of frontend navigation.
+
+## Frontend features
+
+`app/router.tsx` composes feature pages. Each feature can own its `pages/`,
+`components/`, `api.ts` and `types.ts` as needed. Put reusable UI in `components/`
+and shared HTTP behavior in `lib/api-client.ts`. Features must not import backend
+modules or database clients. ESLint rejects backend imports from browser source.
+
+The review API adapter uses the existing public queue contract and receives a
+token explicitly. It is not wired to an authenticated page yet. The scaffold does
+not persist tokens in browser storage or invent grades/submissions.
+
+## Local commands
+
+From the root, use two terminals:
+
+```sh
+npm run dev:backend
+npm run dev:frontend
+```
+
+The backend uses `http://127.0.0.1:3000`; frontend uses
+`http://127.0.0.1:5173`. `npm run dev` remains an alias for backend development.
+The frontend development proxy forwards `/api/labs/...` to backend `/labs/...`.
+There is no change to the backend API contract and no wildcard CORS permission.
+
+```sh
+npm run lint
+npm run format:check
+npm run typecheck
+npm run test
+npm run test:db
+npm run build
+```
+
+Root typecheck/build commands run both apps. HTTP tests and integration tests
+belong to the backend workspace. Database commands still run from root, including
+`db:init`, `db:up`, `db:migrate` and `db:check`. Backend environment loading finds
+the root `.env` independent of workspace working directory; database commands also
+load root `.env.database`. Shell variables retain precedence.
+
+The full HTTP suite still includes the intentionally red create-lab contract
+tests. Moving the files does not complete or disable those tests. CI retains the
+four named quality checks, the database job, and adds a build job for both apps.
+
+## Build and deployment boundaries
+
+`npm run build` produces `apps/backend/dist/` and `apps/frontend/dist/`. Start the
+compiled backend with root `npm start`; use `npm run preview:frontend` only for
+local inspection, not as the production web server.
+
+For the future VPS deployment, serve frontend static output through a reverse
+proxy such as Nginx, configure browser-route fallback to `index.html`, and proxy
+`/api/` to Express while stripping that prefix. Database ports remain private.
+Deploy the root workspace and migrations alongside backend output so the migration
+runner can locate `db/migrations/` in the same source/compiled layout.
+
+Only public browser configuration belongs in frontend `VITE_*` variables. The
+frontend defaults to same-origin `/api`; never place database passwords or model
+keys there. PostgreSQL has its own persistent volume and ignored secrets.
+
+The eventual worker will be a separate process using shared backend modules; it
+must not run inside HTTP request handlers. The sandbox receives neither database
+secrets nor model secrets nor the Docker socket. This structural refactor does
+not claim to implement those services or their security tests.

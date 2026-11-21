@@ -1,7 +1,7 @@
 # Create lab API contract — version 1 (PA3)
 
 Status: proposed implementation contract. Initial HTTP contract tests are in
-`tests/create-lab.contract.test.mjs`; the endpoint is not implemented yet.
+`apps/backend/tests/create-lab.contract.test.mjs`; the endpoint is not implemented yet.
 
 ## 1. Conventions
 
@@ -261,7 +261,7 @@ Before implementing this endpoint, add contract tests covering:
 Run the initial HTTP suite with:
 
 ```sh
-node --import tsx --test tests/create-lab.contract.test.mjs
+node --import tsx --test apps/backend/tests/create-lab.contract.test.mjs
 ```
 
 It also runs in the normal `npm run test` command and existing CI test job. It
@@ -275,7 +275,7 @@ needs its own tests.
 
 The endpoint implementation is pending, so the initial suite is intentionally
 red. Foundation-level PostgreSQL tests now exist in
-`integration/database.integration.mjs` (see [database setup](../database.md)):
+`apps/backend/integration/database.integration.mjs` (see [database setup](../database.md)):
 they verify migration transactions, stored test text/order and rollback through
 the transaction helper. These do not yet test the create-lab endpoint. Atomic
 creation through HTTP, assignment revocation/class deletion during a transaction,

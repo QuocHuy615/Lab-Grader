@@ -1,0 +1,31 @@
+export interface Lab {
+  labId: string;
+  classId: string;
+}
+
+// Only call with validated API input. actorId comes from server authentication,
+// never from a request body. Limits already include API defaults.
+export interface CreateLabInput {
+  actorId: string;
+  classId: string;
+  title: string;
+  statement: string;
+  opensAt: string;
+  deadline: string;
+  constraints: readonly { text: string; deduction: number }[];
+  tests: readonly { input: string; expectedOutput: string }[];
+  limits: { cpuTimeSeconds: number; memoryLimitMb: number };
+}
+
+export interface CreatedLab {
+  labId: string;
+  classId: string;
+  title: string;
+  statement: string;
+  opensAt: string;
+  deadline: string;
+  constraints: { constraintId: string; text: string; deduction: number }[];
+  testCount: number;
+  limits: { cpuTimeSeconds: number; memoryLimitMb: number };
+  createdAt: string;
+}

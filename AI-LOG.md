@@ -129,3 +129,98 @@ database tooling and its integration tests are committed together.
 
 Rejected: Rewriting previous commits, claiming new CI evidence, committing local
 credentials, pushing changes or creating the submission tag in this step.
+
+## 2026-11-21 — Transactional lab creation repository
+
+Tool: Codex and the Postgres best-practices skill; PostgreSQL locking docs.
+
+Asked for: Implement step 3, creating a lab in one transaction.
+
+Kept: The user's two-import repository stub, moved from `db/lab-repository.ts`
+to `src/db/lab-repository.ts` so it is compiled with the application. Used the
+existing transaction helper, schema, app database role and HTTP contract without
+changing HTTP expectations or applied migrations.
+
+Changed: Added typed validated input/public output and `LabCreationError`.
+Creation locks the class, user role and class membership, then inserts the lab,
+ordered constraints and exact private test text on the same client. Deductions
+are stored as integer hundredths, with a defensive check against silent rounding.
+The optional server clock supports deterministic tests. The returned public
+object is delivered only after commit; failures roll back all inserts.
+
+Rejected: Trusting a role/class list from the caller instead of rechecking the
+database, using a key-share lock for the mutable user role, or swallowing SQL
+failures and leaving partially created data. The repository assumes validated
+request data; authentication, full HTTP validation and endpoint wiring remain
+pending.
+
+Validation: All 19 PostgreSQL integration tests passed (12 new repository cases).
+Tests cover authorized creation, private stored data/order, exact 0.29 deduction
+conversion, SQL-looking input, repeated calls, denied roles/membership, rollback
+on later insert failures and valid retry. Concurrent tests observe actual
+blocking with `pg_blocking_pids`, commit membership/role revocation or class
+deletion, and verify creation rejects without writes. Lint and typecheck passed.
+The existing full HTTP/unit suite remains 48 passed / 182 failed because the
+route is not implemented, with no skips. Repository format check still reports
+12 existing files; changed files pass formatting separately. No commits, pushes,
+tags or VPS changes were made in this step.
+
+## 2026-11-21 — Frontend and modular backend workspaces
+
+Tool: Codex; official npm workspace, Express routing and Vite documentation.
+
+Asked for: Reorganize the project into frontend/backend apps and organize the
+backend by business modules.
+
+Kept: Express 5, Node.js 22, TypeScript, all HTTP expectations, SQL migrations,
+generated local secrets and the existing database. The transactional repository
+and 12 repository tests were already present as uncommitted work; they were
+preserved when moving the backend. No prior commits were rewritten.
+
+Changed: Added `apps/backend` and `apps/frontend` npm workspaces sharing the root
+lockfile and quality commands. Split review queue routing, controller, validation,
+service and in-memory repository into `modules/reviews`; moved authentication to
+`modules/auth`, transactional lab creation/types to `modules/labs`, and HTTP error
+handling to `shared/http`. Added documented boundaries for pending classes,
+submissions, worker, judge and checker behavior. Moved backend tests with their
+application and updated source/startup/migration paths without loosening asserts.
+
+Added a React/TypeScript/Vite frontend with feature directories, browser routing,
+a reusable page scaffold and public review API adapter. Pages explicitly state
+that login/submission/review workflows are pending. Checked package peer ranges;
+kept TypeScript 6 and selected React plugin 5.2.0 with Vite 8.3.8. The workspace
+requires Node 22.12+ within Node 22. Root-relative environment and migration paths
+work in both source and compiled layouts. Added frontend import boundaries to
+ESLint and a CI job building both apps. See [architecture](docs/architecture.md).
+
+Rejected: Importing SQL/backend modules into browser code, exposing root secrets
+as frontend configuration, changing endpoint URLs for the frontend proxy, adding
+empty runtime controllers/services to claim functionality, or disabling the red
+create-lab tests. No production deployment, external messages or model calls.
+
+Validation: `npm ci`, lint, both typechecks and both production builds passed.
+All 19 real database tests passed; root `db:check` and `db:migrate` worked after
+relocation without schema changes. All 43 existing PA2 contract/startup tests
+passed separately. Full HTTP suite remains 48 passed / 182 failed, zero skips,
+matching its baseline before the refactor. A temporary smoke run verified frontend
+HTML, SPA route fallback and the `/api` proxy to the compiled backend's synthetic
+review endpoint; the test servers were stopped afterward. Format check reports
+only three pre-existing root files (`AGENTS.md`, `PA2.md`, `PERMISSIONS.md`);
+all changed source/config/documentation files pass formatting separately. No
+commits, pushes, tags, remote CI results or VPS changes are claimed.
+
+## 2026-11-21 — Commit the workspace restructuring
+
+Tool: Codex.
+
+Asked for: Commit the current frontend/backend restructuring.
+
+Kept: Previously recorded local validation and all test expectations. The commit
+also includes the transactional lab repository and integration cases that were
+uncommitted before the move; it is not a pure file-renaming commit.
+
+Changed: Recorded the workspace structure, modular backend, frontend scaffold,
+updated paths/tooling and documentation together on `feature/pa3-foundation`.
+
+Rejected: Including generated secrets, environment values, dependencies or build
+artifacts; claiming all HTTP tests pass; pushing or tagging the submission.

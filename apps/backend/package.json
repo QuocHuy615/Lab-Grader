@@ -1,0 +1,25 @@
+{
+  "name": "@leetkob/backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0 <23"
+  },
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test",
+    "test:db": "node --import tsx --test integration/database.integration.mjs"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/pg": "8.23.1"
+  }
+}

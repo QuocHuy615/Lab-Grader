@@ -1,0 +1,19 @@
+import express from "express";
+import type { AppDependencies } from "./app.types.js";
+import { createReviewRouter } from "./modules/reviews/review.routes.js";
+import { problem } from "./shared/http/problem.js";
+import { handleError } from "./shared/http/error.middleware.js";
+
+export function createApp(dependencies: AppDependencies) {
+  const app = express();
+  app.disable("x-powered-by");
+  app.disable("etag");
+  app.enable("case sensitive routing");
+  app.enable("strict routing");
+  app.use(createReviewRouter(dependencies));
+  app.use((request, response) => {
+    problem(response, request.path, "not-found", "Route not found.");
+  });
+  app.use(handleError);
+  return app;
+}

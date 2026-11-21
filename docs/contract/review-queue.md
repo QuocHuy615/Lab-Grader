@@ -159,7 +159,7 @@ Authorization: Bearer test-ta
 
 Stop when `nextPage` is `null`. The manual demo uses `LAB_GRADER_DEMO=1` and the public demo token `demo-ta`. That fixture contains one item, so it returns `nextPage: null` on the first page. The default entry point rejects credentials until an authenticator is configured. The checkpoint has in-memory storage and an injected authenticator. Token issuance and expiry enforcement belong to the future identity provider.
 
-Run the [HTTP contract tests](../../tests/review-queue.contract.test.mjs) with `npm run test`. They verify field shape, role and class isolation, every documented problem type, pagination and read-only behavior. [PA2 CI evidence](../../PA2.md) records the intentional pagination regression and the repair.
+Run the [HTTP contract tests](../../apps/backend/tests/review-queue.contract.test.mjs) with `npm run test`. They verify field shape, role and class isolation, every documented problem type, pagination and read-only behavior. [PA2 CI evidence](../../PA2.md) records the intentional pagination regression and the repair.
 
 ## 5. Versions and the legacy API
 

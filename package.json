@@ -1,25 +1,29 @@
 {
   "name": "lab-grader",
   "version": "1.0.0",
-  "description": "LeeTKOB backend for C++ lab grading and constraint review",
+  "description": "LeeTKOB frontend and modular backend workspace",
   "type": "module",
   "private": true,
-  "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx src/index.ts",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "start": "node dist/index.js",
+    "dev": "npm run dev --workspace @leetkob/backend",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "start": "npm run start --workspace @leetkob/backend",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --import tsx --test",
+    "test": "npm run test --workspace @leetkob/backend",
     "db:init": "node scripts/init-db.mjs",
     "db:up": "docker compose --env-file .env.database up -d --wait db",
     "db:down": "docker compose --env-file .env.database stop db",
     "db:migrate": "node --import tsx scripts/db-cli.mjs migrate",
     "db:check": "node --import tsx scripts/db-cli.mjs check",
-    "test:db": "node --import tsx --test integration/database.integration.mjs"
+    "test:db": "npm run test:db --workspace @leetkob/backend",
+    "dev:backend": "npm run dev --workspace @leetkob/backend",
+    "dev:frontend": "npm run dev --workspace @leetkob/frontend",
+    "build:backend": "npm run build --workspace @leetkob/backend",
+    "build:frontend": "npm run build --workspace @leetkob/frontend",
+    "preview:frontend": "npm run preview --workspace @leetkob/frontend"
   },
   "repository": {
     "type": "git",
@@ -34,9 +38,7 @@
   "homepage": "https://github.com/QuocHuy615/Lab-Grader#readme",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
-    "@types/pg": "8.23.1",
     "eslint": "^10.14.0",
     "globals": "^17.14.0",
     "prettier": "^3.9.10",
@@ -44,8 +46,11 @@
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.72.1"
   },
-  "dependencies": {
-    "express": "^5.3.0",
-    "pg": "8.23.1"
+  "workspaces": [
+    "apps/backend",
+    "apps/frontend"
+  ],
+  "engines": {
+    "node": ">=22.12.0 <23"
   }
 }

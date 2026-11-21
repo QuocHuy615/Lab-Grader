@@ -7,7 +7,7 @@ The create-lab HTTP tests remain red until that endpoint is implemented.
 
 ## Prerequisites
 
-- Node.js 22 and the locked npm dependencies (`npm ci`).
+- Node.js 22.12+ (within Node 22) and the locked npm dependencies (`npm ci`).
 - Docker Engine with the Compose plugin on Linux, or running Docker Desktop with
   Linux containers on Windows.
 - Run commands from the repository root.
@@ -50,7 +50,7 @@ not edit existing configuration or rotate database passwords.
 
 ## Linux VPS
 
-After the code is on the VPS and Node.js 22 is installed, run as `deploy`:
+After the code is on the VPS and Node.js 22.12+ is installed, run as `deploy`:
 
 ```bash
 npm ci
@@ -125,6 +125,18 @@ current deadline, minimum test/constraint counts and role/class ownership in its
 transaction. The database does not execute tests or automatically create grades.
 Authentication, seed accounts, submissions and queue tables are later steps.
 
+`apps/backend/src/modules/labs/lab.repository.ts` provides `createLab(pool, input, clock?)` for
+validated API input. It rechecks the class, current database role and membership
+inside one transaction; row locks protect that authorization until commit. It
+creates the lab, ordered constraints and private tests, stores deductions as
+integer hundredths, and returns only the public CreatedLab fields after commit.
+The clock defaults to server time and can be injected for tests. The repository
+is not an HTTP validator or authenticator; its actor ID must come from trusted
+server authentication, and the API still needs to validate and wire requests.
+Missing classes and denied access raise `LabCreationError` for the future HTTP
+layer to map to 404/403. Unexpected SQL failures propagate for safe HTTP error
+handling and roll back the entire operation.
+
 The migration runner records checksums in `public.schema_migrations`, serializes
 concurrent runners with a session advisory lock, and commits each SQL file and its
 history row atomically. CRLF is normalized to LF for checksums. Never edit an
@@ -137,6 +149,10 @@ create a random `leetkob_test_<hex>` database, then drop only that database. The
 require loopback URLs and do not truncate the configured development database.
 They verify migrations/concurrent runners/checksums, limited app privileges,
 transaction rollback, constraints and stored text through a fresh connection.
+Repository tests also verify class/role authorization, generated IDs, exact test
+contents, deduction conversion, rollback on a later insert failure and concurrent
+revocation. These observe database blocking rather than rely on fixed sleep
+timing to assume a transaction has started.
 They are separate from the network-free HTTP/unit checks and have their own CI
 job. Missing PostgreSQL makes `test:db` fail; it is not silently skipped.
 

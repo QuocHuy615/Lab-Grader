@@ -1,11 +1,13 @@
-# Lab-Grader
+# LeeTKOB / Lab-Grader
 
-LeeTKOB backend for C++ lab grading and constraint review, built with Express 5
-and TypeScript.
+React + TypeScript frontend and Express 5 + TypeScript backend in one npm
+workspace. The backend is organized by business modules. See
+[architecture](docs/architecture.md) for the directory map and module boundaries.
 
 ## Development
 
-Use Node.js 22 and npm. Install the locked dependencies with `npm ci`.
+Use Node.js 22.12+ (within Node 22) and npm. Install all workspaces from the root
+with `npm ci`; keep one root lockfile.
 
 For a fresh checkout, create local configuration:
 
@@ -21,11 +23,17 @@ Git ignores `.env`; commit only the `.env.example` template.
 
 ```sh
 npm run dev
+npm run dev:frontend
 npm run build
 npm start
 ```
 
-The server listens at `http://127.0.0.1:3000`; `PORT` overrides the port.
+Run the backend (`npm run dev` or `npm run dev:backend`) and frontend
+(`npm run dev:frontend`) in separate terminals from the repository root.
+The backend listens at `http://127.0.0.1:3000`; `PORT` overrides the port.
+The frontend uses `http://127.0.0.1:5173` and proxies `/api/` to the unchanged
+backend URLs. It is currently a navigable scaffold, not a completed product flow.
+Backend `.env` loading resolves the root file independent of workspace cwd.
 By default, authentication rejects every credential until a real authenticator
 is integrated. To explore synthetic data, set `LAB_GRADER_DEMO=1` in `.env` and run:
 
@@ -70,20 +78,25 @@ npm run lint
 npm run format:check
 npm run typecheck
 npm run test
+npm run build
 ```
 
 Use `npm run format` to apply formatting. Lint warnings fail the check.
 Tests launch the real HTTP entry point with demo mode on/off and verify the review
 queue contract over HTTP. No external service or database is needed. Both contract
 and smoke tests run in the existing required `test` CI job.
+Typecheck and build cover both apps. Output is `apps/backend/dist/` and
+`apps/frontend/dist/`. Root `npm start` runs the compiled backend;
+`npm run preview:frontend` previews the frontend build locally.
 
 ## CI and branch protection
 
 CI runs on every pull request and on pushes to `main` or the `pa2`/`pa3` tags, with checks named
 `lint`, `format:check`, `typecheck`, and `test`.
 An additional `database` job checks migrations and real PostgreSQL integration.
+A separate `build` job checks both application builds. Frontend configuration may
+contain public API URLs, never database credentials or model keys.
 
-After the first CI run, configure a GitHub branch rule for `main` requiring pull
-requests and all four checks before merging. Adding the workflow alone does not
-enable branch protection. Evidence of failed and repaired checks must come from
-actual CI runs.
+Branch protection is managed separately from the workflow. This refactor does
+not change remote rules or claim passing remote checks. Historical PA2 merge-gate
+evidence is recorded in [PA2.md](PA2.md).

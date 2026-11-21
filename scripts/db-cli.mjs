@@ -1,14 +1,8 @@
-import { loadEnvFile } from "node:process";
-import { createDatabasePool } from "../src/db/pool.ts";
-import { migrate } from "../src/db/migrate.ts";
+import { loadRootEnv } from "../apps/backend/src/config/env.ts";
+import { createDatabasePool } from "../apps/backend/src/db/pool.ts";
+import { migrate } from "../apps/backend/src/db/migrate.ts";
 
-for (const path of [".env", ".env.database"]) {
-  try {
-    loadEnvFile(path);
-  } catch (error) {
-    if (error.code !== "ENOENT") throw error;
-  }
-}
+loadRootEnv(true);
 
 const command = process.argv[2];
 let pool;
