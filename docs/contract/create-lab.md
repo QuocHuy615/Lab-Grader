@@ -274,11 +274,14 @@ tests credential rejection; expiry enforcement by a real authenticator still
 needs its own tests.
 
 The endpoint implementation is pending, so the initial suite is intentionally
-red. Database integration tests are also pending: atomic rollback, exact stored
-test data and ordering, assignment revocation/class deletion during a transaction,
-durability after restart, and absence of judge/model/grade side effects must be
-verified against the real implementation. An in-memory fixture is not evidence
-of these properties.
+red. Foundation-level PostgreSQL tests now exist in
+`integration/database.integration.mjs` (see [database setup](../database.md)):
+they verify migration transactions, stored test text/order and rollback through
+the transaction helper. These do not yet test the create-lab endpoint. Atomic
+creation through HTTP, assignment revocation/class deletion during a transaction,
+durability after API restart, and absence of judge/model/grade side effects still
+need verification when that endpoint is implemented. An in-memory fixture is not
+evidence of these properties.
 
 Preserve the existing PA2 review queue contract and tests. Changes to this
 contract must be recorded with their tests; incompatible changes after

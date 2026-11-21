@@ -1,0 +1,177 @@
+# PostgreSQL setup for PA3
+
+PostgreSQL runs in Docker on your computer or the Linux VPS you already rented.
+Supabase and a separate database server are not required. This step adds database
+infrastructure and schema; the Express endpoints still need repository wiring.
+The create-lab HTTP tests remain red until that endpoint is implemented.
+
+## Prerequisites
+
+- Node.js 22 and the locked npm dependencies (`npm ci`).
+- Docker Engine with the Compose plugin on Linux, or running Docker Desktop with
+  Linux containers on Windows.
+- Run commands from the repository root.
+
+## Windows development
+
+```powershell
+npm ci
+npm run db:init
+npm run db:up
+npm run db:migrate
+npm run db:check
+npm run test:db
+```
+
+`db:init` generates two random 256-bit passwords, stores them in `.secrets/`, and
+creates `.env.database` with host connection URLs. Existing files are not
+overwritten. Neither password values nor connection URLs are printed. Git ignores
+both locations; never share their contents, include them in the submission zip,
+or copy them into `.env.example`. Restrict the Windows folder to your account
+using Windows permissions; Unix mode bits are not a Windows ACL.
+
+On Linux, `.secrets/` is mode 0700 and `.env.database` is created with mode 0600.
+Individual secret files are mode 0444 so the PostgreSQL container's different UID
+can read Compose's file mounts; other host users cannot traverse the 0700 parent
+directory. Keep that directory private. If config already exists but a secret is
+missing, init fails instead of silently generating a replacement password.
+
+If port 5432 is already in use, select a free port **before the first init**:
+
+```powershell
+$env:POSTGRES_PORT = "5433"
+npm run db:init
+npm run db:up
+```
+
+Changing an existing installation's port requires updating `POSTGRES_PORT` and
+both URLs in the ignored `.env.database` consistently. Running init again does
+not edit existing configuration or rotate database passwords.
+
+## Linux VPS
+
+After the code is on the VPS and Node.js 22 is installed, run as `deploy`:
+
+```bash
+npm ci
+npm run db:init
+sudo docker compose --env-file .env.database up -d --wait db
+npm run db:migrate
+npm run db:check
+```
+
+Use `sudo docker` on the VPS as in the previous setup; membership in the Docker
+group is not needed. Generate new secrets on the VPS rather than copying local
+development secrets. No remote action is performed just by adding these files
+to Git. The commands above initialize a new database; they do not deploy the API
+or replace an existing database.
+
+The host-side PostgreSQL port is bound to `127.0.0.1` only. Do not add a UFW rule
+for 5432 or change the binding to `0.0.0.0`. A backend running on the VPS host
+connects through the generated URL. A future containerized backend must connect
+to service `db:5432` on the Compose network using a separately configured URL;
+`127.0.0.1` inside a container refers to that container itself.
+
+## Commands and configuration
+
+| Command              | Purpose                                                             |
+| -------------------- | ------------------------------------------------------------------- |
+| `npm run db:init`    | Generate ignored local credentials once                             |
+| `npm run db:up`      | Start PostgreSQL and wait until healthy; Docker privileges required |
+| `npm run db:down`    | Stop PostgreSQL without removing its volume                         |
+| `npm run db:migrate` | Apply pending migrations with the database owner                    |
+| `npm run db:check`   | Check connection and lab-table access with the app role             |
+| `npm run test:db`    | Run real PostgreSQL integration tests in a temporary database       |
+
+Database scripts load optional `.env` first, then `.env.database`; existing shell
+environment variables take precedence over both. The current HTTP entry point
+still loads only `.env` and uses the PA2 dependencies. Having `DATABASE_URL` does
+not yet connect the HTTP endpoints to PostgreSQL.
+
+| Variable                  | Purpose                                                                      |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `POSTGRES_PORT`           | Loopback host port; generated default is 5432                                |
+| `DATABASE_URL`            | Application role `leetkob_app`; no schema/role/database creation permissions |
+| `DATABASE_ADMIN_URL`      | Owner role `leetkob_owner`; migration/admin tasks only                       |
+| `DATABASE_TEST_ADMIN_URL` | Optional integration-test owner connection override                          |
+| `DATABASE_TEST_URL`       | Optional integration-test app connection override                            |
+
+The database is `leetkob`, with application tables in schema `leetkob`. The
+official PostgreSQL image initializes roles on an empty volume. Secrets are
+mounted only into the trusted database container; the init script creates the app
+role and revokes public database/schema access. The owner is an administrative
+role supplied by the image, not a runtime API identity. App access is backend-only
+SQL with explicit grants; there is no Supabase Data API or browser database
+access. Role and class authorization must still be enforced by the API.
+
+Never pass `.env`, `.env.database`, these Docker secrets, the database volume or
+the Docker socket to a student-code sandbox. The database's data volume and init
+script mounts are for a trusted PostgreSQL service, not the judge sandbox.
+
+## Schema and migrations
+
+`db/migrations/001_lab_foundation.sql` creates:
+
+- `users`: unique normalized email, password hash and admin/TA/student role.
+- `classes` and `class_memberships`: classes and their members.
+- `labs`: class ownership, creator, statement, opening/deadline and execution limits.
+- `constraints`: stable lab-local IDs, order and integer deduction hundredths
+  (`300` means 3.00 marks).
+- `test_cases`: private input/output text with stable IDs and order.
+
+Foreign keys, uniqueness, scalar bounds and indexes are enforced by PostgreSQL.
+The API must still validate the complete create-lab contract, aggregate limits,
+current deadline, minimum test/constraint counts and role/class ownership in its
+transaction. The database does not execute tests or automatically create grades.
+Authentication, seed accounts, submissions and queue tables are later steps.
+
+The migration runner records checksums in `public.schema_migrations`, serializes
+concurrent runners with a session advisory lock, and commits each SQL file and its
+history row atomically. CRLF is normalized to LF for checksums. Never edit an
+applied migration; add the next numbered SQL file. An unapplied migration that
+failed and rolled back can be corrected before retrying. There is no automatic
+destructive down-migration command.
+
+Integration tests use a real PostgreSQL server and two real database roles. They
+create a random `leetkob_test_<hex>` database, then drop only that database. They
+require loopback URLs and do not truncate the configured development database.
+They verify migrations/concurrent runners/checksums, limited app privileges,
+transaction rollback, constraints and stored text through a fresh connection.
+They are separate from the network-free HTTP/unit checks and have their own CI
+job. Missing PostgreSQL makes `test:db` fail; it is not silently skipped.
+
+## Persistence and backups
+
+Compose uses the named volume `leetkob_postgres_data`. Stopping or recreating the
+database container preserves this volume. Do not delete it, run
+`docker compose down -v`, or rename the Compose project without planning a data
+migration. Changing files in `.secrets/` does not change passwords in an existing
+database; password rotation requires a coordinated database/config update.
+
+To check a restart locally:
+
+```powershell
+docker compose --env-file .env.database restart db
+npm run db:up
+npm run db:check
+```
+
+A volume is not a backup. For a manual backup on the Linux VPS:
+
+```bash
+mkdir -p .backups
+chmod 700 .backups
+sudo docker compose --env-file .env.database exec -T db \
+  pg_dump -U leetkob_owner -d leetkob -Fc > .backups/leetkob.dump
+chmod 600 .backups/leetkob.dump
+```
+
+This overwrites that backup filename; use dated filenames for retention and copy
+backups off the VPS. `.backups/` is ignored by Git. Restoration is a separate
+reviewed operation; do not test restore over a live course database.
+
+## Official references
+
+- [PostgreSQL official Docker image](https://hub.docker.com/_/postgres)
+- [node-postgres transactions](https://node-postgres.com/features/transactions)
+- [Docker port publishing and firewall behavior](https://docs.docker.com/engine/network/packet-filtering-firewalls/)

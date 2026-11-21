@@ -68,3 +68,64 @@ instead of the required 201. Five new missing-resource/routing cases already
 pass. The repository-wide format check still reports 15 existing files; changed
 files are formatted separately. No endpoint implementation, commits or pushes
 were performed.
+
+## 2026-11-21 — Local PostgreSQL infrastructure and schema
+
+Tool: Codex, Docker Desktop and the Postgres best-practices skill.
+
+Asked for: Set up PostgreSQL in the existing repository without requiring
+Supabase, with Compose and migrations that can also run on the rented Linux VPS.
+
+Kept: Node.js 22, TypeScript and all HTTP contract assertions. Added Compose with
+a named data volume, loopback-only port, healthcheck and resource/log limits;
+generated ignored credentials; separate owner/app database roles; a connection
+pool and transaction helper; a checksum-tracked migration runner; and the six
+foundation tables. Added real PostgreSQL integration tests and a separate CI job
+for them. CI now also listens for the future `pa3` tag.
+
+Changed: Docker Desktop was installed but stopped, so Codex started it locally.
+The setup guide distinguishes local initialization from deployment and explicitly
+states that Express is not wired to the database yet. During review, adjusted
+secret-file permissions so the PostgreSQL UID can read Compose file mounts on
+Linux, while their host parent directory remains private. Existing configuration
+is preserved, and missing secrets beside existing config cause init to fail
+rather than generate replacement passwords.
+
+Rejected: Using the administrative database role for API queries, publishing the
+database port on all interfaces, treating an in-memory fixture as persistence
+evidence, and changing/skipping the red create-lab tests. No VPS access, paid
+provisioning, real student data or live model calls were involved.
+
+Validation: `npm ci`, lint and typecheck passed. All seven real PostgreSQL
+integration tests passed, including concurrent/idempotent migrations, app-role
+restrictions, exact test-data storage, failed-transaction rollback, SQL bounds,
+failed-migration rollback/retry and checksum protection. Locally applied
+`001_lab_foundation.sql`, checked access with the app role, force-recreated the
+database container with its volume retained, and confirmed schema/history still
+exist. Re-running init preserved existing configuration. Generated config,
+secrets and backup paths are ignored and untracked. Production dependencies had
+zero findings in `npm audit --omit=dev`.
+
+The full HTTP/unit test run remains 48 passed / 182 failed (230 total), with no
+skipped/cancelled tests: the create-lab endpoint is still pending. The repository
+format check reports 12 existing untouched files; changed files pass formatting
+separately. No commits, pushes, tags, remote CI results or VPS deployment are
+claimed. See [database setup](docs/database.md).
+
+## 2026-11-21 — Commit the database changes by functional group
+
+Tool: Codex.
+
+Asked for: Commit the completed database changes in separate functional groups.
+
+Kept: Existing implementation and validation results; no HTTP tests were changed
+or skipped. Grouped the changes into Compose/bootstrap, SQL schema, Node database
+tools with integration tests, CI, and documentation.
+
+Changed: Organized already completed work into reviewable commits on
+`feature/pa3-foundation`. This grouping happened after implementation and must
+not be presented as evidence of incremental or tests-first development. Node
+database tooling and its integration tests are committed together.
+
+Rejected: Rewriting previous commits, claiming new CI evidence, committing local
+credentials, pushing changes or creating the submission tag in this step.

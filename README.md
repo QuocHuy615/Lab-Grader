@@ -44,6 +44,23 @@ with Ctrl+C. Set `LAB_GRADER_DEMO=0` in `.env` to disable demo mode on the next 
 See [the review queue contract](docs/contract/review-queue.md) for schema, errors,
 permissions, pagination, implementation boundaries and the CI break procedure.
 
+## PostgreSQL for PA3
+
+Database setup, generated secrets, migrations and VPS commands are documented in
+[the PostgreSQL guide](docs/database.md). Start locally with:
+
+```sh
+npm run db:init
+npm run db:up
+npm run db:migrate
+npm run db:check
+npm run test:db
+```
+
+The database schema is separate from the pending create-lab endpoint. Its HTTP
+contract tests are intentionally red until implementation; database integration
+tests do not replace or skip them.
+
 ## Quality checks
 
 Run the same four commands locally as in GitHub Actions:
@@ -62,8 +79,9 @@ and smoke tests run in the existing required `test` CI job.
 
 ## CI and branch protection
 
-CI runs on every pull request and on pushes to `main` or the `pa2` tag, with checks named
+CI runs on every pull request and on pushes to `main` or the `pa2`/`pa3` tags, with checks named
 `lint`, `format:check`, `typecheck`, and `test`.
+An additional `database` job checks migrations and real PostgreSQL integration.
 
 After the first CI run, configure a GitHub branch rule for `main` requiring pull
 requests and all four checks before merging. Adding the workflow alone does not
