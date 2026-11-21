@@ -37,3 +37,34 @@ marks. Cleared claimed marks, evidence and old reflections; the total is not yet
 assessed.
 
 Rejected: None. No completion claims or assessment scores were invented.
+
+## 2026-11-21 — Create-lab HTTP contract tests before implementation
+
+Tool: Codex.
+
+Asked for: Write contract tests for the create-lab API.
+
+Kept: The create-lab contract expectations and all existing PA2 tests. Added
+`tests/create-lab.contract.test.mjs` using the Node test runner, the real Express
+app and loopback HTTP. Covered creation, generated constraint IDs, defaults,
+Unicode/byte boundaries, roles and ownership, validation, payload/media types,
+error ordering, response privacy and repeated POST behavior. No live model or
+external service is called.
+
+Changed: Documented `classes` and `now` as proposed fixture injection points,
+not existing application capabilities. Listed the remaining database integration
+tests explicitly in the contract; persistence and rollback are not claimed based
+on fake storage. An expired-looking unrecognized token is only evidence of
+unknown-credential rejection, not implemented expiry handling.
+
+Rejected: Skipping the tests or adding an implementation just to turn them green
+in this tests-first step. No tests, eval data or labels were weakened.
+
+Validation: lint and typecheck passed. The full test run contained 230 tests:
+48 passed and 182 failed, with zero skipped/cancelled tests. All 43 pre-existing
+PA2 tests still passed separately. The 187 new cases contain 182 failures because
+the create-lab route is absent; the inspected valid-request case receives 404
+instead of the required 201. Five new missing-resource/routing cases already
+pass. The repository-wide format check still reports 15 existing files; changed
+files are formatted separately. No endpoint implementation, commits or pushes
+were performed.

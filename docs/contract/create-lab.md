@@ -1,7 +1,7 @@
 # Create lab API contract — version 1 (PA3)
 
-Status: proposed implementation contract. This document does not claim that the
-endpoint or its tests have been implemented.
+Status: proposed implementation contract. Initial HTTP contract tests are in
+`tests/create-lab.contract.test.mjs`; the endpoint is not implemented yet.
 
 ## 1. Conventions
 
@@ -256,6 +256,30 @@ Before implementing this endpoint, add contract tests covering:
   API restart. Use a fake clock for time-dependent cases.
 - No test contents in responses, no model calls, no judge jobs and no grades.
 
-Implementation and tests are pending. Preserve the existing PA2 review queue
-contract and tests. Changes to this contract must be recorded with their tests;
-incompatible changes after implementation require a version and migration plan.
+### Current test coverage
+
+Run the initial HTTP suite with:
+
+```sh
+node --import tsx --test tests/create-lab.contract.test.mjs
+```
+
+It also runs in the normal `npm run test` command and existing CI test job. It
+checks HTTP success/error behavior, authorization, validation, request boundaries,
+response privacy, repeated creation and error precedence. The fixture proposes
+`classes` and `now` dependency injection fields, which the current application
+does not implement. Wire the fixture to the real repository when persistence is
+added, without weakening the HTTP assertions. An unrecognized synthetic token
+tests credential rejection; expiry enforcement by a real authenticator still
+needs its own tests.
+
+The endpoint implementation is pending, so the initial suite is intentionally
+red. Database integration tests are also pending: atomic rollback, exact stored
+test data and ordering, assignment revocation/class deletion during a transaction,
+durability after restart, and absence of judge/model/grade side effects must be
+verified against the real implementation. An in-memory fixture is not evidence
+of these properties.
+
+Preserve the existing PA2 review queue contract and tests. Changes to this
+contract must be recorded with their tests; incompatible changes after
+implementation require a version and migration plan.
