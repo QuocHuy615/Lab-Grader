@@ -1,0 +1,339 @@
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
+import { loadEnvFile } from "node:process";
+import { after, before, test } from "node:test";
+import { pathToFileURL } from "node:url";
+import { createDatabasePool, withTransaction } from "../src/db/pool.ts";
+import { migrate } from "../src/db/migrate.ts";
+
+// Run explicitly with npm run test:db. Never silently skip missing PostgreSQL.
+// Every run creates and drops ONLY its own randomly named test database.
+for (const path of [".env", ".env.database"]) {
+  try {
+    loadEnvFile(path);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
+
+const databaseName = `leetkob_test_${randomBytes(12).toString("hex")}`;
+let owner;
+let admin;
+let app;
+let appConnection;
+let databaseCreated = false;
+
+function localConnection(value) {
+  assert.ok(
+    value,
+    "Run db:init and db:up, or set database test connection URLs.",
+  );
+  const url = new URL(value);
+  assert.ok(
+    ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname),
+    "Integration tests accept loopback database hosts only.",
+  );
+  assert.ok(url.protocol === "postgresql:" || url.protocol === "postgres:");
+  return url;
+}
+
+before(async () => {
+  const ownerUrl = localConnection(
+    process.env.DATABASE_TEST_ADMIN_URL ?? process.env.DATABASE_ADMIN_URL,
+  );
+  const appUrl = localConnection(
+    process.env.DATABASE_TEST_URL ?? process.env.DATABASE_URL,
+  );
+  assert.equal(
+    ownerUrl.host,
+    appUrl.host,
+    "Both roles must use the same server.",
+  );
+  owner = createDatabasePool(ownerUrl.toString());
+  assert.match(databaseName, /^leetkob_test_[a-f0-9]{24}$/);
+  await owner.query(`CREATE DATABASE "${databaseName}"`);
+  databaseCreated = true;
+  ownerUrl.pathname = `/${databaseName}`;
+  appUrl.pathname = `/${databaseName}`;
+  appConnection = appUrl.toString();
+  admin = createDatabasePool(ownerUrl.toString());
+  app = createDatabasePool(appConnection);
+});
+
+after(async () => {
+  if (app) await app.end();
+  if (admin) await admin.end();
+  if (owner) {
+    try {
+      if (databaseCreated) {
+        assert.match(databaseName, /^leetkob_test_[a-f0-9]{24}$/);
+        await owner.query(`DROP DATABASE "${databaseName}" WITH (FORCE)`);
+      }
+    } finally {
+      await owner.end();
+    }
+  }
+});
+
+async function seedClass() {
+  return withTransaction(app, async (client) => {
+    const userId = randomUUID();
+    const classId = `class-${randomBytes(8).toString("hex")}`;
+    // A random non-login marker is not a usable credential or a real student.
+    await client.query(
+      "INSERT INTO leetkob.users (user_id, email, password_hash, role) VALUES ($1, $2, $3, 'ta')",
+      [
+        userId,
+        `${userId}@example.test`,
+        `unusable:${randomBytes(24).toString("hex")}`,
+      ],
+    );
+    await client.query(
+      "INSERT INTO leetkob.classes (class_id, name, created_by) VALUES ($1, 'Synthetic class', $2)",
+      [classId, userId],
+    );
+    await client.query(
+      "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ($1, $2)",
+      [classId, userId],
+    );
+    return { userId, classId };
+  });
+}
+
+async function insertLab(client, fixture, labId) {
+  return client.query(
+    `INSERT INTO leetkob.labs (lab_id, class_id, created_by, title, statement, opens_at, deadline)
+     VALUES ($1, $2, $3, 'Synthetic lab', 'Print the input.', $4, $5) RETURNING *`,
+    [
+      labId,
+      fixture.classId,
+      fixture.userId,
+      "2026-11-21T10:00:00.000Z",
+      "2026-11-25T14:00:00.000Z",
+    ],
+  );
+}
+
+test("migrations apply once and serialize concurrent runners", async () => {
+  const runs = await Promise.all([migrate(admin), migrate(admin)]);
+  assert.equal(
+    runs.flat().filter((name) => name === "001_lab_foundation.sql").length,
+    1,
+  );
+  assert.deepEqual(await migrate(admin), []);
+  const history = await admin.query(
+    "SELECT name, checksum FROM public.schema_migrations",
+  );
+  assert.equal(history.rowCount, 1);
+  assert.match(history.rows[0].checksum, /^[a-f0-9]{64}$/);
+});
+
+test("application role can use tables but cannot manage schema or read migration history", async () => {
+  const {
+    rows: [role],
+  } = await app.query(
+    "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls FROM pg_roles WHERE rolname = current_user",
+  );
+  assert.deepEqual(role, {
+    rolsuper: false,
+    rolcreatedb: false,
+    rolcreaterole: false,
+    rolreplication: false,
+    rolbypassrls: false,
+  });
+  await assert.rejects(
+    app.query("CREATE TABLE leetkob.forbidden (id integer)"),
+    { code: "42501" },
+  );
+  await assert.rejects(app.query("SELECT * FROM public.schema_migrations"), {
+    code: "42501",
+  });
+  await assert.rejects(app.query("CREATE DATABASE leetkob_forbidden"), {
+    code: "42501",
+  });
+});
+
+test("committed lab data is read from a fresh connection, with exact test text and order", async () => {
+  const fixture = await seedClass();
+  const labId = `lab-${randomBytes(12).toString("hex")}`;
+  const inputs = [" \n3 1 2\r\n", "", "đầu vào 😀\t"];
+  await withTransaction(app, async (client) => {
+    const result = await insertLab(client, fixture, labId);
+    assert.equal(result.rows[0].cpu_time_seconds, 1);
+    assert.equal(result.rows[0].memory_limit_mb, 256);
+    await client.query(
+      "INSERT INTO leetkob.constraints (lab_id, constraint_id, position, text, deduction_units) VALUES ($1, 'C1', 1, 'Use recursion.', 29)",
+      [labId],
+    );
+    // Deliberately insert in reverse order so retrieval must use stored positions.
+    for (const position of [3, 2, 1]) {
+      await client.query(
+        "INSERT INTO leetkob.test_cases (lab_id, position, input, expected_output) VALUES ($1, $2, $3, $4)",
+        [labId, position, inputs[position - 1], " \n"],
+      );
+    }
+  });
+  const fresh = createDatabasePool(appConnection);
+  try {
+    const { rows } = await fresh.query(
+      "SELECT position, input, expected_output FROM leetkob.test_cases WHERE lab_id = $1 ORDER BY position",
+      [labId],
+    );
+    assert.deepEqual(
+      rows,
+      inputs.map((input, i) => ({
+        position: i + 1,
+        input,
+        expected_output: " \n",
+      })),
+    );
+    const deduction = await fresh.query(
+      "SELECT deduction_units FROM leetkob.constraints WHERE lab_id = $1",
+      [labId],
+    );
+    assert.equal(deduction.rows[0].deduction_units, 29);
+  } finally {
+    await fresh.end();
+  }
+});
+
+test("a test insert failure rolls back the lab and constraints together", async () => {
+  const fixture = await seedClass();
+  const labId = `lab-${randomBytes(12).toString("hex")}`;
+  await assert.rejects(
+    withTransaction(app, async (client) => {
+      await insertLab(client, fixture, labId);
+      await client.query(
+        "INSERT INTO leetkob.constraints (lab_id, constraint_id, position, text, deduction_units) VALUES ($1, 'C1', 1, 'Use recursion.', 300)",
+        [labId],
+      );
+      for (let i = 0; i < 2; i++)
+        await client.query(
+          "INSERT INTO leetkob.test_cases (lab_id, position, input, expected_output) VALUES ($1, 1, '', '')",
+          [labId],
+        );
+    }),
+    { code: "23505" },
+  );
+  for (const table of ["labs", "constraints", "test_cases"]) {
+    const result = await app.query(
+      `SELECT 1 FROM leetkob.${table} WHERE lab_id = $1`,
+      [labId],
+    );
+    assert.equal(result.rowCount, 0, `${table} contains a partial insert`);
+  }
+  assert.equal((await app.query("SELECT 1 AS healthy")).rows[0].healthy, 1);
+});
+
+test("database enforces foreign keys, chronology, bounds and unique positions", async () => {
+  const fixture = await seedClass();
+  const labId = `lab-${randomBytes(12).toString("hex")}`;
+  await withTransaction(app, (client) => insertLab(client, fixture, labId));
+  const invalidQueries = [
+    [
+      "UPDATE leetkob.labs SET class_id = 'class-missing' WHERE lab_id = $1",
+      "23503",
+    ],
+    ["UPDATE leetkob.labs SET deadline = opens_at WHERE lab_id = $1", "23514"],
+    ["UPDATE leetkob.labs SET cpu_time_seconds = 6 WHERE lab_id = $1", "23514"],
+    [
+      "UPDATE leetkob.labs SET memory_limit_mb = 513 WHERE lab_id = $1",
+      "23514",
+    ],
+    ["UPDATE leetkob.labs SET title = '' WHERE lab_id = $1", "23514"],
+    [
+      "INSERT INTO leetkob.constraints VALUES ($1, 'C1', 1, 'Use recursion.', 1001)",
+      "23514",
+    ],
+    [
+      "INSERT INTO leetkob.test_cases (lab_id, position, input, expected_output) VALUES ($1, 101, '', '')",
+      "23514",
+    ],
+  ];
+  for (const [query, code] of invalidQueries)
+    await assert.rejects(app.query(query, [labId]), { code });
+  await assert.rejects(
+    app.query(
+      "INSERT INTO leetkob.test_cases (lab_id, position, input, expected_output) VALUES ($1, 1, $2, '')",
+      [labId, "é".repeat(524_289)],
+    ),
+    { code: "23514" },
+  );
+  await app.query(
+    "INSERT INTO leetkob.constraints VALUES ($1, 'C1', 1, 'Use recursion.', 0)",
+    [labId],
+  );
+  await assert.rejects(
+    app.query(
+      "INSERT INTO leetkob.constraints VALUES ($1, 'C2', 1, 'Use recursion.', 1000)",
+      [labId],
+    ),
+    { code: "23505" },
+  );
+});
+
+async function withMigrationCopy(operation) {
+  const directory = await mkdtemp(join(tmpdir(), "leetkob-db-migrations-"));
+  const absolute = resolve(directory);
+  const tempRoot = resolve(tmpdir()) + sep;
+  assert.ok(absolute.startsWith(tempRoot));
+  assert.ok(
+    absolute.slice(tempRoot.length).startsWith("leetkob-db-migrations-"),
+  );
+  try {
+    await copyFile(
+      new URL("../db/migrations/001_lab_foundation.sql", import.meta.url),
+      join(directory, "001_lab_foundation.sql"),
+    );
+    await operation(directory, pathToFileURL(directory + sep));
+  } finally {
+    await rm(absolute, { recursive: true, force: true });
+  }
+}
+
+test("failed migration rolls back DDL and history; a repaired new migration can retry", async () => {
+  await withMigrationCopy(async (directory, url) => {
+    const path = join(directory, "002_transaction_probe.sql");
+    await writeFile(
+      path,
+      "CREATE TABLE leetkob.transaction_probe (id integer); SELECT 1/0;\n",
+    );
+    await assert.rejects(migrate(admin, url), { code: "22012" });
+    assert.equal(
+      (
+        await admin.query(
+          "SELECT to_regclass('leetkob.transaction_probe') AS name",
+        )
+      ).rows[0].name,
+      null,
+    );
+    assert.equal(
+      (
+        await admin.query(
+          "SELECT 1 FROM public.schema_migrations WHERE name = '002_transaction_probe.sql'",
+        )
+      ).rowCount,
+      0,
+    );
+    // This is an unapplied temporary test migration, not a published eval/test.
+    await writeFile(
+      path,
+      "CREATE TABLE leetkob.transaction_probe (id integer);\n",
+    );
+    assert.deepEqual(await migrate(admin, url), ["002_transaction_probe.sql"]);
+    assert.deepEqual(await migrate(admin, url), []);
+  });
+});
+
+test("migration runner refuses edits to applied migrations", async () => {
+  await withMigrationCopy(async (directory, url) => {
+    await writeFile(join(directory, "001_lab_foundation.sql"), "SELECT 1;\n");
+    await assert.rejects(
+      migrate(admin, url),
+      /differs from repository history/,
+    );
+  });
+});
