@@ -1,0 +1,11 @@
+export interface SessionUser {
+  userId: string;
+  email: string;
+  role: "admin" | "ta" | "student";
+  classIds: string[];
+}
+export interface Session {
+  token: string;
+  expiresAt: string;
+  user: SessionUser;
+}
