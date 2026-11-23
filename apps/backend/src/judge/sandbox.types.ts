@@ -24,7 +24,7 @@ export interface RunObservation {
   stdout: Uint8Array;
   stderrBytes: number;
 }
-// A production Docker implementation is deliberately not connected yet.
+// The Docker implementation is available; production worker wiring is separate.
 export interface SandboxDriver {
   create(policy: SandboxPolicy, signal: AbortSignal): Promise<void>;
   compile(

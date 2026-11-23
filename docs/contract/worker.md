@@ -1,10 +1,11 @@
 # Durable judge worker contract — version 1 (PA3)
 
-Status: queue engine implemented and tested; no production sandbox adapter or CLI.
+Status: queue engine and Docker sandbox adapter implemented/tested separately;
+production worker CLI and wiring remain pending.
 
 Scope: queue claiming, lease recovery, retry limits, orchestration and one
-effective stored judge result. The sandbox judge adapter and production worker
-CLI are the next implementation step. Fake adapters are test-only; no submitted
+effective stored judge result. Production worker wiring/CLI is a later step after
+the complete sandbox attack suite. Fake adapters are test-only; no submitted
 C++ is executed on the host. HTTP handlers continue to enqueue only.
 
 ## Process and data boundaries
@@ -84,7 +85,8 @@ current judge is aborted, no new success/failure commit starts from that cancell
 An already-started completion transaction may finish atomically.
 The lease expires naturally and a new worker may recover the job. Late results
 from a judge that ignored AbortSignal must be fenced out. Sandbox adapters must
-honor cancellation by destroying the entire container; this remains unimplemented.
+honor cancellation by destroying the entire container; the Docker driver now
+implements verified removal and has real cancellation tests.
 Idle polling and retry waits are abortable, without a busy loop.
 
 ## Required checks

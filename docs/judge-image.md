@@ -1,8 +1,9 @@
 # C++17 judge image — first sandbox step
 
-The image provides a compiler and non-root work directory. It does not yet
-implement a production runner, judge adapter or worker CLI. Do not use it directly
-to run untrusted submissions. The nine sandbox attack tests remain a later step.
+The image provides a compiler, non-root work directory and trusted CPU/file-limit
+supervisor. The backend Docker driver now uses it for real compilation and test
+execution. Production worker wiring and the complete nine-attack suite remain
+pending; the default image command itself only prints the compiler version.
 
 ## Build and inspect locally
 
@@ -12,6 +13,8 @@ From the repository root:
 ```powershell
 npm run judge:build
 npm run test:judge-image
+npm run test:docker-containers
+npm run test:sandbox
 ```
 
 The build command is equivalent to:
@@ -20,8 +23,9 @@ The build command is equivalent to:
 docker build --tag leetkob-judge:cpp17 docker/judge
 ```
 
-The context is only `docker/judge`, with an allowlist `.dockerignore`. The image
-does not copy source code, student submissions, tests, `.env`, database passwords
+The context is only `docker/judge`, with an allowlist `.dockerignore`. Only the
+trusted `limit-run.c` helper source is copied and compiled inside the image.
+The image does not copy application code, student submissions, tests, `.env`, database passwords
 or model credentials from the repository. Do not change the context to the whole
 repository or add a broad `COPY .` instruction.
 
@@ -66,19 +70,23 @@ whole-container wall-clock or output-limit enforcement for hostile code, and are
 not evidence for all nine PA3 sandbox requirements.
 
 The `judge-image` CI job builds and runs these image checks plus
-`npm run test:docker-containers` on the existing PR,
+`npm run test:docker-containers` and `npm run test:sandbox` on the existing PR,
 main and pa3-tag triggers. This document records local verification only until a
 real remote CI run exists.
 
 The [sandbox contract](contract/sandbox.md) and policy/verdict/lifecycle core now
 have unit coverage using a fake driver. That core defines fresh compilation and
-per-test containers, output comparison, wall timers and cleanup ordering; it does
-not yet execute C++ through a production driver. The bounded Docker CLI and
+per-test containers, output comparison, wall timers and cleanup ordering. The
+Docker driver now streams source, executable bytes and testcase input through
+bounded exec calls, without archive extraction or host execution. The trusted
+helper monitors cgroup v2 CPU usage and applies process CPU/file/core limits;
+host timers/output bounds and container cleanup operate independently. Only
+confirmed OOM metadata is mapped to MLE; otherwise memory kills may be RE.
+Linux cgroup v2 CPU accounting is required and missing accounting fails closed.
+The bounded Docker CLI and
 owned container control layer can now resolve images, create/start containers,
-check ownership and verify removal, with real lifecycle tests. CPU-time/output
-enforcement and safe executable/test streams remain pending.
+check ownership and verify removal, with real lifecycle tests.
 
-Next step: connect a Docker driver that supplies source/tests safely, enforces all nine
-limits, destroys the complete container on timeout/cancellation, maps judge
-verdicts and connects to the worker. The compiler image alone does not consume
+Next steps: complete the nine dedicated attack submissions, durable orphan
+reconciliation and production worker wiring. The compiler image alone does not consume
 queue jobs or produce production judge results.

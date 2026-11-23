@@ -628,3 +628,70 @@ removal is unverified, and inventing CPU/memory/attack-test evidence. Compilatio
 executable archive transfer, per-test stdin/output handling, actual CPU-time and
 output enforcement, nine attack submissions and production worker wiring remain
 next steps. No VPS change, external model call or registry publication.
+
+## 2026-11-23 — Real Docker compilation and per-test execution
+
+Tool: Codex.
+
+Asked for: Continue the Docker driver with source input, executable transfer and
+real per-test execution after the CLI/container lifecycle layer.
+
+Kept: Existing worker and student APIs, queue data, immutable image policy,
+non-root/container bounds and schema-checked internal results. The driver is
+exercised by explicit tests and is not wired into the development job queue yet.
+No live model call, host compiler execution or host execution of student binaries.
+
+Changed: Added a root-owned, non-setuid leetkob-limit helper to the allowlisted
+image build context and compiled it inside Docker. It requires cgroup v2 CPU
+accounting, monitors aggregate usage, applies per-process CPU/file/core limits,
+disables parent dumpability and maps child termination into reserved trusted
+statuses. A student's exit 200 does not impersonate the helper's CPU status.
+Rebuilt the image and checked the supervisor with actual C++ inside Docker.
+
+Wrote driver unit tests before implementation; the initial run failed because
+the driver module did not exist. Added docker.driver.ts using the existing
+bounded CLI/container manager. Source enters fixed g++ argv via stdin. Executable
+bytes are read with container /bin/cat into bounded host memory, checked for size
+and ELF magic, then copied into each new test container via stdin and a constant
+write/chmod command. Test stdin is passed separately; expected output never enters
+the execution container. No archive extraction or executable file is created on
+the host. Operations require the exact active policy and are single-use.
+
+Host wall/output bounds and verified whole-container cleanup are independent of
+the CPU helper. Removal aborts and waits for active command promises before
+removing the owned container. Helper setup/Docker errors propagate as
+infrastructure failures, compilation failures become CE, CPU/wall exhaustion TLE,
+and output overflow/nonzero exits RE. MLE is used only with confirmed Docker OOM
+metadata; otherwise a memory kill may be RE as FAQ-05 permits.
+
+Added test:sandbox and included it after image/lifecycle checks in Docker CI.
+Updated central image, architecture and worker/sandbox documentation to describe
+actual execution and the remaining production/attack-test boundary.
+
+Decisions and rejected alternatives: Docker's official copy documentation notes
+restrictions around tmpfs/mounted resources. Used bounded docker exec byte streams
+rather than assuming docker cp can read the work tmpfs. Rejected interpolating
+source/input into commands, host mounts/socket/credentials, running ELF bytes on
+the host, guessing MLE from exit 137, passing student exit statuses through as
+trusted metadata, and calling these cases the complete nine-minimum attack suite.
+
+Validation: All 421 HTTP/unit tests passed, including 16 new driver cases. The
+rebuilt compiler image passed both image checks; both actual container lifecycle
+checks passed. npm run test:sandbox passed 12 actual Docker cases: correct C++17
+multi-test AC, CE, WA, RE, CPU exhaustion, wall timeout, output overflow, volatile
+memory allocation with read-back, fresh per-test filesystems, cancellation,
+reserved exit-code handling and CPU supervisor enforcement. Every owned test
+container was removed. Lint, format:check, both workspace typechecks and both
+builds passed. Full unit output was retained in an OS temporary file. Database
+suites were not rerun because no database/API persistence code changed.
+
+Corrections: No assertion or expected verdict was loosened. Missing-module test
+failures were resolved by implementation; all later unit/Docker runs passed.
+Consulted official Docker copy and Linux cgroup v2 documentation, linked from the
+sandbox contract. No remote CI/deployment run is claimed.
+
+Remaining: complete nine dedicated adversarial C++ submissions and their CI
+assertions, durable orphan reconciliation, production worker CLI/wiring and
+student-safe result delivery. The helper/driver tests do not prove all possible
+escape or tampering defenses. No VPS change, paid model call or image-registry
+publication.

@@ -1,9 +1,9 @@
 # C++17 sandbox runner contract — version 1 (PA3)
 
-Status: policy, verdict mapping, lifecycle core, bounded Docker CLI and owned
-container create/remove are implemented. Docker compile/run streaming, resource
-enforcement and nine attack submissions are still required before running student code. No host compiler execution is
-allowed. The current compiler image alone is not a complete sandbox.
+Status: Docker compilation, executable transfer and per-test execution are
+implemented and tested, alongside policy, verdict mapping and lifecycle cleanup.
+The complete nine-attack suite, orphan reconciliation and production worker CLI
+remain pending. No host compiler or host execution of submitted code is allowed.
 
 ## Boundary
 
@@ -48,9 +48,13 @@ flag, environment file or host environment forwarding is accepted. Image ENV is
 the small fixed set checked by image smoke tests. Database/model credentials
 must never enter container files/environment/compiler include paths.
 
-CPU scheduling quota is not a CPU-time limit. The Docker driver must enforce CPU
-time separately and report trusted stop causes. Likewise, limits in a policy
-object alone are not evidence of enforcement. All nine minimums need real attack
+CPU scheduling quota is not a CPU-time limit. The image now includes the trusted
+`leetkob-limit` supervisor: per-process RLIMIT_CPU plus polling of cgroup v2
+`cpu.stat` aggregate usage, and RLIMIT_FSIZE/CORE. The supervisor reports fixed
+statuses instead of passing through the student's exit code. Linux cgroup v2 CPU
+accounting is required; unavailable accounting fails closed as infrastructure
+error. Host wall/output limits and verified whole-container removal remain
+independent of the supervisor. All nine minimums need real attack
 tests, including volatile/read-back memory allocation, before production wiring.
 
 ## Verdict mapping and output comparison
@@ -125,6 +129,40 @@ reconcile a later visible owned container. A durable orphan-reconciliation polic
 after manager/process loss is still needed before production worker wiring.
 This module alone does not implement the driver's compile/run methods.
 
+### Implemented compilation and execution driver
+
+`docker.driver.ts` now combines container ownership and bounded CLI with the core.
+Compile feeds UTF-8 source into the fixed compiler argv through stdin. It reads
+the executable with `/bin/cat` into bounded host memory and checks size/ELF magic;
+no executable is written or run on the host. Each runtime container receives
+those bytes over a separate stdin call to a constant file-write/chmod script,
+then runs the fixed executable through the trusted supervisor with testcase
+stdin. Source, artifact and test input never enter interpolated commands.
+
+Raw streams avoid archive extraction entirely. Docker documents restrictions on
+copying mounted/tmpfs resources, so this implementation uses exec streams instead
+of assuming `docker cp` can access the work tmpfs. See
+[Docker copy documentation](https://docs.docker.com/reference/cli/docker/container/cp/)
+and [cgroup v2 CPU accounting](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v2.html).
+
+The supervisor is root-owned, not setuid, and executes as the container's non-root
+user. It disables parent dumpability and sets process CPU/file/core limits before
+exec. Aggregate CPU polling returns a reserved CPU status; arbitrary child exit
+codes map to a separate child-failure status. The host treats supervisor setup or
+Docker failures as infrastructure errors. It only reports MLE for confirmed
+Docker OOM metadata; otherwise abnormal memory termination can be RE (FAQ-05).
+
+Driver operations require the exact active policy and permit one compile/run per
+container. Removal aborts and waits for tracked CLI operations, then removes the
+owned container and verifies absence. An aborted operation cannot proceed to a
+later copy/exec call. External cancellation rejects instead of storing a student
+verdict; host stage timeout produces CE/TLE only after cleanup succeeds.
+
+`npm run test:sandbox` runs real supervisor and judge cases: AC, WA, CE, RE,
+CPU/wall/output exhaustion, touched/read-back memory pressure, fresh per-test
+filesystems and cancellation. These concrete cases do not replace the complete
+nine-minimum adversarial suite or prove all escape/injection defenses.
+
 `npm run test:docker-containers` exercises actual Docker create/inspect/removal,
 CLI cancellation and whole-container removal with synthetic sleeping descendants.
 It is separate from network-free unit tests and runs in the Docker CI job. It is
@@ -134,9 +172,9 @@ not one of the required nine adversarial C++ submissions.
    byte-token comparison and verdict/error mapping.
 2. Unit lifecycle tests with a fake driver: fresh containers, no expected output
    handed to execution, cleanup, exceptions, timeout and external abort.
-3. Implement the real Docker driver and run actual compile/judge cases.
-4. Add nine adversarial submissions with meaningful assertions in Docker CI.
-5. Wire the validated driver into the separate worker process. Keep student
+3. Implemented: real Docker driver and actual compile/judge cases.
+4. Pending: nine adversarial submissions with meaningful assertions in Docker CI.
+5. Pending: wire the validated driver into the separate worker process. Keep student
    results separate from constraint/model proposals and TA publication.
 
 Steps 1–2 are core behavior checks, not a sandbox isolation claim. No real model

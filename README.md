@@ -117,12 +117,15 @@ or CI evidence.
 
 The C++17 compiler image is available as the first sandbox step. Build with
 `npm run judge:build` and verify with `npm run test:judge-image` (Docker required).
-See [judge image setup and scope](docs/judge-image.md). This is not yet a sandbox
-runner or a production worker adapter; development submissions remain queued.
+See [judge image setup and scope](docs/judge-image.md). The Docker sandbox driver
+now compiles and runs C++ in tests; development submissions remain queued until
+production worker wiring and the complete attack suite are ready.
 The [sandbox contract](docs/contract/sandbox.md) now defines the container policy,
 verdict mapping and lifecycle core, covered by fake-driver unit tests. The real
-Docker compile/run driver and nine adversarial checks remain pending; these unit tests do
-not execute submitted C++ or prove sandbox isolation.
+Docker driver has separate opt-in checks: run `npm run test:sandbox` after building
+the image. These exercise compilation, executable transfer, test verdicts,
+resource exhaustion and cleanup. All nine dedicated attack submissions remain
+pending, as do model checking and the worker CLI.
 The bounded CLI and owned create/remove layer now have additional unit coverage
 and real Docker lifecycle checks: run `npm run test:docker-containers` after
 building the image. This checks actual policy settings and whole-container
