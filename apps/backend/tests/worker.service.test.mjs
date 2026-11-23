@@ -175,6 +175,31 @@ test("stale completion is discarded", async () => {
   const h = harness({ complete: async () => false });
   assert.equal(await processNextJob(h), "lost");
 });
+
+test("late judge resolution after losing ownership cannot write a result", async () => {
+  const h = harness({ renew: async () => false });
+  let release;
+  h.judge = async () =>
+    new Promise((resolve) => {
+      release = resolve;
+    });
+  assert.equal(await processNextJob(h), "lost");
+  release(valid);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(h.calls, ["claim"]);
+});
+test("failure-persistence errors propagate without hiding database errors", async () => {
+  const failure = new Error("failure persistence unavailable");
+  const h = harness({
+    fail: async () => {
+      throw failure;
+    },
+  });
+  h.judge = async () => {
+    throw new Error("judge unavailable");
+  };
+  await assert.rejects(processNextJob(h), (error) => error === failure);
+});
 test("idle polling wait is abortable and does not busy loop", async () => {
   const stop = new AbortController();
   let count = 0;

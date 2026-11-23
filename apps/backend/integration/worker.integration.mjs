@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
+import { fork } from "node:child_process";
+import { once } from "node:events";
 import { before, beforeEach, after, test } from "node:test";
 import { createDatabasePool } from "../src/db/pool.ts";
 import { migrate } from "../src/db/migrate.ts";
@@ -347,3 +349,177 @@ for (const operation of ["renew", "fail", "complete"]) {
     }
   });
 }
+
+function spawnTestWorker(mode) {
+  const child = fork(
+    new URL("./fixtures/worker-child.fixture.mjs", import.meta.url),
+    [],
+    {
+      execArgv: ["--import", "tsx"],
+      env: Object.fromEntries(
+        ["SystemRoot", "PATH", "TEMP", "TMP"]
+          .filter((key) => process.env[key])
+          .map((key) => [key, process.env[key]]),
+      ),
+      stdio: ["ignore", "pipe", "pipe", "ipc"],
+    },
+  );
+  // Keep assertions in the parent. Do not print connection strings or child errors.
+  const messages = [];
+  child.on("message", (message) => messages.push(message));
+  child.send({ connectionString: appConnection, mode });
+  return {
+    child,
+    async waitFor(type) {
+      const existing = messages.find((message) => message.type === type);
+      if (existing) return existing;
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error(`Worker did not report ${type}.`));
+        }, 10_000);
+        const onMessage = (message) => {
+          if (message.type === type) {
+            cleanup();
+            resolve(message);
+          }
+        };
+        const onExit = () => {
+          cleanup();
+          reject(new Error(`Worker exited before ${type}.`));
+        };
+        const cleanup = () => {
+          clearTimeout(timer);
+          child.off("message", onMessage);
+          child.off("exit", onExit);
+        };
+        child.on("message", onMessage);
+        child.on("exit", onExit);
+      });
+    },
+    async exit() {
+      return child.exitCode !== null || child.signalCode !== null
+        ? [child.exitCode, child.signalCode]
+        : once(child, "exit");
+    },
+    async stop() {
+      if (child.exitCode === null && child.signalCode === null) {
+        child.kill("SIGKILL");
+        await this.exit();
+      }
+    },
+  };
+}
+test("killed worker process is replaced and only one effective judge result is stored", async () => {
+  const [receipt] = await submit();
+  const first = spawnTestWorker("hang");
+  let second;
+  try {
+    const started = await first.waitFor("judging");
+    assert.equal(started.submissionId, receipt.submissionId);
+    await first.stop();
+    const abandoned = (
+      await app.query(
+        "SELECT * FROM leetkob.judge_jobs WHERE submission_id = $1",
+        [receipt.submissionId],
+      )
+    ).rows[0];
+    assert.equal(abandoned.status, "running");
+    assert.equal(abandoned.attempts, 1);
+    // Move only this test lease into the past rather than sleeping 30 seconds.
+    await admin.query(
+      "UPDATE leetkob.judge_jobs SET lease_until = clock_timestamp() - interval '1 second' WHERE job_id = $1",
+      [abandoned.job_id],
+    );
+    second = spawnTestWorker("finish");
+    await second.waitFor("completed");
+    assert.equal((await second.exit())[0], 0);
+    const stored = await app.query(
+      "SELECT verdict,tests FROM leetkob.judge_results WHERE submission_id = $1",
+      [receipt.submissionId],
+    );
+    assert.deepEqual(stored.rows, [result]);
+    const final = (
+      await app.query(
+        "SELECT status,attempts FROM leetkob.judge_jobs WHERE job_id = $1",
+        [abandoned.job_id],
+      )
+    ).rows[0];
+    assert.deepEqual(final, { status: "completed", attempts: 2 });
+    assert.equal(
+      await queue.complete(
+        { jobId: abandoned.job_id, token: abandoned.claim_token },
+        result,
+      ),
+      false,
+    );
+  } finally {
+    await first.stop();
+    await second?.stop();
+  }
+});
+test("graceful process cancellation leaves the running lease recoverable without storing a result", async () => {
+  await submit();
+  const worker = spawnTestWorker("hang");
+  try {
+    await worker.waitFor("judging");
+    worker.child.send({ type: "stop" });
+    assert.equal((await worker.exit())[0], 0);
+    const abandoned = (await app.query("SELECT status FROM leetkob.judge_jobs"))
+      .rows[0];
+    assert.equal(abandoned.status, "running");
+    assert.equal(
+      (await app.query("SELECT count(*)::int AS n FROM leetkob.judge_results"))
+        .rows[0].n,
+      0,
+    );
+  } finally {
+    await worker.stop();
+  }
+});
+
+test("judging after the deadline remains valid and never changes the counted attempt", async () => {
+  const receipts = await submit(2);
+  await app.query(
+    "UPDATE leetkob.labs SET deadline = '2026-11-23T10:00:01.000Z' WHERE lab_id = $1",
+    [labId],
+  );
+  try {
+    const first = await queue.claim(30_000);
+    const last = await queue.claim(30_000);
+    assert.equal(last.payload.submissionId, receipts[1].submissionId);
+    assert.equal(
+      await queue.complete(last, {
+        verdict: "WA",
+        tests: [
+          { position: 1, verdict: "WA" },
+          { position: 2, verdict: "AC" },
+        ],
+      }),
+      true,
+    );
+    assert.equal(await queue.complete(first, result), true);
+    const counted = await app.query(
+      "SELECT submission_id FROM leetkob.submissions WHERE lab_id = $1 AND student_id = $2 ORDER BY submitted_at DESC, submission_no DESC LIMIT 1",
+      [labId, studentId],
+    );
+    assert.equal(counted.rows[0].submission_id, receipts[1].submissionId);
+    const receipt = await createPostgresSubmissionStore(app).getOwn(
+      receipts[1].submissionId,
+      studentId,
+    );
+    assert.equal(receipt.status, "completed");
+    assert.deepEqual(Object.keys(receipt).sort(), [
+      "labId",
+      "language",
+      "status",
+      "submissionId",
+      "submittedAt",
+    ]);
+  } finally {
+    await app.query(
+      "UPDATE leetkob.labs SET deadline = '2099-01-01' WHERE lab_id = $1",
+      [labId],
+    );
+  }
+});
