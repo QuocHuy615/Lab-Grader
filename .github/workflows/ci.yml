@@ -76,6 +76,7 @@ jobs:
       - run: npm run test:sandbox
       - run: npm run test:attacks
       - run: npm run test:orphans
+      - run: npm run test:hard-rules
 
   worker-docker:
     name: worker-docker

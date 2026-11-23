@@ -19,6 +19,7 @@
     "test:sandbox": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/limit.smoke.mjs apps/backend/sandbox/judge.smoke.mjs",
     "test:attacks": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/attacks.smoke.mjs",
     "test:orphans": "node --import tsx --test apps/backend/sandbox/orphans.smoke.mjs",
+    "test:hard-rules": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/hard-rules.smoke.mjs",
     "worker:dev": "node --import tsx apps/backend/src/worker/index.ts",
     "worker": "node apps/backend/dist/worker/index.js",
     "test:worker-docker": "node --import tsx --test apps/backend/integration/worker.docker.mjs",
