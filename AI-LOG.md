@@ -85,7 +85,7 @@ were performed.
 
 ## 2026-11-21 — Local PostgreSQL infrastructure and schema
 
-Tool: Codex, Docker Desktop and the Postgres best-practices skill.
+Tool: Codex.
 
 Asked for: Set up PostgreSQL in the existing repository without requiring
 Supabase, with Compose and migrations that can also run on the rented Linux VPS.
@@ -146,7 +146,7 @@ credentials, pushing changes or creating the submission tag in this step.
 
 ## 2026-11-21 — Transactional lab creation repository
 
-Tool: Codex and the Postgres best-practices skill; PostgreSQL locking docs.
+Tool: Codex.
 
 Asked for: Implement step 3, creating a lab in one transaction.
 
@@ -181,7 +181,7 @@ tags or VPS changes were made in this step.
 
 ## 2026-11-21 — Frontend and modular backend workspaces
 
-Tool: Codex; official npm workspace, Express routing and Vite documentation.
+Tool: Codex.
 
 Asked for: Reorganize the project into frontend/backend apps and organize the
 backend by business modules.
@@ -241,8 +241,7 @@ artifacts; claiming all HTTP tests pass; pushing or tagging the submission.
 
 ## 2026-11-23 — Persistent create-lab HTTP endpoint
 
-Tool: Codex, Express body-parser documentation and the Postgres best-practices
-skill.
+Tool: Codex.
 
 Asked for: Implement the create-lab HTTP API with validation, modular layers,
 PostgreSQL persistence and tests.
@@ -307,8 +306,7 @@ or creating the final submission tag.
 
 ## 2026-11-23 — Database sessions, seed accounts and login-to-lab UI
 
-Tool: Codex; Postgres best-practices skill; Sites local-only workflow; Computer
-Use browser tools; Node crypto and OWASP password/session documentation.
+Tool: Codex.
 
 Asked for: Implement real login/logout, seed one admin/two TAs/two students in two
 classes, connect authentication to existing APIs, and add frontend login/lab
@@ -391,3 +389,13 @@ evidence. Future tasks should commit at actual implementation/test checkpoints.
 
 Rejected: Rewriting old commits, inventing development chronology, pushing or
 tagging in this step. No runtime behavior or test expectations were changed.
+
+## 2026-11-23 — Simplify tool attribution
+
+Tool: Codex.
+
+Asked for: Use only Codex in the Tool field for Codex contributions.
+
+Changed: Simplified those Tool fields and recorded the convention in AGENTS.md.
+
+Kept: Existing attribution to other assistants and the user's current edits.
