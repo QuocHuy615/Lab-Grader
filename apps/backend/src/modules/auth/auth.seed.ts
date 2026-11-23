@@ -1,0 +1,102 @@
+import type { Pool } from "pg";
+import { withTransaction } from "../../db/pool.js";
+import { hashPassword, verifyPassword } from "./auth.password.js";
+
+export const seedAccounts = [
+  { email: "admin@leetkob.test", role: "admin" },
+  { email: "ta1@leetkob.test", role: "ta" },
+  { email: "ta2@leetkob.test", role: "ta" },
+  { email: "student1@leetkob.test", role: "student" },
+  { email: "student2@leetkob.test", role: "student" },
+] as const;
+
+export interface SeedCredential {
+  email: string;
+  password: string;
+}
+
+export async function seedTestAccounts(
+  pool: Pool,
+  credentials: readonly SeedCredential[],
+) {
+  if (
+    credentials.length !== seedAccounts.length ||
+    new Set(credentials.map((entry) => entry.email)).size !==
+      seedAccounts.length ||
+    seedAccounts.some(
+      (account) =>
+        !credentials.some(
+          (entry) =>
+            entry.email === account.email && entry.password.length >= 20,
+        ),
+    )
+  )
+    throw new Error(
+      "Seed credentials do not match the expected synthetic accounts.",
+    );
+  // Compute hashes outside the transaction; no plaintext is stored in PostgreSQL.
+  const hashes = await Promise.all(
+    credentials.map(async (entry) => ({
+      ...entry,
+      hash: await hashPassword(entry.password),
+    })),
+  );
+  return withTransaction(pool, async (client) => {
+    await client.query("SELECT pg_advisory_xact_lock(735131141)");
+    const users = new Map<string, string>();
+    for (const account of seedAccounts) {
+      const secret = hashes.find((entry) => entry.email === account.email)!;
+      const { rows } = await client.query<{
+        user_id: string;
+        role: string;
+        password_hash: string;
+      }>(
+        "SELECT user_id, role, password_hash FROM leetkob.users WHERE email = $1 FOR UPDATE",
+        [account.email],
+      );
+      if (rows[0]) {
+        if (
+          rows[0].role !== account.role ||
+          !(await verifyPassword(secret.password, rows[0].password_hash))
+        )
+          throw new Error(
+            "Existing seed identity differs; no account was reset.",
+          );
+        users.set(account.email, rows[0].user_id);
+      } else {
+        const inserted = await client.query<{ user_id: string }>(
+          "INSERT INTO leetkob.users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING user_id",
+          [account.email, secret.hash, account.role],
+        );
+        users.set(account.email, inserted.rows[0].user_id);
+      }
+    }
+    const admin = users.get("admin@leetkob.test")!;
+    for (const [id, name] of [
+      ["class-pa3-a", "PA3 - Class A"],
+      ["class-pa3-b", "PA3 - Class B"],
+    ]) {
+      await client.query(
+        "INSERT INTO leetkob.classes (class_id, name, created_by) VALUES ($1, $2, $3) ON CONFLICT (class_id) DO NOTHING",
+        [id, name, admin],
+      );
+      const current = await client.query(
+        "SELECT created_by FROM leetkob.classes WHERE class_id = $1",
+        [id],
+      );
+      if (current.rows[0].created_by !== admin)
+        throw new Error("Existing seed class has another owner.");
+    }
+    for (const [email, classId] of [
+      ["ta1@leetkob.test", "class-pa3-a"],
+      ["ta2@leetkob.test", "class-pa3-b"],
+      ["student1@leetkob.test", "class-pa3-a"],
+      ["student2@leetkob.test", "class-pa3-a"],
+    ])
+      await client.query(
+        "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        [classId, users.get(email)],
+      );
+    return { users: users.size, classes: 2 };
+  });
+}

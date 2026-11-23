@@ -11,6 +11,16 @@ import { createDatabasePool, withTransaction } from "../src/db/pool.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { createApp } from "../src/app.ts";
 import {
+  createAuthService,
+  sessionDurationMs,
+  tokenHash,
+} from "../src/modules/auth/auth.service.ts";
+import { createPostgresAuthStore } from "../src/modules/auth/auth.repository.ts";
+import {
+  seedAccounts,
+  seedTestAccounts,
+} from "../src/modules/auth/auth.seed.ts";
+import {
   createLab,
   createPostgresLabStore,
   LabCreationError,
@@ -820,4 +830,251 @@ test("migration runner refuses edits to applied migrations", async () => {
       /differs from repository history/,
     );
   });
+});
+
+const authCredentials = seedAccounts.map((account) => ({
+  ...account,
+  password: randomBytes(24).toString("base64url"),
+}));
+
+async function openRealAuthHttp(
+  pool = app,
+  clock = () => new Date("2026-11-23T02:00:00.000Z"),
+) {
+  const auth = createAuthService(createPostgresAuthStore(pool), clock);
+  const server = createApp({
+    labs: [],
+    reviews: [],
+    auth,
+    authenticate: auth.authenticate,
+    labStore: createPostgresLabStore(pool),
+    now: clock,
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = `http://127.0.0.1:${server.address().port}`;
+  return {
+    async request(path, { token, body, method = "GET", headers = {} } = {}) {
+      const response = await fetch(base + path, {
+        method,
+        headers: {
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+          ...headers,
+        },
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(10_000),
+      });
+      const text = await response.text();
+      return { response, body: text ? JSON.parse(text) : null };
+    },
+    async login(email) {
+      const account = authCredentials.find((entry) => entry.email === email);
+      return this.request("/auth/login", {
+        method: "POST",
+        body: { email, password: account.password },
+      });
+    },
+    async close() {
+      await new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+        server.closeAllConnections();
+      });
+    },
+  };
+}
+
+test("seed creates five real hashed accounts in two classes and reruns without password rotation", async () => {
+  assert.deepEqual(await seedTestAccounts(app, authCredentials), {
+    users: 5,
+    classes: 2,
+  });
+  const before = await app.query(
+    "SELECT email, role, password_hash FROM leetkob.users WHERE email = ANY($1::text[]) ORDER BY email",
+    [authCredentials.map((entry) => entry.email)],
+  );
+  assert.equal(before.rowCount, 5);
+  for (const row of before.rows) {
+    assert.match(row.password_hash, /^scrypt\$/);
+    assert.ok(
+      !authCredentials.some((entry) => entry.password === row.password_hash),
+    );
+  }
+  await seedTestAccounts(app, authCredentials);
+  const after = await app.query(
+    "SELECT email, role, password_hash FROM leetkob.users WHERE email = ANY($1::text[]) ORDER BY email",
+    [authCredentials.map((entry) => entry.email)],
+  );
+  assert.deepEqual(after.rows, before.rows);
+  const memberships = await app.query(
+    `SELECT u.email, m.class_id FROM leetkob.class_memberships m
+    JOIN leetkob.users u USING(user_id) WHERE u.email = ANY($1::text[]) ORDER BY u.email`,
+    [authCredentials.map((entry) => entry.email)],
+  );
+  assert.deepEqual(memberships.rows, [
+    { email: "student1@leetkob.test", class_id: "class-pa3-a" },
+    { email: "student2@leetkob.test", class_id: "class-pa3-a" },
+    { email: "ta1@leetkob.test", class_id: "class-pa3-a" },
+    { email: "ta2@leetkob.test", class_id: "class-pa3-b" },
+  ]);
+  await assert.rejects(
+    seedTestAccounts(
+      app,
+      authCredentials.map((entry, index) =>
+        index === 0
+          ? { ...entry, password: randomBytes(24).toString("hex") }
+          : entry,
+      ),
+    ),
+    /no account was reset/,
+  );
+  const final = await app.query(
+    "SELECT password_hash FROM leetkob.users WHERE email = 'admin@leetkob.test'",
+  );
+  assert.equal(
+    final.rows[0].password_hash,
+    before.rows.find((row) => row.email === "admin@leetkob.test").password_hash,
+  );
+});
+
+test("real login permits only the assigned TA to create labs and stores session hashes only", async () => {
+  const http = await openRealAuthHttp();
+  const body = labHttpBody({ userId: "unused", classId: "unused" });
+  try {
+    for (const account of authCredentials) {
+      const login = await http.login(account.email);
+      assert.equal(login.response.status, 200);
+      assert.equal(login.body.user.role, account.role);
+      const token = login.body.token;
+      const stored = await app.query(
+        "SELECT token_hash FROM leetkob.auth_sessions WHERE token_hash = $1",
+        [tokenHash(token)],
+      );
+      assert.equal(stored.rowCount, 1);
+      assert.notEqual(stored.rows[0].token_hash, token);
+      const me = await http.request("/auth/me", { token });
+      assert.equal(me.response.status, 200);
+      assert.equal(Object.hasOwn(me.body, "passwordHash"), false);
+      const ownClass =
+        account.email === "ta2@leetkob.test" ? "class-pa3-b" : "class-pa3-a";
+      const creation = await http.request(`/classes/${ownClass}/labs`, {
+        method: "POST",
+        body,
+        token,
+      });
+      assert.equal(creation.response.status, account.role === "ta" ? 201 : 403);
+      if (account.role === "ta") {
+        const otherClass =
+          ownClass === "class-pa3-a" ? "class-pa3-b" : "class-pa3-a";
+        assert.equal(
+          (
+            await http.request(`/classes/${otherClass}/labs`, {
+              method: "POST",
+              body,
+              token,
+              headers: { "Content-Type": "text/plain" },
+            })
+          ).response.status,
+          403,
+        );
+      }
+      assert.equal(
+        (await http.request("/auth/logout", { method: "POST", token })).response
+          .status,
+        204,
+      );
+      assert.equal(
+        (await http.request("/auth/me", { token })).response.status,
+        401,
+      );
+    }
+  } finally {
+    await http.close();
+  }
+});
+
+test("session expiry and revocation persist across API/pool recreation", async () => {
+  let now = new Date("2026-11-23T02:00:00.000Z");
+  const first = await openRealAuthHttp(app, () => now);
+  let token;
+  try {
+    const login = await first.login("ta1@leetkob.test");
+    assert.equal(login.response.status, 200);
+    token = login.body.token;
+  } finally {
+    await first.close();
+  }
+  const fresh = createDatabasePool(appConnection);
+  const second = await openRealAuthHttp(fresh, () => now);
+  try {
+    assert.equal(
+      (await second.request("/auth/me", { token })).response.status,
+      200,
+    );
+    now = new Date(now.getTime() + sessionDurationMs);
+    assert.equal(
+      (await second.request("/auth/me", { token })).response.status,
+      401,
+    );
+    const login = await second.login("ta1@leetkob.test");
+    assert.equal(login.response.status, 200);
+    token = login.body.token;
+    await second.request("/auth/logout", { method: "POST", token });
+  } finally {
+    await second.close();
+    await fresh.end();
+  }
+  const third = await openRealAuthHttp(app, () => now);
+  try {
+    assert.equal(
+      (await third.request("/auth/me", { token })).response.status,
+      401,
+    );
+  } finally {
+    await third.close();
+  }
+});
+
+test("active sessions read fresh database role/membership instead of stale login claims", async () => {
+  const http = await openRealAuthHttp();
+  let userId;
+  try {
+    const login = await http.login("ta1@leetkob.test");
+    assert.equal(login.response.status, 200);
+    userId = login.body.user.userId;
+    await app.query(
+      "UPDATE leetkob.users SET role = 'student' WHERE user_id = $1",
+      [userId],
+    );
+    await app.query(
+      "DELETE FROM leetkob.class_memberships WHERE user_id = $1",
+      [userId],
+    );
+    const token = login.body.token;
+    const me = await http.request("/auth/me", { token });
+    assert.equal(me.body.role, "student");
+    assert.deepEqual(me.body.classIds, []);
+    assert.equal(
+      (
+        await http.request("/classes/class-pa3-a/labs", {
+          method: "POST",
+          token,
+          body: labHttpBody({}),
+        })
+      ).response.status,
+      403,
+    );
+    await http.request("/auth/logout", { method: "POST", token });
+  } finally {
+    if (userId) {
+      await app.query(
+        "UPDATE leetkob.users SET role = 'ta' WHERE user_id = $1",
+        [userId],
+      );
+      await app.query(
+        "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ('class-pa3-a', $1) ON CONFLICT DO NOTHING",
+        [userId],
+      );
+    }
+    await http.close();
+  }
 });
