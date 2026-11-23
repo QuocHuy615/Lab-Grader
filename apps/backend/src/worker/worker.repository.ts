@@ -3,6 +3,26 @@ import type { Pool } from "pg";
 import { withTransaction } from "../db/pool.js";
 import type { FailureReason, JobClaim, WorkerQueue } from "./worker.types.js";
 import { validateJudgeResult } from "./worker.validation.js";
+import { validateConstraintCheck } from "../checker/hard-rules.validation.js";
+import type { ConstraintText } from "../checker/hard-rules.js";
+
+export async function loadConstraintContext(
+  pool: Pick<Pool, "query">,
+  submissionId: string,
+) {
+  const found = await pool.query<{
+    source: string;
+    constraints: ConstraintText[];
+  }>(
+    `SELECT s.source, COALESCE((SELECT jsonb_agg(jsonb_build_object(
+      'constraintId', c.constraint_id, 'text', c.text) ORDER BY c.position)
+      FROM leetkob.constraints c WHERE c.lab_id = s.lab_id), '[]'::jsonb) AS constraints
+      FROM leetkob.submissions s WHERE s.submission_id = $1`,
+    [submissionId],
+  );
+  if (!found.rows[0]) throw new Error("Constraint context is unavailable.");
+  return found.rows[0];
+}
 
 export function validateLease(leaseMs: number) {
   if (!Number.isInteger(leaseMs) || leaseMs < 100 || leaseMs > 300_000)
@@ -96,7 +116,7 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
         return result.rowCount === 1;
       });
     },
-    async complete(claim: JobClaim, value) {
+    async complete(claim: JobClaim, value, checked) {
       return withTransaction(pool, async (client) => {
         const job = await client.query<{ submission_id: string }>(
           `SELECT submission_id FROM leetkob.judge_jobs
@@ -115,6 +135,29 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
           value,
           tests.rows.map((row) => row.position),
         );
+        let hardRules;
+        if (checked !== undefined) {
+          if (result.verdict !== "AC")
+            throw new Error("Invalid constraint report.");
+          // Lock the lab and existing constraints against concurrent edits until
+          // completion. Expensive AST work always runs outside this transaction.
+          await client.query(
+            `SELECT l.lab_id FROM leetkob.labs l
+            JOIN leetkob.submissions s USING(lab_id) WHERE s.submission_id = $1 FOR SHARE OF l`,
+            [submissionId],
+          );
+          await client.query(
+            `SELECT c.constraint_id FROM leetkob.constraints c
+            JOIN leetkob.submissions s USING(lab_id) WHERE s.submission_id = $1 FOR SHARE OF c`,
+            [submissionId],
+          );
+          const context = await loadConstraintContext(client, submissionId);
+          hardRules = validateConstraintCheck(
+            checked,
+            context.source,
+            context.constraints,
+          );
+        }
         // Recheck time after acquiring the lock and loading/validating the result.
         const finished = await client.query(
           `UPDATE leetkob.judge_jobs SET status = 'completed',
@@ -124,13 +167,14 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
         );
         if (!finished.rowCount) return false;
         await client.query(
-          `INSERT INTO leetkob.judge_results (job_id, submission_id, verdict, tests)
-          VALUES ($1, $2, $3, $4::jsonb)`,
+          `INSERT INTO leetkob.judge_results (job_id, submission_id, verdict, tests, hard_rules)
+          VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)`,
           [
             claim.jobId,
             submissionId,
             result.verdict,
             JSON.stringify(result.tests),
+            hardRules === undefined ? null : JSON.stringify(hardRules),
           ],
         );
         return true;

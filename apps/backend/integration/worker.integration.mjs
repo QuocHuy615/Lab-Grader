@@ -7,7 +7,11 @@ import { createDatabasePool } from "../src/db/pool.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { loadRootEnv } from "../src/config/env.ts";
 import { createPostgresSubmissionStore } from "../src/modules/submissions/submission.repository.ts";
-import { createPostgresWorkerQueue } from "../src/worker/worker.repository.ts";
+import {
+  createPostgresWorkerQueue,
+  loadConstraintContext,
+} from "../src/worker/worker.repository.ts";
+import { checkHardRules } from "../src/checker/hard-rules.ts";
 
 loadRootEnv(true);
 const databaseName = `leetkob_test_${randomBytes(12).toString("hex")}`;
@@ -115,6 +119,107 @@ const result = {
     { position: 2, verdict: "AC" },
   ],
 };
+async function withRuleFixture(run) {
+  await app.query(
+    `INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units)
+    VALUES($1,'C49',49,'Do not call ` +
+      "`std::sort`" +
+      `.',300),($1,'C50',50,'Use recursion.',400)`,
+    [labId],
+  );
+  try {
+    await run();
+  } finally {
+    await app.query("DELETE FROM leetkob.constraints WHERE lab_id=$1", [labId]);
+  }
+}
+
+test("hard-rule context excludes identity and report commits atomically with judge result", async () =>
+  withRuleFixture(async () => {
+    await submit();
+    const claim = await queue.claim(30000);
+    const context = await loadConstraintContext(
+      app,
+      claim.payload.submissionId,
+    );
+    assert.deepEqual(Object.keys(context).sort(), ["constraints", "source"]);
+    const checked = {
+      constraints: context.constraints,
+      report: checkHardRules(context.source, context.constraints, {
+        references: [],
+        includes: [],
+        uncertainCalls: false,
+      }),
+    };
+    assert.equal(await queue.complete(claim, result, checked), true);
+    const saved = (
+      await app.query(
+        "SELECT hard_rules FROM leetkob.judge_results WHERE job_id=$1",
+        [claim.jobId],
+      )
+    ).rows[0];
+    assert.deepEqual(saved.hard_rules, checked);
+    assert.equal((await job(claim)).status, "completed");
+  }));
+test("invented hard-rule evidence rolls back completion", async () =>
+  withRuleFixture(async () => {
+    await submit();
+    const claim = await queue.claim(30000);
+    const context = await loadConstraintContext(
+      app,
+      claim.payload.submissionId,
+    );
+    const checked = {
+      constraints: context.constraints,
+      report: {
+        decisions: [
+          {
+            constraintId: "C49",
+            verdict: "violation",
+            reason: "banned-symbol",
+            evidence: [{ line: 2, text: "invented" }],
+          },
+        ],
+        semantic: ["C50"],
+      },
+    };
+    await assert.rejects(
+      queue.complete(claim, result, checked),
+      /Invalid constraint report/,
+    );
+    assert.equal((await job(claim)).status, "running");
+    assert.equal(
+      (await app.query("SELECT count(*)::int AS n FROM leetkob.judge_results"))
+        .rows[0].n,
+      0,
+    );
+  }));
+test("constraint edits invalidate old snapshot before completion", async () =>
+  withRuleFixture(async () => {
+    await submit();
+    const claim = await queue.claim(30000);
+    const context = await loadConstraintContext(
+      app,
+      claim.payload.submissionId,
+    );
+    const checked = {
+      constraints: context.constraints,
+      report: checkHardRules(context.source, context.constraints, {
+        references: [],
+        includes: [],
+        uncertainCalls: false,
+      }),
+    };
+    await app.query(
+      "UPDATE leetkob.constraints SET text='Do not use `<algorithm>`.' WHERE lab_id=$1 AND constraint_id='C49'",
+      [labId],
+    );
+    await assert.rejects(
+      queue.complete(claim, result, checked),
+      /Invalid constraint report/,
+    );
+    assert.equal((await job(claim)).status, "running");
+  }));
 async function expire(claim) {
   await admin.query(
     "UPDATE leetkob.judge_jobs SET lease_until = clock_timestamp() - interval '1 second' WHERE job_id = $1",
