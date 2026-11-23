@@ -36,6 +36,7 @@ apps/
       shared/http/         Problem Details and error middleware
       fixtures/            Explicit synthetic PA2 demo dependencies
       worker/              Queue repository, result validation and orchestration
+      checker/             Syntax-aware hard rules, evidence validation and Docker analysis
       judge/               Sandbox core, Docker driver and bounded compiler/runtime
       checker/             Planned hard-rule/model/CLI implementation
     tests/                 HTTP contracts and process startup tests

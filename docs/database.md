@@ -138,6 +138,10 @@ latest-attempt ordering. The API commits both rows together.
 Migration `004_worker_leases.sql` adds claim tokens, leases, retry scheduling,
 fixed infrastructure failure reasons and `judge_results`. Result insertion and
 job completion commit together; a stale/expired worker cannot complete a job.
+Migration `005_hard_rule_reports.sql` adds nullable internal hard-rule reports
+to Accepted judge results. The worker validates exact source evidence and current
+constraint snapshots before atomic storage. Existing results retain NULL and
+must be rechecked before any future TA constraint review. No mark is published.
 The standalone Docker worker is available with `npm run worker:dev`, after
 `npm run judge:build`. It uses the configured database and runs separately from
 the API. Starting it can consume existing eligible jobs. Lease fencing still

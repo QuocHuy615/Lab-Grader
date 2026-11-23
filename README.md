@@ -35,7 +35,8 @@ The frontend uses `http://127.0.0.1:5173` and proxies `/api/` to the unchanged
 backend URLs. Login/logout and TA lab creation are connected to the API; the
 student submission intake now commits source and a durable judge job together.
 The separate worker now claims queued jobs and judges C++17 in Docker, with lease
-recovery and bounded retries. Model checking and public deployment remain pending.
+recovery and bounded retries. Accepted submissions then run syntax-aware hard
+rules. Model checking and public deployment remain pending.
 Backend `.env` loading resolves the root file independent of workspace cwd.
 Authentication uses PostgreSQL sessions when DATABASE_URL is configured. Run
 migrations and seed accounts below, then use the login page. To explore the old
@@ -117,8 +118,10 @@ and removes active containers. Restarting recovers expired leases.
 
 The worker stores internal judge results and the receipt can become `completed`;
 this means judging finished, including WA or CE. Student APIs still expose no
-verdict, private test, constraint proposal or grade. Hard rules, model checks and
-TA publication are subsequent work. See [the worker contract](docs/contract/worker.md).
+verdict, private test, constraint proposal or grade. Hard-rule proposals and exact
+source evidence are stored internally in `judge_results.hard_rules`; semantic
+constraint IDs are kept for the subsequent model step. Model checks and TA review
+integration/publication are subsequent work. See [the worker contract](docs/contract/worker.md).
 Database and worker integration tests use random disposable databases.
 The screenshot in
 `docs/evidence/pa3-local-submission-queued.jpg` shows local intake, not deployment
@@ -139,6 +142,9 @@ attack submissions; `npm run test:orphans` checks scoped orphan cleanup.
 `npm run test:worker-docker` checks actual HTTP intake, PostgreSQL, the standalone
 worker and Docker, including forced-kill recovery and graceful shutdown. These
 commands run in CI; no remote CI result is claimed by local verification.
+`npm run test:hard-rules` runs actual libclang checks in Docker, including own
+namespace, comment/string/header traps, aliases, macros and physical evidence
+line mapping. See [hard-rule semantics and limitations](docs/contract/hard-rules.md).
 The bounded CLI and owned create/remove layer now have additional unit coverage
 and real Docker lifecycle checks: run `npm run test:docker-containers` after
 building the image. This checks actual policy settings and whole-container

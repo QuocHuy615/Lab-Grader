@@ -4,6 +4,10 @@ The image provides a compiler, non-root work directory and trusted CPU/file-limi
 supervisor. The backend Docker driver now uses it for real compilation and test
 execution, including the standalone queue worker and nine dedicated attacks.
 The default image command itself only prints the compiler version.
+The image also includes Debian libclang 14 Python bindings and the root-owned
+read-only AST extraction script. Parsing runs as UID 65532 inside a fresh
+compile-policy container and never executes submitted code. Rebuild the image
+after script changes; `npm run test:hard-rules` exercises real AST extraction.
 
 ## Build and inspect locally
 

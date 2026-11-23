@@ -749,3 +749,67 @@ Docker. These finite attacks do not prove absence of every possible escape.
 Remaining: hard rules, model/schema/timeout checks, TA review and publication,
 one-command checker, dev-set evaluation and public deployment. No VPS change,
 remote publication, paid model call or submission tag was performed.
+
+## 2026-11-23 — Syntax-aware hard rules after Accepted
+
+Tool: Codex.
+
+Asked for: Continue with hard rules after the actual Docker judge returns AC.
+
+Changed: Read local class brief, PA3 rubric and FAQ-08/09/11. Added a hard-rule
+contract and tests before implementation. The first test run failed because the
+implementation module did not exist. Ban lists use declared backtick names;
+semantic constraint IDs remain separate. No problem or solution IDs are used to
+choose rules. Resolved references and calls, rather than raw source searches,
+decide bans. Unsupported syntax or unavailable analysis yields unsure.
+
+Added Debian libclang 14 Python bindings and a root-owned read-only extractor to
+the allowlisted judge image context. Parsing runs with the existing canonical
+compile-container policy and trusted CPU supervisor. The helper emits bounded
+resolved names, actual include directives and physical source lines. Comments,
+string contents and unused header declarations do not become banned calls.
+Namespace aliases, using directives and macro calls resolve through the AST.
+Expected test output, identities and credentials never enter the analyzer.
+
+Added an Accepted-only constraint hook inside the existing job heartbeat and
+timeout, followed by finally cleanup. Non-AC submissions skip checks. The
+production worker loads only source and ordered constraint text for this step.
+Reports contain pass/violation/unsure, fixed reasons and exact original evidence,
+plus semantic IDs reserved for later model work; they contain no amount or mark.
+
+Added strict report validation and migration 005 for internal hard_rules JSON.
+Completion rechecks current constraint text and original evidence under short
+database locks, then stores report, judge result and completion atomically under
+the existing fencing token and lease. Analysis runs outside that transaction.
+Legacy/test completions may retain NULL reports and must be rechecked before TA
+constraint review. Student APIs still return only their safe receipt fields.
+Updated central documentation and added the real AST suite to image CI.
+
+Rejected: Raw-text regex detection of banned calls, treating every sort identifier
+as std::sort, banning algorithm merely because std::sort is banned, inferring a
+deduction from a failed parser, allowing non-AC constraint checks, or publishing
+hard-rule output as marks. No model is invoked, including for hard-rule unsure;
+semantic IDs are deferred until a real bounded model adapter exists.
+
+Corrections: The initial PDF extraction hit Windows console encoding limits;
+repeated extraction with UTF-8 and compact whitespace to read the source fully.
+The first database suite after adding migration 005 found two stale migration
+fixtures: an exact four-migration manifest and its temporary next-migration probe.
+Extended the manifest to assert all five migrations individually and moved only
+the synthetic transaction probe to 006. Kept rollback, checksum, concurrency and
+error assertions intact. No eval data, labels or expected verdict was loosened.
+
+Validation: 467 unit/HTTP tests, 56 actual PostgreSQL integration tests, nine real
+Docker AST cases, five actual worker integration cases, both image checks and
+all nine sandbox attacks passed. AST cases cover direct calls, own namespaces,
+comments/strings with algorithm used for swap, using namespace, namespace aliases,
+macros, disabled code, parse errors and physical lines despite a line directive.
+Worker integration proves exact evidence is persisted privately after AC and WA
+skips rules. Lint, format:check, both workspace typechecks and builds passed.
+Rebuilt the local image and applied migration 005 to the local configured database.
+Only disposable test databases were used for integration submissions.
+
+Remaining: model adapter and output limits, real TA queue integration, checker
+command/eval and public deployment. The published dev set is absent locally;
+synthetic trap tests are not a claimed dev-set score. No remote CI run, VPS change,
+model network call, paid operation or submission tag is claimed.

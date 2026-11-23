@@ -72,6 +72,16 @@ safe shape before writing JSON; unrecognized fields cannot reach the database.
 `completed` means a valid judge result exists (including WA or CE), not Accepted.
 `failed` means infrastructure attempts were exhausted, not a student judge verdict.
 
+After a validated AC result, the production worker loads the immutable source and
+current ordered constraint text, then invokes the bounded Docker AST hard-rule
+checker. This work stays within the job timeout/heartbeat. Non-AC results bypass
+constraint checks. The separate constraint report is validated against original
+evidence lines and a freshly loaded constraint snapshot at persistence; no
+deduction or grade is stored. Expensive analysis runs outside the completion
+transaction. Report storage and job/result completion are atomic and fenced.
+See [hard-rule contract](hard-rules.md). Legacy/test judge completions may have
+NULL reports; they are not evidence of a completed constraint review.
+
 ## Shutdown and operational errors
 
 Default per-job wall budget is 30 minutes (100 tests at maximum 15-second wall
