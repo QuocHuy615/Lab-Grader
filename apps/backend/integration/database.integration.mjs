@@ -124,11 +124,20 @@ test("migrations apply once and serialize concurrent runners", async () => {
     runs.flat().filter((name) => name === "001_lab_foundation.sql").length,
     1,
   );
+  assert.equal(
+    runs.flat().filter((name) => name === "002_auth_sessions.sql").length,
+    1,
+  );
   assert.deepEqual(await migrate(admin), []);
   const history = await admin.query(
     "SELECT name, checksum FROM public.schema_migrations",
   );
-  assert.equal(history.rowCount, 1);
+  assert.equal(history.rowCount, 2);
+  assert.deepEqual(history.rows.map((row) => row.name).sort(), [
+    "001_lab_foundation.sql",
+    "002_auth_sessions.sql",
+  ]);
+  for (const row of history.rows) assert.match(row.checksum, /^[a-f0-9]{64}$/);
   assert.match(history.rows[0].checksum, /^[a-f0-9]{64}$/);
 });
 
@@ -757,10 +766,12 @@ async function withMigrationCopy(operation) {
     absolute.slice(tempRoot.length).startsWith("leetkob-db-migrations-"),
   );
   try {
-    await copyFile(
-      new URL("../../../db/migrations/001_lab_foundation.sql", import.meta.url),
-      join(directory, "001_lab_foundation.sql"),
-    );
+    for (const name of ["001_lab_foundation.sql", "002_auth_sessions.sql"]) {
+      await copyFile(
+        new URL(`../../../db/migrations/${name}`, import.meta.url),
+        join(directory, name),
+      );
+    }
     await operation(directory, pathToFileURL(directory + sep));
   } finally {
     await rm(absolute, { recursive: true, force: true });
@@ -769,7 +780,7 @@ async function withMigrationCopy(operation) {
 
 test("failed migration rolls back DDL and history; a repaired new migration can retry", async () => {
   await withMigrationCopy(async (directory, url) => {
-    const path = join(directory, "002_transaction_probe.sql");
+    const path = join(directory, "003_transaction_probe.sql");
     await writeFile(
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer); SELECT 1/0;\n",
@@ -786,7 +797,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
     assert.equal(
       (
         await admin.query(
-          "SELECT 1 FROM public.schema_migrations WHERE name = '002_transaction_probe.sql'",
+          "SELECT 1 FROM public.schema_migrations WHERE name = '003_transaction_probe.sql'",
         )
       ).rowCount,
       0,
@@ -796,7 +807,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer);\n",
     );
-    assert.deepEqual(await migrate(admin, url), ["002_transaction_probe.sql"]);
+    assert.deepEqual(await migrate(admin, url), ["003_transaction_probe.sql"]);
     assert.deepEqual(await migrate(admin, url), []);
   });
 });
