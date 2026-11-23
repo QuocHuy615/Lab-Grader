@@ -3,8 +3,8 @@
 PostgreSQL runs in Docker on your computer or the Linux VPS you already rented.
 Supabase and a separate database server are not required. The create-lab HTTP
 endpoint now uses this database through the app-role repository. The PA2 review
-queue still uses its injected data adapter. Real login and seeded accounts remain
-pending; HTTP integration tests use synthetic identities and a real database.
+queue still uses its injected data adapter. Login now uses hashed passwords and
+database sessions, with an explicit seed command for synthetic test accounts.
 
 ## Prerequisites
 
@@ -20,6 +20,7 @@ npm ci
 npm run db:init
 npm run db:up
 npm run db:migrate
+npm run db:seed
 npm run db:check
 npm run test:db
 ```
@@ -58,6 +59,7 @@ npm ci
 npm run db:init
 sudo docker compose --env-file .env.database up -d --wait db
 npm run db:migrate
+npm run db:seed
 npm run db:check
 ```
 
@@ -75,20 +77,22 @@ to service `db:5432` on the Compose network using a separately configured URL;
 
 ## Commands and configuration
 
-| Command              | Purpose                                                             |
-| -------------------- | ------------------------------------------------------------------- |
-| `npm run db:init`    | Generate ignored local credentials once                             |
-| `npm run db:up`      | Start PostgreSQL and wait until healthy; Docker privileges required |
-| `npm run db:down`    | Stop PostgreSQL without removing its volume                         |
-| `npm run db:migrate` | Apply pending migrations with the database owner                    |
-| `npm run db:check`   | Check connection and lab-table access with the app role             |
-| `npm run test:db`    | Run real PostgreSQL integration tests in a temporary database       |
+| Command              | Purpose                                                              |
+| -------------------- | -------------------------------------------------------------------- |
+| `npm run db:init`    | Generate ignored local credentials once                              |
+| `npm run db:up`      | Start PostgreSQL and wait until healthy; Docker privileges required  |
+| `npm run db:down`    | Stop PostgreSQL without removing its volume                          |
+| `npm run db:migrate` | Apply pending migrations with the database owner                     |
+| `npm run db:check`   | Check connection and lab-table access with the app role              |
+| `npm run db:seed`    | Seed five synthetic accounts and two classes; keep passwords private |
+| `npm run test:db`    | Run real PostgreSQL integration tests in a temporary database        |
 
 Database scripts and the HTTP entry point load optional root `.env` first, then
 `.env.database`; existing shell environment variables take precedence over both.
 The entry point wires `DATABASE_URL` to the PostgreSQL lab store, closes the pool
-on graceful shutdown, and keeps the existing PA2 review data adapter. Without
-real authentication, credentials are still rejected by default. `demo-ta` only
+on graceful shutdown, and keeps the existing PA2 review data adapter. Normal login
+uses PostgreSQL sessions. Without DATABASE_URL, protected access fails closed.
+`demo-ta` only
 supports the existing synthetic review queue and is not a database TA identity.
 
 | Variable                  | Purpose                                                                      |
@@ -127,7 +131,40 @@ The create-lab API validates the complete request, aggregate limits, current
 deadline and minimum test/constraint counts. Class/role authorization is checked
 before parsing the body and again in the creation transaction. The database does
 not execute tests or automatically create grades.
-Authentication, seed accounts, submissions and queue tables are later steps.
+Migration `002_auth_sessions.sql` adds hashed session tokens and their timestamps.
+Submissions and queue tables are later steps. For account/session details, see
+[the auth contract](contract/auth.md).
+
+## Synthetic account seed
+
+The seed command generates random passwords into ignored
+`.secrets/test-accounts.json` (mode 0600 on Linux). Open that file locally to read
+the passwords; they are never printed by the command. Keep it out of Git and the
+submission zip. Generate separate passwords on the VPS when deploying.
+
+| Account               | Role    | Class                                  |
+| --------------------- | ------- | -------------------------------------- |
+| admin@leetkob.test    | admin   | Creates/owns the two synthetic classes |
+| ta1@leetkob.test      | ta      | class-pa3-a                            |
+| ta2@leetkob.test      | ta      | class-pa3-b                            |
+| student1@leetkob.test | student | class-pa3-a                            |
+| student2@leetkob.test | student | class-pa3-a                            |
+
+Seed runs in one transaction with an advisory lock. It preserves matching users,
+passwords and class owners, aborts on conflicting identities rather than taking
+them over, and restores the four expected test memberships. It does not delete
+other data or run automatically at API startup. Do not delete/regenerate the
+credential file for an existing seed; that is not a password-rotation mechanism.
+
+To try the local UI, restart the backend after migrations, start the frontend,
+open `/login` and use TA1. The class selector should offer only class-pa3-a. Create
+a lab with constraints/tests; success reflects committed PostgreSQL data. Logging
+out invalidates that session server-side. Reloading the browser also requires
+login because its token is only kept in memory. Students/admin can log in but
+cannot create labs. Current screenshots in `docs/evidence/pa3-local-*` document
+local tests only, not public deployment evidence.
+
+## Repository implementation
 
 `apps/backend/src/modules/labs/lab.repository.ts` provides `createLab(pool, input, clock?)` for
 validated API input. It rechecks the class, current database role and membership

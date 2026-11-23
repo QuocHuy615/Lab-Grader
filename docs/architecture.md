@@ -12,9 +12,9 @@ apps/
     src/
       app/                 React shell, browser routing, overview page
       features/
-        auth/pages/        Account page scaffold
+        auth/              Login/logout, in-memory session context and API adapter
         classes/pages/     Class page scaffold
-        labs/pages/        Lab page scaffold
+        labs/              TA lab creation form and API adapter
         submissions/pages/ Submission page scaffold
         reviews/           Review page scaffold, public API types/client
       components/          Reusable presentation components
@@ -48,9 +48,8 @@ compose.yaml               PostgreSQL infrastructure
 ```
 
 Boundaries marked pending contain explanatory READMEs, not placeholder services
-that pretend to be working. The frontend is a navigable scaffold, not a completed
-PA3 product flow. Real authentication, submissions, worker,
-sandbox and model checks remain to be built.
+that pretend to be working. Login/logout and TA lab creation now run end to end.
+Submissions, worker, sandbox, model checks and publishing remain to be built.
 
 ## Backend modules
 
@@ -75,9 +74,11 @@ with a router, bounded post-authorization JSON parser, strict validation,
 controller, service and PostgreSQL repository. The store is injectable for
 network-free HTTP tests; production uses the PostgreSQL adapter.
 
-Authentication middleware preserves the injected token resolver for the existing
-contract tests. Demo tokens are synthetic and opt-in, not production login.
-Server authorization remains mandatory regardless of frontend navigation.
+Authentication middleware supports async PostgreSQL session resolution while
+preserving injected resolvers for contract tests. Database passwords use scrypt;
+only session token hashes are persisted. Roles/classes are read fresh on each
+request. Demo tokens remain synthetic/opt-in. Server authorization is mandatory
+regardless of frontend navigation. See [auth contract](contract/auth.md).
 
 ## Frontend features
 
@@ -87,8 +88,10 @@ and shared HTTP behavior in `lib/api-client.ts`. Features must not import backen
 modules or database clients. ESLint rejects backend imports from browser source.
 
 The review API adapter uses the existing public queue contract and receives a
-token explicitly. It is not wired to an authenticated page yet. The scaffold does
-not persist tokens in browser storage or invent grades/submissions.
+token explicitly; its page still remains a scaffold. AuthProvider stores login
+tokens only in React memory, expires them, and revokes them on logout. The labs
+feature posts a form to the real create-lab endpoint and shows the committed
+result. It does not invent grades/submissions. Refreshing requires login again.
 
 ## Local commands
 
@@ -103,6 +106,9 @@ The backend uses `http://127.0.0.1:3000`; frontend uses
 `http://127.0.0.1:5173`. `npm run dev` remains an alias for backend development.
 The frontend development proxy forwards `/api/labs/...` to backend `/labs/...`.
 There is no change to the backend API contract and no wildcard CORS permission.
+For isolated local verification, set shell `DEV_API_TARGET` before starting Vite
+to proxy to another backend port (for example http://127.0.0.1:3300). This variable
+is dev-server configuration, not a browser token or database secret.
 
 ```sh
 npm run lint

@@ -1,6 +1,10 @@
 # Auth module
 
-Owns Principal types and the existing TA authentication middleware. The token
-resolver is still injected (PA2 demo/test behavior). Real login, session issuance,
-password verification and expiry handling are not implemented yet. Authorization
-must use server-resolved roles/classes, not user-editable request fields.
+Owns login/me/logout routes, validation/controllers, password hashing, session
+service/repository, seeding and async TA middleware. PostgreSQL stores scrypt
+password hashes and SHA-256 session token hashes. Roles/classes are queried fresh,
+never taken from user-editable role/ownership fields. The injectable resolver
+still supports PA2 tests/demo. See root `docs/contract/auth.md`.
+
+Run root `npm run db:seed` for synthetic accounts; passwords remain in ignored
+local configuration.

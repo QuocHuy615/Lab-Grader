@@ -290,3 +290,90 @@ commit step.
 
 Rejected: Including ignored credentials or generated artifacts, pushing changes
 or creating the final submission tag.
+
+## 2026-11-23 — Database sessions, seed accounts and login-to-lab UI
+
+Tool: Codex; Postgres best-practices skill; Sites local-only workflow; Computer
+Use browser tools; Node crypto and OWASP password/session documentation.
+
+Asked for: Implement real login/logout, seed one admin/two TAs/two students in two
+classes, connect authentication to existing APIs, and add frontend login/lab
+creation with tests.
+
+Kept: Existing Bearer contracts and create-lab/PA2 assertions, SQL transaction
+checks and the Node test runner. No new npm dependencies or TypeScript upgrade.
+The existing demo-ta token remains opt-in and review-only; normal authentication
+now resolves PostgreSQL sessions asynchronously.
+
+Changed: Added login/me/logout routes, validation/controllers, scrypt password
+hashing (N=32768, r=8, p=3), random 256-bit tokens, SHA-256 token storage, exclusive
+one-hour expiry and revocation. Each authenticated request reads current role and
+memberships. Login performs a dummy hash check for missing users, rejects a hash
+changed during verification, and has a bounded per-process/IP rate limiter before
+password work. Shared bounded UTF-8 JSON parsing retains lab authorization order.
+
+Added migration 002_auth_sessions.sql without editing applied migration 001.
+Migration tests now verify both applied files and copy both into isolated
+fixtures; the deliberately failing temporary probe is numbered 003. Expected
+rollback/checksum assertions remain intact.
+
+Added explicit db:seed and transactional seed logic. Generated five passwords in
+ignored .secrets/test-accounts.json, seeded two classes locally, and re-ran without
+password rotation. Existing conflicting users/classes cause rollback rather than
+account takeover. Generated passwords/tokens are not committed, printed or used
+as static fixtures. Real session/seed tests run only in random temporary databases.
+
+Frontend now has memory-only AuthProvider, login/logout, role-aware lab creation,
+editable constraints/tests and a committed-result view. Refresh requires login;
+no localStorage/sessionStorage token persistence. Added auth contract and updated
+architecture/setup documentation. Registration/reset/refresh tokens and the
+submission/judge/model/publishing pipeline are not implemented in this step.
+
+Corrections: A new auth test helper incorrectly replaced explicit null payloads
+with valid login input through null-coalescing. Fixed fixture construction to
+send the requested null and kept its expected 400. This was a fixture bug, not a
+reason to loosen validation. Browser screenshot full-page capture failed; the
+documented viewport screenshot alternative succeeded.
+
+Validation: lint, format:check, both typechecks and builds passed. All 244
+HTTP/unit tests passed (13 new auth cases); all 28 PostgreSQL integration cases
+passed. Verified password hashes, seed idempotence/conflict rollback, hashed
+session storage, exact expiry, persisted revocation/API restart, fresh roles and
+memberships, TA class isolation and student/admin rejection. No live model calls.
+
+Browser QA used owned local ports 3300/5174 to leave the user's existing dev
+servers undisturbed: logged in as seeded TA1, created one synthetic lab in
+class-pa3-a through the actual form/API/PostgreSQL path, observed success, then
+logged out and observed access return to the login prompt. Passwords were loaded
+into tool memory and not printed. Saved a credential-free screenshot at
+docs/evidence/pa3-local-login-create-lab.jpg. This is LOCAL evidence, not a public
+deployment/CI claim. Temporary preview servers were stopped; the user's servers
+were not restarted or stopped. No commits, pushes, tags or VPS changes.
+
+Rejected: No separate proposal rejected. No required checks were bypassed and no
+test/eval expectations were loosened.
+
+## 2026-11-23 — Group completed auth/UI work into commits
+
+Tool: Codex.
+
+Asked for: Commit this completed work by file/function group, and commit future
+implementation parts as they are completed rather than only at the end.
+
+Kept: The previously validated implementation and tests. No history or timestamps
+were rewritten. All private seed passwords, database secrets and build artifacts
+remain untracked.
+
+Changed: Organized the completed changes as session schema/migration coverage,
+backend auth and contract tests, seed plus real database auth coverage, frontend
+auth/session handling, lab-creation UI/local screenshot, and documentation. Staged
+only the migration-related integration changes with the schema commit, then the
+remaining integration coverage with its seed implementation. Added the user's
+incremental-commit preference to AGENTS.md for future work.
+
+This grouping happened AFTER implementation and final validation. It is for
+reviewability and must not be claimed as incremental or tests-first development
+evidence. Future tasks should commit at actual implementation/test checkpoints.
+
+Rejected: Rewriting old commits, inventing development chronology, pushing or
+tagging in this step. No runtime behavior or test expectations were changed.

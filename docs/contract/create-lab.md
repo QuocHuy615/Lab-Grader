@@ -2,8 +2,8 @@
 
 Status: implemented under `apps/backend/src/modules/labs/`. HTTP contract tests
 are in `apps/backend/tests/create-lab.contract.test.mjs`; PostgreSQL integration
-tests exercise the actual endpoint. Production login/session issuance remains
-pending; the endpoint requires an injected server-resolved database user identity.
+tests exercise the actual endpoint. The database user identity is resolved by
+[session authentication](auth.md).
 
 ## 1. Conventions
 
@@ -271,8 +271,8 @@ checks HTTP success/error behavior, authorization, validation, request boundarie
 response privacy, repeated creation and error precedence. The fixture uses the
 implemented `labStore` and `now` injection points, with synthetic user IDs and an
 in-memory test store. The original HTTP assertions are unchanged. An unrecognized
-synthetic token tests credential rejection; expiry enforcement by a real
-authenticator still needs its own tests. Malformed UTF-8 is additionally rejected
+synthetic token tests credential rejection; separate auth/PostgreSQL suites now
+verify session expiry and revocation. Malformed UTF-8 is additionally rejected
 instead of being silently replaced inside otherwise valid JSON.
 
 Real PostgreSQL tests are in

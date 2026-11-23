@@ -11,6 +11,7 @@
 
 ## Conventions
 
+- Commit each logical implementation part with its relevant tests as work progresses, rather than waiting for the entire task. Do not push or create submission tags unless requested. Record post-implementation commit grouping honestly in AI-LOG.md.
 - Follow the [endpoint contract](docs/contract/review-queue.md). Verify role and class ownership before returning review data.
 - Verify the PR base is `main` before recording merge-gate evidence. The first experiment ran on a PR targeting the setup branch. See the [CI evidence log](AI-LOG.md#2026-11-09--ci-failure-and-repair-evidence).
 - Record real assistant contributions, corrections and rejected proposals in [AI-LOG.md](AI-LOG.md). Follow [PERMISSIONS.md](PERMISSIONS.md).

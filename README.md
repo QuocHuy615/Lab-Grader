@@ -32,10 +32,12 @@ Run the backend (`npm run dev` or `npm run dev:backend`) and frontend
 (`npm run dev:frontend`) in separate terminals from the repository root.
 The backend listens at `http://127.0.0.1:3000`; `PORT` overrides the port.
 The frontend uses `http://127.0.0.1:5173` and proxies `/api/` to the unchanged
-backend URLs. It is currently a navigable scaffold, not a completed product flow.
+backend URLs. Login/logout and TA lab creation are connected to the API; the
+submission/judging/publishing flow remains pending.
 Backend `.env` loading resolves the root file independent of workspace cwd.
-By default, authentication rejects every credential until a real authenticator
-is integrated. To explore synthetic data, set `LAB_GRADER_DEMO=1` in `.env` and run:
+Authentication uses PostgreSQL sessions when DATABASE_URL is configured. Run
+migrations and seed accounts below, then use the login page. To explore the old
+synthetic PA2 queue, set `LAB_GRADER_DEMO=1` in `.env` and run:
 
 ```powershell
 npm run dev
@@ -61,15 +63,20 @@ Database setup, generated secrets, migrations and VPS commands are documented in
 npm run db:init
 npm run db:up
 npm run db:migrate
+npm run db:seed
 npm run db:check
 npm run test:db
 ```
 
 The create-lab endpoint is implemented with PostgreSQL persistence and contract
 tests. The HTTP entry point loads root `.env` and `.env.database` and wires
-`DATABASE_URL` to the app-role repository. Production authentication and seed
-accounts remain pending: the injected authenticator must supply a stable
-database `userId`, and `demo-ta` remains a PA2 review-only synthetic credential.
+`DATABASE_URL` to the app-role repository and database session authenticator.
+Generated test passwords are in ignored `.secrets/test-accounts.json`; do not
+commit/share that file or include it in a submission zip. Seed creates one admin,
+two TAs in different classes and two students in the first TA's class. Reruns do
+not rotate passwords. demo-ta remains a PA2 review-only synthetic token. Browser
+tokens are kept in memory, so refreshing requires login again. See the
+[authentication contract](docs/contract/auth.md).
 See [the create-lab contract](docs/contract/create-lab.md) for request/response.
 
 ## Quality checks

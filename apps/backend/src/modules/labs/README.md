@@ -9,7 +9,7 @@
 - `lab.types.ts`: public/input types and the injectable LabStore boundary.
 
 Endpoint: `POST /classes/:classId/labs`. Authentication must supply a server-side
-database userId; real login/session management is a separate pending feature.
+database userId, now resolved by PostgreSQL session authentication.
 Do not expose the repository directly to browser code or trust actor IDs in a
 request body. Contract tests use a synthetic store; database integration tests
 exercise the actual HTTP-to-PostgreSQL path.
