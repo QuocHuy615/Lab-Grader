@@ -56,7 +56,7 @@ async function main() {
 }
 void main().catch(() => {
   console.error(
-    "LeeTKOB worker failed. Check database, Docker and sandbox image configuration.",
+    "LeeTKOB worker failed. Check database, Docker, sandbox image and model configuration.",
   );
   process.exitCode = 1;
 });
