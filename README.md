@@ -121,8 +121,12 @@ See [judge image setup and scope](docs/judge-image.md). This is not yet a sandbo
 runner or a production worker adapter; development submissions remain queued.
 The [sandbox contract](docs/contract/sandbox.md) now defines the container policy,
 verdict mapping and lifecycle core, covered by fake-driver unit tests. The real
-Docker driver and nine adversarial checks remain pending; these unit tests do
+Docker compile/run driver and nine adversarial checks remain pending; these unit tests do
 not execute submitted C++ or prove sandbox isolation.
+The bounded CLI and owned create/remove layer now have additional unit coverage
+and real Docker lifecycle checks: run `npm run test:docker-containers` after
+building the image. This checks actual policy settings and whole-container
+removal, not adversarial C++ execution.
 
 Run the same four commands locally as in GitHub Actions:
 

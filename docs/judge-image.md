@@ -65,14 +65,18 @@ These settings bound a trusted smoke check. They do not implement CPU-time,
 whole-container wall-clock or output-limit enforcement for hostile code, and are
 not evidence for all nine PA3 sandbox requirements.
 
-The `judge-image` CI job builds and runs these two checks on the existing PR,
+The `judge-image` CI job builds and runs these image checks plus
+`npm run test:docker-containers` on the existing PR,
 main and pa3-tag triggers. This document records local verification only until a
 real remote CI run exists.
 
 The [sandbox contract](contract/sandbox.md) and policy/verdict/lifecycle core now
 have unit coverage using a fake driver. That core defines fresh compilation and
 per-test containers, output comparison, wall timers and cleanup ordering; it does
-not yet issue Docker commands or enforce real CPU/memory/process/output limits.
+not yet execute C++ through a production driver. The bounded Docker CLI and
+owned container control layer can now resolve images, create/start containers,
+check ownership and verify removal, with real lifecycle tests. CPU-time/output
+enforcement and safe executable/test streams remain pending.
 
 Next step: connect a Docker driver that supplies source/tests safely, enforces all nine
 limits, destroys the complete container on timeout/cancellation, maps judge

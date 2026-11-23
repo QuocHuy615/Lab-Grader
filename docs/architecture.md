@@ -36,7 +36,7 @@ apps/
       shared/http/         Problem Details and error middleware
       fixtures/            Explicit synthetic PA2 demo dependencies
       worker/              Queue repository, result validation and orchestration
-      judge/               Sandbox policy/verdict/lifecycle core; Docker driver pending
+      judge/               Sandbox core and Docker container control; compile/run pending
       checker/             Planned hard-rule/model/CLI implementation
     tests/                 HTTP contracts and process startup tests
     integration/           Real PostgreSQL integration tests
@@ -53,8 +53,9 @@ Login/logout and TA lab creation now run end to end.
 Student intake persists source plus a job atomically. Worker queue claim/recovery
 and orchestration are implemented with an injected judge. The production sandbox
 adapter/worker CLI, model checks and publishing remain to be built. The sandbox
-policy/verdict/lifecycle core has fake-driver unit tests; actual Docker execution
-and all nine adversarial checks are pending.
+policy/verdict/lifecycle core has fake-driver unit tests. Bounded CLI transport
+and owned Docker container creation/removal also have actual Docker checks;
+compile/run data transfer and all nine adversarial checks are pending.
 
 ## Backend modules
 

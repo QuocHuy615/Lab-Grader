@@ -570,3 +570,61 @@ Changed: Removed Git workflow narratives and revision identifiers while
 preserving technical decisions, actual test outcomes and unresolved limitations.
 
 Kept: Existing implementation, tests and attribution to other assistants.
+
+## 2026-11-23 — Bounded Docker CLI and owned container lifecycle
+
+Tool: Codex.
+
+Asked for: Implement the next Docker-driver part: bounded CLI calls followed by
+container creation/removal, before connecting compilation and test execution.
+
+Kept: Existing sandbox policy/verdict/lifecycle core, compiler image, worker,
+student APIs and database. No untrusted code is run on the host or through this
+new container manager. No fake production judge, model call or deployment action.
+
+Changed: Added docker.cli.ts using argv-based spawn with shell disabled, hidden
+Windows processes, bounded binary stdin/stdout/stderr, combined output limits,
+command timeout, cancellation and child reaping. Error objects use fixed codes
+without captured diagnostics or arguments. The CLI process receives only an
+allowlist of OS/Docker connection environment names; it does not inherit database
+or model configuration. Wrote and ran tests before implementation; the initial
+missing-module run failed as expected.
+
+Added docker.containers.ts for image-ID resolution without pulling, canonical
+policy validation, fresh ownership labels, bounded create/start acknowledgement,
+label-checked full-ID removal, idempotence and verified absence. Name collisions
+never authorize removal of another container. Concurrent removals share a single
+operation. Uncertain create timeouts with no visible container report an explicit
+infrastructure error rather than pretending cleanup succeeded; ownership tracking
+is retained for reconciliation. Durable orphan cleanup after process loss remains
+required before production worker wiring.
+
+Added real Docker lifecycle checks and test:docker-containers, included in the
+existing Docker CI job after image build/smoke. They inspect effective user,
+network, read-only root, RAM/swap, process bound, capability/security flags, tmpfs,
+no bind mounts/ports and expected environment. A second check cancels a CLI
+operation and removes a container with synthetic sleeping descendants, then
+verifies absence. These are infrastructure checks, not the nine adversarial C++
+submissions or proof of compiler/runtime resource enforcement.
+
+Corrections: The first transport implementation handled EPIPE on early stdin
+closure but Windows reported EOF for the same valid behavior. A real child-process
+test caught this; accepted EOF/ECONNRESET alongside EPIPE while keeping process
+exit/timeout decisive. The assertion remained unchanged. ESLint also caught an
+unnecessary escape in the image-reference validator; removed the redundant escape.
+
+Validation: All 405 unit/HTTP tests passed (25 new transport/container-manager
+cases), with zero failures/skips. Both real Docker lifecycle checks passed.
+Lint, format:check, both typechecks and both builds passed. No owned sandbox test
+containers remained afterward. The complete unit output was retained in an OS
+temporary log. Database and image smoke suites were not rerun because neither
+database nor image code changed; real container tests used the existing built
+compiler image. Remote CI has been configured but no remote run is claimed.
+
+Rejected: Shell interpolation, unbounded output/input, forwarding application
+secrets to CLI/container environments, treating CLI termination as container
+cleanup, deleting by name without ownership verification, reporting success when
+removal is unverified, and inventing CPU/memory/attack-test evidence. Compilation,
+executable archive transfer, per-test stdin/output handling, actual CPU-time and
+output enforcement, nine attack submissions and production worker wiring remain
+next steps. No VPS change, external model call or registry publication.

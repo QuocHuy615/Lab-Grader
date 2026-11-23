@@ -1,8 +1,8 @@
 # C++17 sandbox runner contract — version 1 (PA3)
 
-Status: policy, verdict mapping and lifecycle core are the first implementation
-part. The real Docker driver, resource enforcement and nine attack submissions
-are still required before running student code. No host compiler execution is
+Status: policy, verdict mapping, lifecycle core, bounded Docker CLI and owned
+container create/remove are implemented. Docker compile/run streaming, resource
+enforcement and nine attack submissions are still required before running student code. No host compiler execution is
 allowed. The current compiler image alone is not a complete sandbox.
 
 ## Boundary
@@ -99,6 +99,36 @@ work or create more resources later; the lifecycle unit tests alone cannot prove
 that real Docker behavior. No production worker CLI is connected in this part.
 
 ## Tests and implementation sequence
+
+### Implemented Docker control layer
+
+`docker.cli.ts` spawns the Docker executable with an argv array and `shell: false`.
+It transfers bounded binary stdin and captures combined stdout/stderr within a
+configured limit. Timeout/cancellation/output overflow kills and reaps the CLI;
+it does not by itself remove a daemon-side container. Errors contain fixed codes,
+never command arguments or captured diagnostics. Only OS/Docker connection
+environment names are forwarded to the trusted CLI process, never database/model
+variables; no host environment is passed into containers.
+
+`docker.containers.ts` validates canonical policy arguments, resolves an existing
+image to an immutable ID without pulling, creates/starts containers and removes
+them by full ID after checking a fresh ownership label. Name collisions do not
+authorize deletion. Concurrent removals share one operation, and absence is
+verified afterward. Metadata operations are bounded at 10 seconds/64 KiB each.
+Cleanup waits for bounded create/start acknowledgements rather than racing a
+cancelled CLI request at the daemon.
+
+If create times out without a known container ID and none is currently visible,
+the manager reports `creation-uncertain` and retains ownership tracking. It does
+not claim successful cleanup from a missing response. Calling remove again can
+reconcile a later visible owned container. A durable orphan-reconciliation policy
+after manager/process loss is still needed before production worker wiring.
+This module alone does not implement the driver's compile/run methods.
+
+`npm run test:docker-containers` exercises actual Docker create/inspect/removal,
+CLI cancellation and whole-container removal with synthetic sleeping descendants.
+It is separate from network-free unit tests and runs in the Docker CI job. It is
+not one of the required nine adversarial C++ submissions.
 
 1. Unit contract tests: fixed safe Docker flags, validated limits/image ID,
    byte-token comparison and verdict/error mapping.
