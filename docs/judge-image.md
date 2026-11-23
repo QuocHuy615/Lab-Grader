@@ -69,7 +69,12 @@ The `judge-image` CI job builds and runs these two checks on the existing PR,
 main and pa3-tag triggers. This document records local verification only until a
 real remote CI run exists.
 
-Next step: build a runner that supplies source/tests safely, enforces all nine
+The [sandbox contract](contract/sandbox.md) and policy/verdict/lifecycle core now
+have unit coverage using a fake driver. That core defines fresh compilation and
+per-test containers, output comparison, wall timers and cleanup ordering; it does
+not yet issue Docker commands or enforce real CPU/memory/process/output limits.
+
+Next step: connect a Docker driver that supplies source/tests safely, enforces all nine
 limits, destroys the complete container on timeout/cancellation, maps judge
 verdicts and connects to the worker. The compiler image alone does not consume
 queue jobs or produce production judge results.

@@ -588,3 +588,60 @@ build, putting keys or DB credentials in the image, running student C++ on the
 host, connecting a fake production judge, and claiming the smoke settings prove
 all nine sandbox requirements. Next step remains the bounded sandbox runner,
 whole-container cancellation/timeouts and independent attack submissions in CI.
+
+## 2026-11-23 — Sandbox contract, policy and lifecycle core
+
+Tool: Codex.
+
+Asked for: Execute the next small sandbox-runner step after the compiler image.
+Scoped this part to the contract and testable policy/verdict/lifecycle core,
+before implementing real Docker calls or production worker wiring.
+
+Kept: Existing compiler image, worker queue, database, frontend and API contracts.
+No per-module README, live model call, host C++ execution or production fake judge
+was introduced. The user's existing unstaged AI-LOG deletion is preserved and
+not included in this task's commits.
+
+Changed: Committed docs/contract/sandbox.md first (f153d98), defining fresh
+compilation/per-test containers, fixed runtime policy, expected-output secrecy,
+byte-token comparison, trusted stop causes and whole-container cleanup semantics.
+Wrote policy/verdict tests and ran them before implementation; the initial run
+failed with module-not-found. Added types, immutable image-ID policy, fixed safe
+Docker create arguments, bounded compiler/runtime settings and verdict helpers.
+Committed those with all 37 passing tests (5a369b7).
+
+Wrote lifecycle tests before implementation (initial module-not-found), then
+implemented createSandboxJudge with an explicitly injected SandboxDriver, stage
+wall timers, abort propagation, finally-remove cleanup, source/test validation,
+bounded executable transfer contract, fresh test containers and worker-compatible
+results. All 23 lifecycle cases passed; committed separately (d6db275). Expected
+output remains in trusted comparison code and is not passed to the fake execution
+driver. Documented the exact implementation boundary centrally.
+
+Decisions: Compare output by ASCII-whitespace-delimited byte tokens without
+numeric coercion, Unicode normalization or invalid-UTF-8 replacement. This is a
+team comparator policy, not an assignment quote. Treat exit 137 as RE unless the
+future driver confirms memory exhaustion. Distinguish process/resource failures
+(CE/RE/TLE/MLE) from malformed observations/driver/cleanup failures (infrastructure
+errors for worker retry). External cancellation rejects rather than returning a
+student verdict. CPU scheduling quota in Docker flags is not CPU-time enforcement.
+
+Validation: 60 new sandbox core tests passed. Lint, format:check, both workspace
+typechecks and both builds passed. The initial complete run had 379/380 passing;
+the single failing case's details were not retained in the truncated tool output,
+so its root cause is unconfirmed. No code or assertion was changed to hide it.
+A complete spec-reporter rerun passed 380/380, followed by another npm run test
+which also passed 380/380; the latter full log was saved in a local OS temp file.
+No eval data, labels or prior tests were changed. Database/Docker smoke suites
+were not rerun because this part changes neither database nor image/driver code.
+
+Corrections: No expectation was loosened after the initial expected missing-module
+runs. Recorded the unexplained first full-suite failure rather than claiming every
+run passed or claiming a diagnosed/fixed cause.
+
+Rejected: Shell interpolation of source/tests, mutable runtime image tags, host
+mounts/socket/env forwarding, reusing test containers, exposing expected output,
+inferring OOM from exit 137 alone, returning success after cleanup failure, and
+claiming fake-driver unit tests prove real isolation. Real Docker command/stream
+handling, CPU/memory/process/output enforcement, nine attack submissions and
+production worker CLI remain next steps. No push/tag, paid call or VPS change.
