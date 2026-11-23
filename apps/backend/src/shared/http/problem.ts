@@ -11,6 +11,7 @@ const problems = {
   "unsupported-media-type": [415, "Unsupported media type"],
   "too-many-requests": [429, "Too many requests"],
   "service-unavailable": [503, "Service unavailable"],
+  conflict: [409, "Conflict"],
 } as const;
 
 export function problem(

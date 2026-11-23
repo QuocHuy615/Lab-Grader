@@ -2,6 +2,7 @@ import type { Principal } from "./modules/auth/auth.types.js";
 import type { Lab, LabStore } from "./modules/labs/lab.types.js";
 import type { Review } from "./modules/reviews/review.types.js";
 import type { AuthService } from "./modules/auth/auth.service.js";
+import type { SubmissionStore } from "./modules/submissions/submission.types.js";
 
 export interface AppDependencies {
   labs: readonly Lab[];
@@ -12,5 +13,6 @@ export interface AppDependencies {
   ) => Principal | undefined | Promise<Principal | undefined>;
   auth?: AuthService;
   labStore?: LabStore;
+  submissionStore?: SubmissionStore;
   now?: () => Date;
 }
