@@ -75,3 +75,23 @@ jobs:
       - run: npm run test:docker-containers
       - run: npm run test:sandbox
       - run: npm run test:attacks
+      - run: npm run test:orphans
+
+  worker-docker:
+    name: worker-docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:init
+      - run: npm run db:up
+      - run: npm run db:migrate
+      - run: npm run judge:build
+      - run: npm run test:worker-docker
+      - if: always()
+        run: docker compose --env-file .env.database down

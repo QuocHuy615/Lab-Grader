@@ -31,6 +31,10 @@ static void terminate(pid_t child) { kill(-child, SIGKILL); kill(child, SIGKILL)
 int main(int argc, char **argv) {
     unsigned long seconds, file_bytes;
     unsigned long long initial, current;
+    if (argc == 2 && strcmp(argv[1], "--probe") == 0) {
+        if (cpu_usage(&initial) || prctl(PR_SET_DUMPABLE, 0) == -1) return 202;
+        puts("leetkob-limit-v1"); return 0;
+    }
     if (argc < 4 || number(argv[1], 10, &seconds) || number(argv[2], 16777216, &file_bytes)) return 202;
     if (cpu_usage(&initial) || prctl(PR_SET_DUMPABLE, 0) == -1) return 202;
     int errors[2];
