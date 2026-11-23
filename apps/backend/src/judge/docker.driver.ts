@@ -194,6 +194,32 @@ export function createDockerSandboxDriver(
       }
     },
     remove,
+    async analyze(
+      policy: SandboxPolicy,
+      source: string,
+      signal: AbortSignal,
+    ): Promise<unknown> {
+      if (
+        typeof source !== "string" ||
+        Buffer.byteLength(source) > 65536 ||
+        source.includes("\0")
+      )
+        throw failure("invalid-source");
+      return perform(policy, "compile", signal, async (executionSignal) => {
+        const observed = await execution(
+          policy,
+          ["/usr/bin/python3", "-B", "/usr/local/lib/leetkob-analyze.py"],
+          Buffer.from(source, "utf8"),
+          executionSignal,
+        );
+        if (observed.exitCode !== 0 || observed.stopCause) return undefined;
+        try {
+          return JSON.parse(Buffer.from(observed.stdout).toString("utf8"));
+        } catch {
+          return undefined;
+        }
+      });
+    },
     async compile(
       policy: SandboxPolicy,
       source: string,
