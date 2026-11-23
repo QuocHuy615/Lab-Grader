@@ -1,5 +1,19 @@
 # AI-LOG.md — CSC13114 LeeTKOB
 
+## 2026-11-23 — Frontend UI enhancement and standalone login page
+
+Tool: Antigravity.
+
+Asked for: Separate the login page into an independent standalone route/page and redesign the frontend UI to be more polished and modern.
+
+Kept: Existing authentication mechanisms (`AuthProvider`, bearer token session), role-based protections, and API endpoints.
+
+Changed: Separated `/login` route from the main application shell (`App.tsx`) in `apps/frontend/src/app/router.tsx` into a standalone, full-page authentication card layout with subtle gradient decorations, password visibility toggle, and test email autofill chips. Upgraded the application shell with modernized sidebar navigation, icons, brand badge, and user session profile card. Redesigned `HomePage.tsx`, `LabsPage.tsx`, `FeaturePage.tsx`, and `global.css` with a cohesive, modern academic engineering theme, custom typography, step cards, and responsive styling.
+
+Rejected: Hardcoded passwords in source code.
+
+Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build:frontend` all passed cleanly.
+
 ## 2026-11-21 — PA3 create-lab contract
 
 Tool: Codex.

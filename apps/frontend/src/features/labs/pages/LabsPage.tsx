@@ -27,21 +27,26 @@ export function LabsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [created, setCreated] = useState<CreatedLab | null>(null);
+
   const session = auth.session;
   const selectedClass = classId || session?.user.classIds[0] || "";
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!session) return;
     setError("");
+
     if ([...title.trim()].length > 200) {
-      setError("Tên lab tối đa 200 ký tự.");
+      setError("Tên bài lab không được vượt quá 200 ký tự.");
       return;
     }
     if (
       Date.parse(deadline) <= Date.now() ||
       Date.parse(deadline) <= Date.parse(opensAt)
     ) {
-      setError("Hạn nộp phải sau thời gian mở và thời điểm hiện tại.");
+      setError(
+        "Hạn nộp bài phải sau thời gian mở nhận bài và sau thời điểm hiện tại.",
+      );
       return;
     }
     setBusy(true);
@@ -65,167 +70,373 @@ export function LabsPage() {
       setError(
         failure instanceof Error
           ? failure.message
-          : "Không thể tạo lab. Vui lòng thử lại.",
+          : "Không thể tạo bài lab. Vui lòng kiểm tra lại thông tin.",
       );
     } finally {
       setBusy(false);
     }
   }
+
   const header = (
     <header className="page-header">
       <span className="eyebrow">LeeTKOB / Bài lab</span>
-      <h1>Tạo bài lab</h1>
-      <p>Đặt đề bài, bộ test và mức trừ rõ ràng trước khi nhận bài.</p>
+      <h1>Tạo bài thực hành mới</h1>
+      <p className="page-description">
+        Thiết lập cấu hình bài lab, bộ test case chấm tự động và các ràng buộc
+        mã nguồn trước khi sinh viên nộp bài.
+      </p>
     </header>
   );
-  if (!session)
+
+  if (!session) {
     return (
-      <>
+      <div className="labs-container">
         {header}
-        <section className="notice">
-          <p>Bạn cần đăng nhập bằng tài khoản TA để tạo lab.</p>
-          <Link to="/login">Đăng nhập</Link>
+        <section className="notice-banner warning">
+          <div className="notice-icon">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <div className="notice-content">
+            <div className="notice-title">Yêu cầu quyền Trợ giảng (TA)</div>
+            <p>
+              Bạn cần đăng nhập bằng tài khoản Trợ giảng (TA) để có quyền tạo và
+              cấu hình bài lab.
+            </p>
+            <div className="notice-action">
+              <Link to="/login" className="btn btn-primary btn-sm">
+                Đến trang đăng nhập →
+              </Link>
+            </div>
+          </div>
         </section>
-      </>
+      </div>
     );
-  if (session.user.role !== "ta")
+  }
+
+  if (session.user.role !== "ta") {
     return (
-      <>
+      <div className="labs-container">
         {header}
-        <section className="notice">
-          <p>
-            Chức năng tạo lab dành cho TA được phân công phụ trách lớp. Vai trò
-            hiện tại: {session.user.role}.
-          </p>
+        <section className="notice-banner warning">
+          <div className="notice-icon">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+            </svg>
+          </div>
+          <div className="notice-content">
+            <div className="notice-title">Không đủ quyền hạn</div>
+            <p>
+              Chức năng tạo bài lab chỉ dành cho tài khoản có vai trò{" "}
+              <strong>Trợ giảng (TA)</strong>. Vai trò hiện tại của bạn là:{" "}
+              <span className="badge-pill">{session.user.role}</span>.
+            </p>
+          </div>
         </section>
-      </>
+      </div>
     );
-  if (!session.user.classIds.length)
+  }
+
+  if (!session.user.classIds.length) {
     return (
-      <>
+      <div className="labs-container">
         {header}
-        <section className="notice">
-          <p>Bạn chưa được phân công vào lớp nào. Liên hệ quản trị viên.</p>
+        <section className="notice-banner warning">
+          <div className="notice-icon">
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <div className="notice-content">
+            <div className="notice-title">Chưa được phân công lớp</div>
+            <p>
+              Tài khoản TA của bạn hiện chưa được phân công vào lớp học nào. Vui
+              lòng liên hệ Quản trị viên hệ thống.
+            </p>
+          </div>
         </section>
-      </>
+      </div>
     );
-  if (created)
+  }
+
+  if (created) {
     return (
-      <>
+      <div className="labs-container">
         {header}
         <section className="form-panel success-panel" role="status">
-          <span className="eyebrow">Đã lưu thành công</span>
-          <h2>{created.title}</h2>
-          <dl>
-            <dt>Lớp</dt>
-            <dd>{created.classId}</dd>
-            <dt>Mã lab</dt>
-            <dd>{created.labId}</dd>
-            <dt>Ràng buộc / Bộ test</dt>
-            <dd>
-              {created.constraints.length} / {created.testCount}
-            </dd>
-            <dt>Hạn nộp</dt>
-            <dd>{new Date(created.deadline).toLocaleString("vi-VN")}</dd>
-          </dl>
-          <p>Lab đã được lưu. Chưa có điểm nào được công bố.</p>
+          <div className="success-header">
+            <div className="success-icon-badge">
+              <svg
+                width="32"
+                height="32"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+              >
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
+            </div>
+            <div>
+              <span className="eyebrow text-success">Khởi tạo thành công</span>
+              <h2>{created.title}</h2>
+            </div>
+          </div>
+
+          <div className="success-meta-grid">
+            <div className="meta-box">
+              <span className="meta-label">Mã Lớp Học</span>
+              <span className="meta-value font-mono">{created.classId}</span>
+            </div>
+            <div className="meta-box">
+              <span className="meta-label">Mã Lab (Hệ thống)</span>
+              <span className="meta-value font-mono">{created.labId}</span>
+            </div>
+            <div className="meta-box">
+              <span className="meta-label">Số lượng Ràng buộc</span>
+              <span className="meta-value">
+                {created.constraints.length} ràng buộc
+              </span>
+            </div>
+            <div className="meta-box">
+              <span className="meta-label">Số bộ Test Case</span>
+              <span className="meta-value">
+                {created.testCount} bộ test riêng tư
+              </span>
+            </div>
+            <div className="meta-box">
+              <span className="meta-label">Giới hạn Chạy</span>
+              <span className="meta-value">
+                {created.limits.cpuTimeSeconds}s CPU /{" "}
+                {created.limits.memoryLimitMb}MB RAM
+              </span>
+            </div>
+            <div className="meta-box">
+              <span className="meta-label">Hạn chót Nộp bài</span>
+              <span className="meta-value">
+                {new Date(created.deadline).toLocaleString("vi-VN")}
+              </span>
+            </div>
+          </div>
+
+          <div className="success-footer-note">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <span>
+              Bài lab đã được lưu an toàn trong cơ sở dữ liệu. Điểm và verdict
+              sẽ được bảo mật cho đến khi TA duyệt công bố.
+            </span>
+          </div>
+
           <button
             type="button"
+            className="btn btn-primary"
             onClick={() => {
               setCreated(null);
               setTitle("");
               setStatement("");
             }}
           >
-            Tạo lab khác
+            + Tiếp tục tạo bài lab khác
           </button>
         </section>
-      </>
+      </div>
     );
+  }
+
   return (
-    <>
+    <div className="labs-container">
       {header}
+
       <form onSubmit={submit} className="lab-form">
-        <fieldset className="form-panel" disabled={busy}>
-          <legend>Thông tin bài lab</legend>
-          <label htmlFor="lab-class">Lớp phụ trách</label>
-          <select
-            id="lab-class"
-            value={selectedClass}
-            onChange={(e) => setClassId(e.target.value)}
-          >
-            {session.user.classIds.map((id) => (
-              <option key={id} value={id}>
-                {id}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="lab-title">Tên lab</label>
-          <input
-            id="lab-title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            maxLength={400}
-          />
-          <label htmlFor="lab-statement">Đề bài</label>
-          <textarea
-            id="lab-statement"
-            rows={6}
-            value={statement}
-            onChange={(e) => setStatement(e.target.value)}
-            required
-            maxLength={131072}
-          />
-          <div className="form-columns">
+        {/* Step 1: Thông tin chung */}
+        <div className="form-card">
+          <div className="card-section-header">
+            <span className="step-badge">1</span>
             <div>
-              <label htmlFor="lab-opens">Mở nhận bài</label>
+              <h2>Thông tin bài lab</h2>
+              <p>Lớp học phụ trách, tên đề bài và thời gian mở nộp bài.</p>
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="lab-class">Lớp học áp dụng</label>
+            <select
+              id="lab-class"
+              value={selectedClass}
+              onChange={(e) => setClassId(e.target.value)}
+              disabled={busy}
+            >
+              {session.user.classIds.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="lab-title">Tên bài lab</label>
+            <input
+              id="lab-title"
+              placeholder="ví dụ: Bài 01 - Sắp xếp mảng và tìm kiếm nhị phân"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+              maxLength={200}
+              disabled={busy}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="lab-statement">Nội dung đề bài</label>
+            <textarea
+              id="lab-statement"
+              rows={6}
+              placeholder="Mô tả yêu cầu bài toán, định dạng đầu vào/đầu ra, các lưu ý thuật toán..."
+              value={statement}
+              onChange={(e) => setStatement(e.target.value)}
+              required
+              maxLength={65536}
+              disabled={busy}
+            />
+          </div>
+
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label htmlFor="lab-opens">
+                Thời điểm mở nhận bài (UTC/Giờ hệ thống)
+              </label>
               <input
                 id="lab-opens"
                 type="datetime-local"
                 value={opensAt}
                 onChange={(e) => setOpensAt(e.target.value)}
                 required
+                disabled={busy}
               />
             </div>
-            <div>
-              <label htmlFor="lab-deadline">Hạn nộp</label>
+            <div className="form-group">
+              <label htmlFor="lab-deadline">Hạn chót nộp bài (Deadline)</label>
               <input
                 id="lab-deadline"
                 type="datetime-local"
                 value={deadline}
                 onChange={(e) => setDeadline(e.target.value)}
                 required
+                disabled={busy}
               />
             </div>
           </div>
-        </fieldset>
-        <fieldset className="form-panel" disabled={busy}>
-          <legend>Ràng buộc và mức trừ</legend>
-          <p className="form-hint">
-            Mức trừ trên thang 10, áp dụng một lần cho mỗi ràng buộc vi phạm.
-          </p>
-          {constraints.map((constraint, index) => (
-            <div className="repeat-row" key={index}>
-              <label htmlFor={`constraint-${index}`}>
-                Ràng buộc C{index + 1}
-              </label>
-              <textarea
-                id={`constraint-${index}`}
-                rows={2}
-                required
-                value={constraint.text}
-                onChange={(e) =>
-                  setConstraints(
-                    constraints.map((c, i) =>
-                      i === index ? { ...c, text: e.target.value } : c,
-                    ),
-                  )
-                }
-              />
-              <div className="form-columns">
-                <div>
-                  <label htmlFor={`deduction-${index}`}>Mức trừ</label>
+        </div>
+
+        {/* Step 2: Ràng buộc mã nguồn */}
+        <div className="form-card">
+          <div className="card-section-header">
+            <span className="step-badge">2</span>
+            <div>
+              <h2>Ràng buộc & Mức trừ điểm</h2>
+              <p>
+                Mỗi ràng buộc vi phạm sẽ bị trừ một khoản điểm cụ thể (thang
+                điểm 10).
+              </p>
+            </div>
+          </div>
+
+          <div className="constraint-list">
+            {constraints.map((constraint, index) => (
+              <div className="dynamic-row-box" key={index}>
+                <div className="row-box-header">
+                  <span className="tag-constraint-id">
+                    Ràng buộc C{index + 1}
+                  </span>
+                  {constraints.length > 1 && (
+                    <button
+                      className="btn-text-danger"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        setConstraints(
+                          constraints.filter((_, i) => i !== index),
+                        )
+                      }
+                    >
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                      <span>Xóa C{index + 1}</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor={`constraint-${index}`}>
+                    Nội dung quy tắc ràng buộc
+                  </label>
+                  <textarea
+                    id={`constraint-${index}`}
+                    rows={2}
+                    placeholder="ví dụ: Không sử dụng thư viện `std::sort`. Viết thuật toán Merge Sort thủ công."
+                    required
+                    value={constraint.text}
+                    onChange={(e) =>
+                      setConstraints(
+                        constraints.map((c, i) =>
+                          i === index ? { ...c, text: e.target.value } : c,
+                        ),
+                      )
+                    }
+                    disabled={busy}
+                  />
+                </div>
+
+                <div className="form-group inline-deduction">
+                  <label htmlFor={`deduction-${index}`}>
+                    Mức trừ điểm (0.00 - 10.00):
+                  </label>
                   <input
                     id={`deduction-${index}`}
                     type="number"
@@ -243,106 +454,145 @@ export function LabsPage() {
                         ),
                       )
                     }
+                    disabled={busy}
                   />
+                  <span className="deduction-unit">điểm</span>
                 </div>
-                <button
-                  className="secondary-button"
-                  type="button"
-                  disabled={constraints.length === 1}
-                  onClick={() =>
-                    setConstraints(constraints.filter((_, i) => i !== index))
-                  }
-                >
-                  Xóa ràng buộc C{index + 1}
-                </button>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+
           <button
-            className="secondary-button"
+            className="btn btn-outline btn-sm"
             type="button"
-            disabled={constraints.length >= 50}
+            disabled={busy || constraints.length >= 50}
             onClick={() =>
               setConstraints([...constraints, { text: "", deduction: 1 }])
             }
           >
-            Thêm ràng buộc
+            + Thêm ràng buộc C{constraints.length + 1}
           </button>
-        </fieldset>
-        <fieldset className="form-panel" disabled={busy}>
-          <legend>Bộ test riêng tư</legend>
-          <p className="form-hint">
-            Tối đa 1 MiB cho mỗi input hoặc output; tổng dữ liệu tối đa 2 MiB.
-          </p>
-          {tests.map((testCase, index) => (
-            <div className="repeat-row" key={index}>
-              <h3>Test {index + 1}</h3>
-              <div className="form-columns">
-                <div>
-                  <label htmlFor={`test-input-${index}`}>
-                    Input test {index + 1}
-                  </label>
-                  <textarea
-                    className="code-input"
-                    id={`test-input-${index}`}
-                    rows={4}
-                    value={testCase.input}
-                    onChange={(e) =>
-                      setTests(
-                        tests.map((t, i) =>
-                          i === index ? { ...t, input: e.target.value } : t,
-                        ),
-                      )
-                    }
-                  />
+        </div>
+
+        {/* Step 3: Test cases */}
+        <div className="form-card">
+          <div className="card-section-header">
+            <span className="step-badge">3</span>
+            <div>
+              <h2>Bộ Test Case Riêng Tư</h2>
+              <p>
+                Dữ liệu kiểm thử ẩn dùng để chấm điểm tự động trong sandbox (tối
+                đa 2 MiB tổng cộng).
+              </p>
+            </div>
+          </div>
+
+          <div className="test-list">
+            {tests.map((testCase, index) => (
+              <div className="dynamic-row-box" key={index}>
+                <div className="row-box-header">
+                  <span className="tag-test-id">Bộ Test #{index + 1}</span>
+                  {tests.length > 1 && (
+                    <button
+                      className="btn-text-danger"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        setTests(tests.filter((_, i) => i !== index))
+                      }
+                    >
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                      >
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                      <span>Xóa Test #{index + 1}</span>
+                    </button>
+                  )}
                 </div>
-                <div>
-                  <label htmlFor={`test-output-${index}`}>
-                    Output mong đợi test {index + 1}
-                  </label>
-                  <textarea
-                    className="code-input"
-                    id={`test-output-${index}`}
-                    rows={4}
-                    value={testCase.expectedOutput}
-                    onChange={(e) =>
-                      setTests(
-                        tests.map((t, i) =>
-                          i === index
-                            ? { ...t, expectedOutput: e.target.value }
-                            : t,
-                        ),
-                      )
-                    }
-                  />
+
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label htmlFor={`test-input-${index}`}>
+                      Dữ liệu đầu vào (Input)
+                    </label>
+                    <textarea
+                      className="code-editor-area"
+                      id={`test-input-${index}`}
+                      rows={4}
+                      placeholder="5&#10;4 2 5 1 3"
+                      value={testCase.input}
+                      onChange={(e) =>
+                        setTests(
+                          tests.map((t, i) =>
+                            i === index ? { ...t, input: e.target.value } : t,
+                          ),
+                        )
+                      }
+                      disabled={busy}
+                    />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor={`test-output-${index}`}>
+                      Đầu ra mong đợi (Expected Output)
+                    </label>
+                    <textarea
+                      className="code-editor-area"
+                      id={`test-output-${index}`}
+                      rows={4}
+                      placeholder="1 2 3 4 5"
+                      value={testCase.expectedOutput}
+                      onChange={(e) =>
+                        setTests(
+                          tests.map((t, i) =>
+                            i === index
+                              ? { ...t, expectedOutput: e.target.value }
+                              : t,
+                          ),
+                        )
+                      }
+                      disabled={busy}
+                    />
+                  </div>
                 </div>
               </div>
-              <button
-                className="secondary-button"
-                type="button"
-                disabled={tests.length === 1}
-                onClick={() => setTests(tests.filter((_, i) => i !== index))}
-              >
-                Xóa test {index + 1}
-              </button>
-            </div>
-          ))}
+            ))}
+          </div>
+
           <button
-            className="secondary-button"
+            className="btn btn-outline btn-sm"
             type="button"
-            disabled={tests.length >= 100}
+            disabled={busy || tests.length >= 100}
             onClick={() =>
               setTests([...tests, { input: "", expectedOutput: "" }])
             }
           >
-            Thêm test
+            + Thêm bộ test #{tests.length + 1}
           </button>
-        </fieldset>
-        <fieldset className="form-panel" disabled={busy}>
-          <legend>Giới hạn chạy</legend>
-          <div className="form-columns">
+        </div>
+
+        {/* Step 4: Giới hạn thực thi */}
+        <div className="form-card">
+          <div className="card-section-header">
+            <span className="step-badge">4</span>
             <div>
-              <label htmlFor="lab-cpu">CPU mỗi test (giây)</label>
+              <h2>Giới hạn thực thi Sandbox</h2>
+              <p>
+                Cấu hình tài nguyên tối đa cho mỗi tiến trình chạy test case
+                C++.
+              </p>
+            </div>
+          </div>
+
+          <div className="form-grid-2">
+            <div className="form-group">
+              <label htmlFor="lab-cpu">Thời gian CPU tối đa (1–5 giây)</label>
               <input
                 id="lab-cpu"
                 type="number"
@@ -352,10 +602,16 @@ export function LabsPage() {
                 required
                 value={cpu}
                 onChange={(e) => setCpu(Number(e.target.value))}
+                disabled={busy}
               />
+              <span className="field-hint">
+                Mặc định: 1 giây cho mỗi test case.
+              </span>
             </div>
-            <div>
-              <label htmlFor="lab-memory">Bộ nhớ (MB)</label>
+            <div className="form-group">
+              <label htmlFor="lab-memory">
+                Giới hạn Bộ nhớ RAM (64–512 MB)
+              </label>
               <input
                 id="lab-memory"
                 type="number"
@@ -365,19 +621,66 @@ export function LabsPage() {
                 required
                 value={memory}
                 onChange={(e) => setMemory(Number(e.target.value))}
+                disabled={busy}
               />
+              <span className="field-hint">
+                Mặc định: 256 MB (bao gồm swap).
+              </span>
             </div>
           </div>
-        </fieldset>
+        </div>
+
+        {/* Error notification */}
         {error && (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
+          <div className="auth-alert error" role="alert">
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <span>{error}</span>
+          </div>
         )}
-        <button type="submit" disabled={busy}>
-          {busy ? "Đang lưu lab…" : "Tạo lab"}
-        </button>
+
+        {/* Actions bar */}
+        <div className="form-submit-bar">
+          <button
+            type="submit"
+            className="btn btn-primary btn-lg"
+            disabled={busy}
+          >
+            {busy ? (
+              <>
+                <span className="spinner" />
+                <span>Đang lưu bài lab vào Database…</span>
+              </>
+            ) : (
+              <>
+                <svg
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                  <polyline points="17 21 17 13 7 13 7 21" />
+                  <polyline points="7 3 7 8 15 8" />
+                </svg>
+                <span>Xác nhận & Khởi tạo bài Lab</span>
+              </>
+            )}
+          </button>
+        </div>
       </form>
-    </>
+    </div>
   );
 }

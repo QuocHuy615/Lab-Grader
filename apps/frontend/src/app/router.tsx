@@ -10,10 +10,14 @@ import { FeaturePage } from "../components/FeaturePage";
 
 export const router = createBrowserRouter([
   {
+    path: "/login",
+    element: <LoginPage />,
+  },
+  {
+    path: "/",
     element: <App />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: "login", element: <LoginPage /> },
       { path: "classes", element: <ClassesPage /> },
       { path: "labs", element: <LabsPage /> },
       { path: "submissions", element: <SubmissionsPage /> },
@@ -23,7 +27,7 @@ export const router = createBrowserRouter([
         element: (
           <FeaturePage
             title="Không tìm thấy trang"
-            description="Chọn một mục trong thanh điều hướng để tiếp tục."
+            description="Đường dẫn bạn truy cập không tồn tại hoặc đã được di chuyển."
           />
         ),
       },
