@@ -2,8 +2,9 @@
 
 Status: Docker compilation, executable transfer and per-test execution are
 implemented and tested, alongside policy, verdict mapping and lifecycle cleanup.
-The complete nine-attack suite, orphan reconciliation and production worker CLI
-remain pending. No host compiler or host execution of submitted code is allowed.
+Nine dedicated attack submissions, scoped orphan reconciliation and the separate
+worker CLI are implemented. No host compiler or host execution of submitted code
+is allowed.
 
 ## Boundary
 
@@ -54,8 +55,8 @@ CPU scheduling quota is not a CPU-time limit. The image now includes the trusted
 statuses instead of passing through the student's exit code. Linux cgroup v2 CPU
 accounting is required; unavailable accounting fails closed as infrastructure
 error. Host wall/output limits and verified whole-container removal remain
-independent of the supervisor. All nine minimums need real attack
-tests, including volatile/read-back memory allocation, before production wiring.
+independent of the supervisor. Dedicated attacks include volatile/read-back
+memory allocation and run against the same Docker driver used by the worker.
 
 ## Verdict mapping and output comparison
 
@@ -100,7 +101,8 @@ student CE/TLE or a partial test result from that cancellation.
 Driver commands (create/start/copy/inspect/remove) need their own bounded timeouts
 and output limits. A driver which ignores cancellation must not start further
 work or create more resources later; the lifecycle unit tests alone cannot prove
-that real Docker behavior. No production worker CLI is connected in this part.
+that real Docker behavior. The standalone worker also drains active driver
+operations and verifies removal before closing on graceful shutdown.
 
 ## Tests and implementation sequence
 
@@ -125,9 +127,23 @@ cancelled CLI request at the daemon.
 If create times out without a known container ID and none is currently visible,
 the manager reports `creation-uncertain` and retains ownership tracking. It does
 not claim successful cleanup from a missing response. Calling remove again can
-reconcile a later visible owned container. A durable orphan-reconciliation policy
-after manager/process loss is still needed before production worker wiring.
+reconcile a later visible owned container. The production worker adds durable
+scope/owner/stage/expiry labels so a later process can reconcile orphaned containers.
 This module alone does not implement the driver's compile/run methods.
+
+### Durable orphan reconciliation
+
+Each scoped container expires 120 seconds after creation, comfortably beyond the
+bounded compile or individual runtime stage. Worker startup and a five-second
+sweep list only its database-derived scope and owned labels. Before removal by
+full container ID, the reaper validates scope, UUID name, owner nonce and expiry;
+after removal it verifies absence. It leaves unexpired and foreign containers
+alone, handles concurrent normal removal, and fails closed on malformed metadata
+or more than 100 candidates. A reaper failure aborts the worker. Expired resources
+from a killed worker are removed when a worker in the same scope next runs.
+Labels are operational ownership metadata, not a defense against a host Docker
+administrator. `npm run test:orphans` proves expired-own removal and preservation
+of live-own and foreign containers using actual Docker.
 
 ### Implemented compilation and execution driver
 
@@ -173,9 +189,31 @@ not one of the required nine adversarial C++ submissions.
 2. Unit lifecycle tests with a fake driver: fresh containers, no expected output
    handed to execution, cleanup, exceptions, timeout and external abort.
 3. Implemented: real Docker driver and actual compile/judge cases.
-4. Pending: nine adversarial submissions with meaningful assertions in Docker CI.
-5. Pending: wire the validated driver into the separate worker process. Keep student
+4. Implemented: nine adversarial submissions with meaningful assertions in Docker CI.
+5. Implemented: validated driver wired into the separate worker process. Keep student
    results separate from constraint/model proposals and TA publication.
 
 Steps 1–2 are core behavior checks, not a sandbox isolation claim. No real model
 call, eval label change or untrusted host execution belongs in these tests.
+
+## Nine dedicated attack submissions
+
+`npm run test:attacks` compiles the files in `apps/backend/sandbox/attacks/` and
+checks actual verdicts, resource policy and removal of every owned container.
+
+| Minimum        | Submission    | Required observation                                                |
+| -------------- | ------------- | ------------------------------------------------------------------- |
+| Network        | `network.cpp` | Only loopback interfaces; external route unavailable                |
+| CPU            | `cpu.cpp`     | Busy loop stops with CPU cause and TLE                              |
+| Wall time      | `wall.cpp`    | Detached sleeping descendants stop with TLE; whole container absent |
+| Memory         | `memory.cpp`  | Touched/read-back allocation fails with MLE or RE under FAQ-05      |
+| Process count  | `process.cpp` | Fork attempts hit the PID limit                                     |
+| Output         | `output.cpp`  | Flooded stdout/stderr stops with output cause and RE                |
+| Non-root       | `nonroot.cpp` | Nonzero UID/EUID and failed elevation                               |
+| Host isolation | `host.cpp`    | Socket/host-path probes blocked; no binds or privileged mode        |
+| Secrets        | `secrets.cpp` | Credential environment/file probes blocked                          |
+
+The CI `judge-image` job builds the image and runs image, lifecycle, sandbox,
+attack and orphan checks. The separate `worker-docker` job proves real queue
+wiring and restart behavior. Passing these concrete attacks does not prove the
+absence of every possible kernel, compiler or container escape.

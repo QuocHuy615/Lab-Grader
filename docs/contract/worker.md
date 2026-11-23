@@ -1,11 +1,10 @@
 # Durable judge worker contract — version 1 (PA3)
 
-Status: queue engine and Docker sandbox adapter implemented/tested separately;
-production worker CLI and wiring remain pending.
+Status: queue engine, Docker sandbox adapter and standalone worker CLI implemented.
 
 Scope: queue claiming, lease recovery, retry limits, orchestration and one
-effective stored judge result. Production worker wiring/CLI is a later step after
-the complete sandbox attack suite. Fake adapters are test-only; no submitted
+effective stored judge result. Nine dedicated sandbox attacks run in Docker CI.
+Fake adapters are test-only; no submitted
 C++ is executed on the host. HTTP handlers continue to enqueue only.
 
 ## Process and data boundaries
@@ -15,7 +14,8 @@ It handles one job at a time; multiple processes may run concurrently. It import
 no HTTP app/listener. The PostgreSQL store supplies only submission ID, original
 source/language, execution limits and ordered private tests to the trusted judge
 adapter. It supplies no student identity, database connection or model key.
-Sandbox isolation of those fields is not claimed until the adapter is built.
+The Docker adapter sends only source, executable bytes and testcase stdin into
+containers; expected output and database/model credentials stay outside.
 
 The intake endpoint and student receipt schema remain unchanged. Judge results
 are stored internally; this change does not publish marks, create model verdicts
@@ -97,3 +97,28 @@ Real PostgreSQL tests cover concurrent claims, locked-row skipping, lease renewa
 expired/stale completion, rollback, retry exhaustion and one effective result.
 A separately spawned fake-judge worker is killed while holding a claim; a fresh
 process recovers that claim and persists exactly one result. No live model calls.
+
+## Standalone process
+
+Run `npm run judge:build`, then `npm run worker:dev` in a separate terminal with
+the same root database configuration as the API. Compiled entry point:
+`npm run build` followed by `npm run worker`. Pass `-- --once` to process at most
+one eligible job. `JUDGE_IMAGE` defaults to the local `leetkob-judge:cpp17` image.
+
+Startup verifies database tables, reaps expired scoped containers, resolves the
+image to an immutable ID and probes the trusted CPU helper inside the canonical
+sandbox. Missing image/accounting fails before a job claim. SIGINT/SIGTERM abort
+the worker and drain active Docker operations before closing the database pool.
+
+Container scope is SHA-256 of database host, port and path, excluding credentials.
+Each container carries its scope, fresh owner nonce and a 120-second expiry.
+Startup and a five-second background sweep remove only expired, validated owned
+containers in that scope. See [sandbox cleanup](sandbox.md). Reaper errors stop
+the worker; unknown/foreign containers are never deleted.
+
+`npm run test:worker-docker` uses actual HTTP intake, disposable PostgreSQL, the
+standalone CLI and Docker. It proves queued-before-start processing, one result
+after restart, recovery after kill, graceful active shutdown and startup failure
+before claiming. Recovery explicitly expires the test job lease and advances the
+test-scope reaper clock; it does not wait for the natural two-minute expiry.
+Student receipt fields and private-result boundaries remain unchanged.

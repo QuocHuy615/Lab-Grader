@@ -34,8 +34,8 @@ The backend listens at `http://127.0.0.1:3000`; `PORT` overrides the port.
 The frontend uses `http://127.0.0.1:5173` and proxies `/api/` to the unchanged
 backend URLs. Login/logout and TA lab creation are connected to the API; the
 student submission intake now commits source and a durable judge job together.
-Worker queue claiming/recovery is implemented with an injected judge adapter.
-Production sandbox judging, worker CLI and publishing remain pending.
+The separate worker now claims queued jobs and judges C++17 in Docker, with lease
+recovery and bounded retries. Model checking and public deployment remain pending.
 Backend `.env` loading resolves the root file independent of workspace cwd.
 Authentication uses PostgreSQL sessions when DATABASE_URL is configured. Run
 migrations and seed accounts below, then use the login page. To explore the old
@@ -102,14 +102,25 @@ only the submitting student's safe processing receipt. See
 [the submission contract](docs/contract/submissions.md) for the complete policy,
 including FAQ references and deadline boundaries.
 
-**Current boundary:** jobs in the development application remain queued until the
-production sandbox adapter and worker CLI are connected. The worker queue engine
-now implements atomic claims, heartbeats, lease recovery, three-attempt retry
-limits and one effective stored result. See [the worker contract](docs/contract/worker.md).
-`npm run test:db` includes process restart tests with a fake judge confined to a
-random disposable test database; do not run that fixture against development data.
-No compilation, sandbox run, model call, constraint verdict or grade is produced
-by this intake. The screenshot in
+Start the worker in another terminal after configuring the database:
+
+```sh
+npm run judge:build
+npm run worker:dev
+```
+
+For compiled production code, run `npm run build` then `npm run worker`. To process
+at most one eligible job, use `npm run worker:dev -- --once`. Docker and Linux
+cgroup v2 CPU accounting are required. The optional `JUDGE_IMAGE` selects a local
+trusted image; startup validates it before claiming jobs. Ctrl+C stops claiming
+and removes active containers. Restarting recovers expired leases.
+
+The worker stores internal judge results and the receipt can become `completed`;
+this means judging finished, including WA or CE. Student APIs still expose no
+verdict, private test, constraint proposal or grade. Hard rules, model checks and
+TA publication are subsequent work. See [the worker contract](docs/contract/worker.md).
+Database and worker integration tests use random disposable databases.
+The screenshot in
 `docs/evidence/pa3-local-submission-queued.jpg` shows local intake, not deployment
 or CI evidence.
 
@@ -117,15 +128,17 @@ or CI evidence.
 
 The C++17 compiler image is available as the first sandbox step. Build with
 `npm run judge:build` and verify with `npm run test:judge-image` (Docker required).
-See [judge image setup and scope](docs/judge-image.md). The Docker sandbox driver
-now compiles and runs C++ in tests; development submissions remain queued until
-production worker wiring and the complete attack suite are ready.
+See [judge image setup and scope](docs/judge-image.md). The separate worker uses
+the Docker sandbox driver to compile and run queued submissions.
 The [sandbox contract](docs/contract/sandbox.md) now defines the container policy,
 verdict mapping and lifecycle core, covered by fake-driver unit tests. The real
 Docker driver has separate opt-in checks: run `npm run test:sandbox` after building
 the image. These exercise compilation, executable transfer, test verdicts,
-resource exhaustion and cleanup. All nine dedicated attack submissions remain
-pending, as do model checking and the worker CLI.
+resource exhaustion and cleanup. `npm run test:attacks` runs nine dedicated C++
+attack submissions; `npm run test:orphans` checks scoped orphan cleanup.
+`npm run test:worker-docker` checks actual HTTP intake, PostgreSQL, the standalone
+worker and Docker, including forced-kill recovery and graceful shutdown. These
+commands run in CI; no remote CI result is claimed by local verification.
 The bounded CLI and owned create/remove layer now have additional unit coverage
 and real Docker lifecycle checks: run `npm run test:docker-containers` after
 building the image. This checks actual policy settings and whole-container

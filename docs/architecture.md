@@ -51,12 +51,12 @@ Paths marked planned are future locations and have no tracked files yet. Module
 documentation is centralized here rather than in individual README files.
 Login/logout and TA lab creation now run end to end.
 Student intake persists source plus a job atomically. Worker queue claim/recovery
-and orchestration are implemented with an injected judge. The production sandbox
-adapter/worker CLI, model checks and publishing remain to be built. The sandbox
+and orchestration are implemented with the Docker judge and a standalone CLI.
+Model checks and publishing remain to be built. The sandbox
 policy/verdict/lifecycle core has fake-driver unit tests. Bounded CLI transport
 and owned Docker container creation/removal also have actual Docker checks.
 Compile/run transfer and resource/cleanup cases now execute real C++ in Docker;
-the complete nine-attack suite and production worker wiring remain pending.
+the nine dedicated attacks and scoped orphan reconciliation run in Docker CI.
 
 ## Backend modules
 
@@ -163,6 +163,11 @@ The PostgreSQL repository uses short transactions and claim-token/lease fencing;
 the judge runs outside database transactions. Unit and database tests cover
 cancellation, retry limits and stale results. A child-process fixture proves
 kill/restart recovery using a fake judge in a disposable test database only.
-There is no production worker CLI until the sandbox adapter is implemented.
+`worker/index.ts` is the standalone process entry point. `worker.runtime.ts`
+performs database/image preflight, wires the real Docker judge, sweeps expired
+scoped containers and drains Docker operations on shutdown. Run it with
+`npm run worker:dev` or build then `npm run worker` in a separate terminal.
+Real Docker worker integration checks additionally exercise forced-kill recovery,
+graceful shutdown and startup failure before claiming jobs.
 The sandbox must receive neither database/model secrets nor the Docker socket.
 Queue engine tests do not prove sandbox isolation or the nine attack requirements.

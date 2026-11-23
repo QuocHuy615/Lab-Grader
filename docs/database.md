@@ -138,10 +138,13 @@ latest-attempt ordering. The API commits both rows together.
 Migration `004_worker_leases.sql` adds claim tokens, leases, retry scheduling,
 fixed infrastructure failure reasons and `judge_results`. Result insertion and
 job completion commit together; a stale/expired worker cannot complete a job.
-The worker engine is implemented but is not started against development data:
-production worker wiring/CLI and the complete sandbox attack suite remain pending.
-The Docker judge adapter now has separate real execution tests. Fake-judge recovery tests
-use only random disposable databases. See [worker contract](contract/worker.md).
+The standalone Docker worker is available with `npm run worker:dev`, after
+`npm run judge:build`. It uses the configured database and runs separately from
+the API. Starting it can consume existing eligible jobs. Lease fencing still
+protects against stale completions after restart. Nine sandbox attacks run in CI;
+`npm run test:worker-docker` checks real worker recovery in a random disposable
+database. Fake-judge tests also use disposable databases only.
+See [worker contract](contract/worker.md).
 For the intake API, see [submission contract](contract/submissions.md).
 For account/session details, see
 [the auth contract](contract/auth.md).

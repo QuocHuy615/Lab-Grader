@@ -2,8 +2,8 @@
 
 The image provides a compiler, non-root work directory and trusted CPU/file-limit
 supervisor. The backend Docker driver now uses it for real compilation and test
-execution. Production worker wiring and the complete nine-attack suite remain
-pending; the default image command itself only prints the compiler version.
+execution, including the standalone queue worker and nine dedicated attacks.
+The default image command itself only prints the compiler version.
 
 ## Build and inspect locally
 
@@ -87,6 +87,10 @@ The bounded Docker CLI and
 owned container control layer can now resolve images, create/start containers,
 check ownership and verify removal, with real lifecycle tests.
 
-Next steps: complete the nine dedicated attack submissions, durable orphan
-reconciliation and production worker wiring. The compiler image alone does not consume
-queue jobs or produce production judge results.
+Rebuild after helper changes: worker startup runs `leetkob-limit --probe` to
+verify trusted helper availability and cgroup CPU accounting before claiming jobs.
+Run `npm run test:attacks` and `npm run test:orphans` for the dedicated adversarial
+and durable cleanup checks. They are included in the image CI job.
+Run `npm run worker:dev` separately to consume queue jobs; the image alone does
+not consume jobs. `npm run test:worker-docker` exercises that process end to end.
+Hard rules, model checks, TA publication and public deployment remain future work.

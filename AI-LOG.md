@@ -695,3 +695,57 @@ assertions, durable orphan reconciliation, production worker CLI/wiring and
 student-safe result delivery. The helper/driver tests do not prove all possible
 escape or tampering defenses. No VPS change, paid model call or image-registry
 publication.
+
+## 2026-11-23 — Dedicated attacks, orphan recovery and standalone Docker worker
+
+Tool: Codex.
+
+Asked for: Finish the nine sandbox attack submissions, durable orphan cleanup and
+standalone queue worker using the real Docker judge.
+
+Changed: Added nine C++ submissions for network, CPU, wall time, memory, process
+count, output, non-root execution, host isolation and credential isolation. The
+Docker suite checks meaningful blocked behavior or bounded failure, policy
+settings and absence of every owned container afterward. No real credential was
+introduced into fixtures or containers. Memory permits MLE or RE under FAQ-05.
+
+Added database-derived scope labels without usernames/passwords, fresh ownership
+nonces and per-container expiry. Startup and background reconciliation validate
+metadata, remove only expired owned containers in the same scope and verify
+absence. Unknown or live containers are preserved. Driver close drains active
+operations and removes containers on graceful shutdown; a fresh worker can clean
+up durable labels left after process loss.
+
+Added worker configuration, development/compiled CLI entry points, database and
+immutable-image preflight, a trusted helper CPU-accounting probe and real queue
+orchestration. Startup failures precede claiming; SIGINT/SIGTERM abort work and
+close resources. Raw errors, source, test I/O and credentials are not logged.
+Internal judge results remain fenced and schema-checked. Student APIs retain the
+safe receipt shape with no verdict, tests, model proposal or grade.
+
+Added actual HTTP/PostgreSQL/Docker worker integration cases for delayed startup,
+one result after restart, forced-kill recovery, active graceful shutdown and
+missing-image startup failure. Fixtures use synthetic authentication and random
+disposable databases. Forced-kill recovery explicitly expires only the fixture
+lease and advances only the test-scope reaper clock instead of waiting for natural
+expiry. Added attack/orphan checks and a separate worker integration job to CI.
+Updated central run instructions and contracts; no per-module README was added.
+
+Corrections: The host attack initially failed compilation because its range loop
+needed the initializer_list header; added the header without weakening expected
+behavior. Typechecking caught optional process.disconnect usage; changed it to
+an optional call. An integration helper left a timeout timer running after its
+child exited; cleared the timer in finally without changing the timeout bound.
+No assertion, expected verdict, eval label or required check was relaxed.
+
+Validation: 432 HTTP/unit tests and 53 real PostgreSQL tests passed. The final
+rebuilt image passed all nine dedicated attacks. Four actual standalone worker
+integration cases and the real scoped orphan cleanup case passed. Lint,
+format:check, both workspace typechecks and both builds passed. CI configuration
+is committed for future remote execution; no remote CI/deployment result is
+claimed. Unit tests make no live model calls and submitted code runs only inside
+Docker. These finite attacks do not prove absence of every possible escape.
+
+Remaining: hard rules, model/schema/timeout checks, TA review and publication,
+one-command checker, dev-set evaluation and public deployment. No VPS change,
+remote publication, paid model call or submission tag was performed.
