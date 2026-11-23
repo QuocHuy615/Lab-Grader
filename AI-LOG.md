@@ -460,3 +460,25 @@ in-memory queue, exposing private tests/constraint verdicts/grades in receipts,
 automatic POST retries, and claiming that queue intake proves sandbox safety or
 exactly-once worker recovery. Worker entry point, claim/retry/lease processing,
 sandbox and judge-result storage remain pending. No push, tag or VPS action.
+
+## 2026-11-23 — Remove per-module README files
+
+Tool: Codex.
+
+Asked for: Check whether the assignment requires one README per module and remove
+them if not required.
+
+Changed: Checked all README references in PA#3.pdf and Spec.pdf. They require
+repository-level checker/build/check instructions and model/cost documentation,
+not per-module READMEs. Removed eight internal backend module/boundary README
+files and updated the central architecture map to mark empty future directories
+as planned. No active references to those deleted files were found.
+
+Kept: Root README, API contracts, central architecture/setup documents and the
+user's existing unstaged AI-LOG deletion. Runtime code and tests are unchanged.
+
+Rejected: Removing the root README, changing published eval material or creating
+placeholder files solely to keep empty module directories tracked.
+
+Validation: Prettier checks for AI-LOG.md and docs/architecture.md; git diff check.
+No runtime tests rerun for this documentation-only removal.

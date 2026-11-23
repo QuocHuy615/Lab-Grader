@@ -28,16 +28,16 @@ apps/
       config/              Root-relative environment and filesystem paths
       modules/
         auth/              Principal types and existing TA middleware
-        classes/           Documented boundary; endpoints pending
+        classes/           Planned; no class endpoints yet
         labs/              Create-lab HTTP layers, PostgreSQL repository and types
         submissions/       Student intake/receipt API and PostgreSQL job queue
         reviews/           Router/controller/validation/service/repository/types
       db/                  Shared pool, transaction helper, migration runner
       shared/http/         Problem Details and error middleware
       fixtures/            Explicit synthetic PA2 demo dependencies
-      worker/              Documented separate-process boundary; pending
-      judge/               Documented sandbox boundary; pending
-      checker/             Documented hard-rule/model/CLI boundary; pending
+      worker/              Planned separate process; not implemented
+      judge/               Planned sandbox runner; not implemented
+      checker/             Planned hard-rule/model/CLI implementation
     tests/                 HTTP contracts and process startup tests
     integration/           Real PostgreSQL integration tests
 db/migrations/             Versioned SQL, unchanged by this reorganization
@@ -47,8 +47,9 @@ docs/                      Contracts, architecture, setup and evidence
 compose.yaml               PostgreSQL infrastructure
 ```
 
-Boundaries marked pending contain explanatory READMEs, not placeholder services
-that pretend to be working. Login/logout and TA lab creation now run end to end.
+Paths marked planned are future locations and have no tracked files yet. Module
+documentation is centralized here rather than in individual README files.
+Login/logout and TA lab creation now run end to end.
 Student intake persists source plus a job atomically. Worker, sandbox, model
 checks and publishing remain to be built.
 
