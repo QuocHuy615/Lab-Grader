@@ -33,7 +33,8 @@ Run the backend (`npm run dev` or `npm run dev:backend`) and frontend
 The backend listens at `http://127.0.0.1:3000`; `PORT` overrides the port.
 The frontend uses `http://127.0.0.1:5173` and proxies `/api/` to the unchanged
 backend URLs. Login/logout and TA lab creation are connected to the API; the
-submission/judging/publishing flow remains pending.
+student submission intake now commits source and a durable judge job together.
+Worker/sandbox judging and publishing remain pending.
 Backend `.env` loading resolves the root file independent of workspace cwd.
 Authentication uses PostgreSQL sessions when DATABASE_URL is configured. Run
 migrations and seed accounts below, then use the login page. To explore the old
@@ -78,6 +79,33 @@ not rotate passwords. demo-ta remains a PA2 review-only synthetic token. Browser
 tokens are kept in memory, so refreshing requires login again. See the
 [authentication contract](docs/contract/auth.md).
 See [the create-lab contract](docs/contract/create-lab.md) for request/response.
+
+## Try student submission locally
+
+1. Start Docker and run `npm run db:up`, `npm run db:migrate`, then
+   `npm run db:seed` if accounts have not been seeded.
+2. Start the backend and frontend in separate terminals. Restart an existing
+   backend process to load the new submission router and database adapter.
+3. Sign in as TA1, create an open lab in class-pa3-a, and copy its displayed lab
+   ID or submission link.
+4. Sign out, sign in as student1 or student2, then open **Bài nộp** (or follow the
+   shared link). Paste the lab ID and C++17 source, or select a UTF-8 file, at most
+   64 KiB. Submit once and keep the returned submission ID.
+5. Use **Tải trạng thái** to read your receipt again. Another student's receipt
+   is not accessible. Refresh requires login again; paste the saved submission ID
+   in the lookup form afterward.
+
+POST `/labs/{labId}/submissions` returns 202 only after the original source and
+unique `judge_jobs` row commit together. GET `/submissions/{submissionId}` returns
+only the submitting student's safe processing receipt. See
+[the submission contract](docs/contract/submissions.md) for the complete policy,
+including FAQ references and deadline boundaries.
+
+**Current boundary:** jobs remain queued until the separate worker is implemented.
+No compilation, sandbox run, model call, constraint verdict or grade is produced
+by this intake. The screenshot in
+`docs/evidence/pa3-local-submission-queued.jpg` shows local intake, not deployment
+or CI evidence.
 
 ## Quality checks
 

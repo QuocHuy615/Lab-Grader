@@ -1,6 +1,7 @@
 # Student submissions API — version 1 (PA3)
 
-Status: contract for the persistent submission intake. Worker/sandbox execution is
+Status: implemented with HTTP contract and PostgreSQL integration tests.
+Worker/sandbox execution is
 a separate milestone; this endpoint never compiles, runs code or calls a model.
 
 ## Policy and boundaries

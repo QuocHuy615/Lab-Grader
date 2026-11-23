@@ -399,3 +399,64 @@ Asked for: Use only Codex in the Tool field for Codex contributions.
 Changed: Simplified those Tool fields and recorded the convention in AGENTS.md.
 
 Kept: Existing attribution to other assistants and the user's current edits.
+
+## 2026-11-23 — Student submissions and durable judge queue
+
+Tool: Codex.
+
+Asked for: Implement student submission -> database persistence -> queue in the
+existing repository, committing each completed part during implementation.
+
+Kept: Node 22/TypeScript/Express 5, modular backend and feature-based frontend,
+existing auth/lab/review contracts and tests, private tests and model output kept
+away from students. The user's existing uncommitted AI-LOG deletion remains in
+the working tree and is not staged as part of this task.
+
+Changed: Read PA#3.pdf, Spec.pdf and FAQ-02/03/05/08. Committed the intake contract
+first (c3d0862). Wrote and ran submission contract tests before implementation;
+the first run failed because the new module did not exist. Added strict source
+validation, student-only POST/own receipt GET, safe errors and an injectable
+store, then committed them with the 34 passing contract cases (f925f7f).
+
+Added migration 003 for original source submissions and unique durable judge
+jobs, transactional inserts, fresh database role/membership/window checks with
+shared locks, latest-attempt ordering and queued-job indexes. Added real database
+coverage in the same implementation part, ran it successfully and committed
+1600e95 before starting the frontend. Existing migration expectations now require
+three exact migration names/checksums; the synthetic failure probe moved to 004
+to avoid colliding with the new migration. No previous assertion was weakened.
+
+Connected the student form, UTF-8 file input and source byte counter, safe queued
+receipt/lookup, TA sharing link, role-based login routing and return-to-submission
+navigation. Committed this after UI/build checks (a8e18a2). No POST auto-retries
+are made because a successful repeated request represents a new attempt.
+
+Corrections: String.isWellFormed is available in Node 22 but absent from the
+project's TypeScript library target. Typecheck caught this; replaced it with a
+Unicode-aware lone-surrogate check rather than changing the target. The browser
+walkthrough exposed that student login still navigated to the TA lab page; fixed
+routing and preserved the linked lab through login. Root npm argument forwarding
+started an incorrect temporary Vite root; stopped that owned process and started
+Vite directly from the frontend workspace on the intended isolated port.
+
+Validation: All 278 HTTP/unit tests passed, including 34 submission cases. All
+38 PostgreSQL integration tests passed: atomic rollback on a forced job-insert
+failure, exact source persistence across API/pool recreation, one job per attempt,
+opening/deadline boundaries, fresh access checks and real lock-contention tests,
+concurrent resubmissions, cross-student receipt denial, and actual TA login -> lab
+creation -> student login -> submission without manual database edits. Lint,
+format check, both typechecks and backend/frontend builds passed locally.
+
+Applied migration 003 to the existing local development database. Browser QA on
+owned ports 3301/5175 created one synthetic lab via TA1's form and one queued
+submission via student1's form. The submission link survived the login transition.
+Saved docs/evidence/pa3-local-submission-queued.jpg without passwords/tokens.
+Credentials were read only into tool memory, never printed or committed. Stopped
+the temporary preview processes after verification. Evidence is local only;
+there is no claim of a remote CI run or public deployment.
+
+Rejected: Direct compilation/execution/model calls in request handlers, an
+in-memory queue, exposing private tests/constraint verdicts/grades in receipts,
+automatic POST retries, and claiming that queue intake proves sandbox safety or
+exactly-once worker recovery. Worker entry point, claim/retry/lease processing,
+sandbox and judge-result storage remain pending. No push, tag or VPS action.

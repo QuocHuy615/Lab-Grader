@@ -132,8 +132,24 @@ deadline and minimum test/constraint counts. Class/role authorization is checked
 before parsing the body and again in the creation transaction. The database does
 not execute tests or automatically create grades.
 Migration `002_auth_sessions.sql` adds hashed session tokens and their timestamps.
-Submissions and queue tables are later steps. For account/session details, see
+Migration `003_submissions_queue.sql` adds immutable source submissions and a
+unique durable job per submission, with an index for queued jobs and deterministic
+latest-attempt ordering. The API commits both rows together. No worker executes
+them yet. For the intake API, see [submission contract](contract/submissions.md).
+For account/session details, see
 [the auth contract](contract/auth.md).
+
+To inspect submitted source and jobs in DBeaver/psql, use the app role and query:
+
+```sql
+SELECT s.submission_id, s.lab_id, s.student_id, s.submitted_at, j.status
+FROM leetkob.submissions s
+JOIN leetkob.judge_jobs j USING (submission_id)
+ORDER BY s.submitted_at DESC, s.submission_no DESC;
+```
+
+Do not expose this trusted database query to browsers. Student APIs restrict
+receipts to the current student and do not return source, private tests or job IDs.
 
 ## Synthetic account seed
 

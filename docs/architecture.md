@@ -15,7 +15,7 @@ apps/
         auth/              Login/logout, in-memory session context and API adapter
         classes/pages/     Class page scaffold
         labs/              TA lab creation form and API adapter
-        submissions/pages/ Submission page scaffold
+        submissions/       Student source form, queued receipt and own lookup
         reviews/           Review page scaffold, public API types/client
       components/          Reusable presentation components
       lib/                 HTTP client; no SQL or server secrets
@@ -30,7 +30,7 @@ apps/
         auth/              Principal types and existing TA middleware
         classes/           Documented boundary; endpoints pending
         labs/              Create-lab HTTP layers, PostgreSQL repository and types
-        submissions/       Documented boundary; endpoints/queue pending
+        submissions/       Student intake/receipt API and PostgreSQL job queue
         reviews/           Router/controller/validation/service/repository/types
       db/                  Shared pool, transaction helper, migration runner
       shared/http/         Problem Details and error middleware
@@ -49,7 +49,8 @@ compose.yaml               PostgreSQL infrastructure
 
 Boundaries marked pending contain explanatory READMEs, not placeholder services
 that pretend to be working. Login/logout and TA lab creation now run end to end.
-Submissions, worker, sandbox, model checks and publishing remain to be built.
+Student intake persists source plus a job atomically. Worker, sandbox, model
+checks and publishing remain to be built.
 
 ## Backend modules
 
@@ -91,7 +92,10 @@ The review API adapter uses the existing public queue contract and receives a
 token explicitly; its page still remains a scaffold. AuthProvider stores login
 tokens only in React memory, expires them, and revokes them on logout. The labs
 feature posts a form to the real create-lab endpoint and shows the committed
-result. It does not invent grades/submissions. Refreshing requires login again.
+result and a shareable student submission link. The submissions feature accepts
+UTF-8 C++ source or a local file and displays a committed queued receipt, with
+manual own-receipt lookup. Login routes students back to the requested submission
+link. It does not invent judge results or grades. Refreshing requires login again.
 
 ## Local commands
 
