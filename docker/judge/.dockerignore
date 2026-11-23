@@ -1,0 +1,4 @@
+# Build from this directory only; do not send application code or secrets.
+*
+!Dockerfile
+!.dockerignore

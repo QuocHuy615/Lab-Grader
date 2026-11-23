@@ -13,6 +13,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run test --workspace @leetkob/backend",
+    "judge:build": "docker build --tag leetkob-judge:cpp17 docker/judge",
+    "test:judge-image": "node --test apps/backend/sandbox/image.smoke.mjs",
     "db:init": "node scripts/init-db.mjs",
     "db:up": "docker compose --env-file .env.database up -d --wait db",
     "db:down": "docker compose --env-file .env.database stop db",
