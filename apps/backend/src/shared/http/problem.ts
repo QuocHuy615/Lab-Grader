@@ -9,6 +9,8 @@ const problems = {
   "internal-error": [500, "Internal server error"],
   "payload-too-large": [413, "Payload too large"],
   "unsupported-media-type": [415, "Unsupported media type"],
+  "too-many-requests": [429, "Too many requests"],
+  "service-unavailable": [503, "Service unavailable"],
 } as const;
 
 export function problem(

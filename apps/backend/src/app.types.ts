@@ -1,12 +1,16 @@
 import type { Principal } from "./modules/auth/auth.types.js";
 import type { Lab, LabStore } from "./modules/labs/lab.types.js";
 import type { Review } from "./modules/reviews/review.types.js";
+import type { AuthService } from "./modules/auth/auth.service.js";
 
 export interface AppDependencies {
   labs: readonly Lab[];
   reviews: readonly Review[];
   // Resolve opaque credentials server-side; never trust roles supplied by callers.
-  authenticate: (token: string) => Principal | undefined;
+  authenticate: (
+    token: string,
+  ) => Principal | undefined | Promise<Principal | undefined>;
+  auth?: AuthService;
   labStore?: LabStore;
   now?: () => Date;
 }

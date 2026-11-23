@@ -3,6 +3,8 @@ import { createApp } from "./app.js";
 import { createDemoDependencies } from "./fixtures/demo.js";
 import { createDatabasePool } from "./db/pool.js";
 import { createPostgresLabStore } from "./modules/labs/lab.repository.js";
+import { createPostgresAuthStore } from "./modules/auth/auth.repository.js";
+import { createAuthService } from "./modules/auth/auth.service.js";
 
 loadRootEnv(true);
 
@@ -15,10 +17,16 @@ const pool = process.env.DATABASE_URL
   ? createDatabasePool(process.env.DATABASE_URL)
   : undefined;
 pool?.on("error", () => console.error("Database connection error."));
+const auth = pool
+  ? createAuthService(createPostgresAuthStore(pool))
+  : undefined;
+const demoDependencies = demo ? createDemoDependencies() : undefined;
 const app = createApp({
-  ...(demo
-    ? createDemoDependencies()
-    : { labs: [], reviews: [], authenticate: () => undefined }),
+  labs: demoDependencies?.labs ?? [],
+  reviews: demoDependencies?.reviews ?? [],
+  authenticate: (token) =>
+    demoDependencies?.authenticate(token) ?? auth?.authenticate(token),
+  auth,
   labStore: pool ? createPostgresLabStore(pool) : undefined,
 });
 const server = app.listen(Number(portText), "127.0.0.1", (error) => {

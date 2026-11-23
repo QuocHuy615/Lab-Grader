@@ -6,10 +6,10 @@ export function authenticateTa(
   authenticate: AppDependencies["authenticate"],
   forbiddenDetail = "Only an assigned TA may access this queue.",
 ): RequestHandler {
-  return (request, response, next) => {
+  return async (request, response, next) => {
     const authorization = request.get("Authorization");
     const bearer = authorization && /^Bearer ([^\s]+)$/i.exec(authorization);
-    const principal = bearer ? authenticate(bearer[1]) : undefined;
+    const principal = bearer ? await authenticate(bearer[1]) : undefined;
     if (!principal) {
       problem(
         response,

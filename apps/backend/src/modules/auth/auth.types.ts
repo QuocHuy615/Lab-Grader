@@ -8,3 +8,30 @@ export interface Principal {
 export interface AuthLocals {
   principal: Principal;
 }
+
+export interface SessionUser extends Principal {
+  userId: string;
+  email: string;
+}
+
+export interface AuthRecord {
+  userId: string;
+  email: string;
+  passwordHash: string;
+}
+
+export interface AuthStore {
+  findUser(email: string): Promise<AuthRecord | undefined>;
+  saveSession(
+    userId: string,
+    passwordHash: string,
+    tokenHash: string,
+    createdAt: Date,
+    expiresAt: Date,
+  ): Promise<boolean>;
+  resolveSession(
+    tokenHash: string,
+    now: Date,
+  ): Promise<SessionUser | undefined>;
+  revokeSession(tokenHash: string, now: Date): Promise<void>;
+}

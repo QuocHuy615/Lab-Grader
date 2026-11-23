@@ -2,6 +2,7 @@ import express from "express";
 import type { AppDependencies } from "./app.types.js";
 import { createReviewRouter } from "./modules/reviews/review.routes.js";
 import { createLabRouter } from "./modules/labs/lab.routes.js";
+import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { problem } from "./shared/http/problem.js";
 import { handleError } from "./shared/http/error.middleware.js";
 
@@ -11,6 +12,7 @@ export function createApp(dependencies: AppDependencies) {
   app.disable("etag");
   app.enable("case sensitive routing");
   app.enable("strict routing");
+  app.use(createAuthRouter(dependencies));
   app.use(createReviewRouter(dependencies));
   app.use(createLabRouter(dependencies));
   app.use((request, response) => {
