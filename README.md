@@ -115,6 +115,11 @@ or CI evidence.
 
 ## Quality checks
 
+The C++17 compiler image is available as the first sandbox step. Build with
+`npm run judge:build` and verify with `npm run test:judge-image` (Docker required).
+See [judge image setup and scope](docs/judge-image.md). This is not yet a sandbox
+runner or a production worker adapter; development submissions remain queued.
+
 Run the same four commands locally as in GitHub Actions:
 
 ```sh

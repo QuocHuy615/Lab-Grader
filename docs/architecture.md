@@ -41,7 +41,7 @@ apps/
     tests/                 HTTP contracts and process startup tests
     integration/           Real PostgreSQL integration tests
 db/migrations/             Versioned SQL, unchanged by this reorganization
-docker/                    Trusted PostgreSQL initialization script
+docker/                    PostgreSQL initialization and C++17 compiler image
 scripts/                   Root database administration commands
 docs/                      Contracts, architecture, setup and evidence
 compose.yaml               PostgreSQL infrastructure

@@ -58,3 +58,17 @@ jobs:
       - run: npm run test:db
       - if: always()
         run: docker compose --env-file .env.database down
+
+  judge-image:
+    name: judge-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run judge:build
+      - run: npm run test:judge-image

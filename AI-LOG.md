@@ -540,3 +540,51 @@ reviving an expired lease, unbounded retries, and treating queue recovery tests
 as proof of the nine sandbox minimums. Next work: production sandbox judge adapter
 and separate worker CLI, then student-safe judge-result delivery. Model checking
 and TA-review result integration remain later steps.
+
+## 2026-11-23 — C++17 compiler image only
+
+Tool: Codex.
+
+Asked for: Implement the next sandbox step one part at a time, starting only
+with the Docker image used to compile/judge C++.
+
+Kept: Existing worker/queue behavior and student APIs. No production runner,
+worker CLI, sandbox judge adapter or attack-test coverage is claimed by this
+image step. No per-module README files were added. The user's existing unstaged
+AI-LOG deletion remains separate from this commit.
+
+Changed: Pulled the official Debian Bookworm slim image and pinned the observed
+base digest in docker/judge/Dockerfile. Installed g++ without recommended
+packages, removed APT index files and configured UID/GID 65532 with a private
+/work directory and no login shell/home. The default command only prints the
+compiler version. Build context is docker/judge only, with an allowlist
+.dockerignore and no COPY of repository/submission/credential files.
+
+Added judge:build and test:judge-image commands plus two Node-runner Docker smoke
+tests. Committed image and checks together after local build/smoke/lint passed
+(ae7d0d7), before adding CI/docs. Added a separate judge-image CI job to build and
+repeat those smoke checks on existing triggers. Documented build instructions,
+actual scope, base-digest vs package reproducibility limits and future runner
+work in docs/judge-image.md and the root README.
+
+Validation: Built leetkob-judge:cpp17 locally with g++ 12.2.0
+(Debian 12.2.0-14+deb12u1). Both Docker smoke tests passed: default non-root user,
+workdir/config/expected environment, and synthetic C++17 compilation plus execution
+inside the container, producing exactly 42 followed by a newline. The test uses
+no network, no host mounts/env files, a read-only root, private tmpfs workdir,
+memory/swap/CPU/process bounds, dropped capabilities and no-new-privileges.
+The uniquely named test container was removed; no smoke containers remain.
+Lint, format:check, both workspace typechecks and all 320 unit/HTTP tests passed.
+Database tests were not rerun because no DB/worker/runtime code changed. No
+remote CI run, push/tag, VPS change or image-registry publication was performed.
+
+Corrections: No failing test or source correction was required in this step.
+The build emitted a nonfatal warning that UID 65532 is above Debian's default
+interactive-user range; the configured numeric user compiled and ran correctly.
+Documented this rather than implying a root/default interactive account.
+
+Rejected: A root-default compiler image, copying the entire repository into the
+build, putting keys or DB credentials in the image, running student C++ on the
+host, connecting a fake production judge, and claiming the smoke settings prove
+all nine sandbox requirements. Next step remains the bounded sandbox runner,
+whole-container cancellation/timeouts and independent attack submissions in CI.
