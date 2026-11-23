@@ -29,3 +29,11 @@ export interface CreatedLab {
   limits: { cpuTimeSeconds: number; memoryLimitMb: number };
   createdAt: string;
 }
+
+export type CreateLabBody = Omit<CreateLabInput, "actorId" | "classId">;
+
+export interface LabStore {
+  // Pre-body access check. create() must recheck authorization in its transaction.
+  assertCanCreate(classId: string, actorId: string): Promise<void>;
+  create(input: CreateLabInput, clock: () => Date): Promise<CreatedLab>;
+}

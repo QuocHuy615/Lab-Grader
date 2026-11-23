@@ -1,5 +1,5 @@
 import type { Pool } from "pg";
-import type { CreateLabInput, CreatedLab } from "./lab.types.js";
+import type { CreateLabInput, CreatedLab, LabStore } from "./lab.types.js";
 import { withTransaction } from "../../db/pool.js";
 
 export class LabCreationError extends Error {
@@ -35,6 +35,27 @@ function deductionUnits(deduction: number): number {
   )
     throw new RangeError("Deduction must be from 0 to 10 in hundredths.");
   return units;
+}
+
+export function createPostgresLabStore(pool: Pool): LabStore {
+  return {
+    async assertCanCreate(classId, actorId) {
+      // The class lookup intentionally precedes the ownership check (404 vs 403).
+      const classroom = await pool.query(
+        "SELECT class_id FROM leetkob.classes WHERE class_id = $1",
+        [classId],
+      );
+      if (classroom.rowCount === 0)
+        throw new LabCreationError("class-not-found");
+      const access = await pool.query(
+        `SELECT 1 FROM leetkob.users u JOIN leetkob.class_memberships m USING (user_id)
+         WHERE m.class_id = $1 AND u.user_id = $2 AND u.role = 'ta'`,
+        [classId, actorId],
+      );
+      if (access.rowCount === 0) throw new LabCreationError("forbidden");
+    },
+    create: (input, clock) => createLab(pool, input, clock),
+  };
 }
 
 export async function createLab(

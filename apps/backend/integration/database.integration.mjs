@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { copyFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
@@ -8,8 +9,10 @@ import { after, before, test } from "node:test";
 import { pathToFileURL } from "node:url";
 import { createDatabasePool, withTransaction } from "../src/db/pool.ts";
 import { migrate } from "../src/db/migrate.ts";
+import { createApp } from "../src/app.ts";
 import {
   createLab,
+  createPostgresLabStore,
   LabCreationError,
 } from "../src/modules/labs/lab.repository.ts";
 
@@ -173,6 +176,207 @@ function labInput(fixture) {
     limits: { cpuTimeSeconds: 3, memoryLimitMb: 128 },
   };
 }
+
+function labHttpBody(fixture) {
+  const body = labInput(fixture);
+  delete body.actorId;
+  delete body.classId;
+  return body;
+}
+
+async function openLabHttp(fixture, store = createPostgresLabStore(app)) {
+  const server = createApp({
+    labs: [],
+    reviews: [],
+    labStore: store,
+    now: () => new Date("2026-11-21T10:00:00.000Z"),
+    // Synthetic identity resolver; no real credentials or login claims.
+    authenticate: (token) =>
+      token === "integration-ta"
+        ? { userId: fixture.userId, role: "ta", classIds: [fixture.classId] }
+        : undefined,
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  return {
+    async post(body = labHttpBody(fixture), headers = {}) {
+      const response = await fetch(
+        `${baseUrl}/classes/${fixture.classId}/labs`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer integration-ta",
+            "Content-Type": "application/json",
+            ...headers,
+          },
+          body: JSON.stringify(body),
+          signal: AbortSignal.timeout(5000),
+        },
+      );
+      return { response, body: await response.json() };
+    },
+    async close() {
+      await new Promise((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+        server.closeAllConnections();
+      });
+    },
+  };
+}
+
+test("HTTP create-lab commits exact private data and survives API/pool recreation", async () => {
+  const fixture = await seedClass();
+  const input = labHttpBody(fixture);
+  let http = await openLabHttp(fixture);
+  let first;
+  try {
+    first = await http.post(input);
+    assert.equal(first.response.status, 201);
+    assert.equal(Object.hasOwn(first.body, "tests"), false);
+    assert.equal(first.body.constraints[0].deduction, 0.29);
+    assert.deepEqual(await labCounts(fixture.classId), {
+      labs: 1,
+      constraints: 2,
+      tests: 2,
+    });
+    const stored = await app.query(
+      "SELECT input, expected_output FROM leetkob.test_cases WHERE lab_id = $1 ORDER BY position",
+      [first.body.labId],
+    );
+    assert.deepEqual(
+      stored.rows,
+      input.tests.map((t) => ({
+        input: t.input,
+        expected_output: t.expectedOutput,
+      })),
+    );
+  } finally {
+    await http.close();
+  }
+
+  // New HTTP app and pool, same database; no in-memory lab state is reused.
+  const fresh = createDatabasePool(appConnection);
+  try {
+    http = await openLabHttp(fixture, createPostgresLabStore(fresh));
+    try {
+      const second = await http.post(input);
+      assert.equal(second.response.status, 201);
+      assert.notEqual(second.body.labId, first.body.labId);
+      assert.equal(
+        (
+          await fresh.query("SELECT 1 FROM leetkob.labs WHERE lab_id = $1", [
+            first.body.labId,
+          ])
+        ).rowCount,
+        1,
+      );
+      assert.deepEqual(await labCounts(fixture.classId), {
+        labs: 2,
+        constraints: 4,
+        tests: 4,
+      });
+    } finally {
+      await http.close();
+    }
+  } finally {
+    await fresh.end();
+  }
+});
+
+test("HTTP invalid bodies and unassigned TA fail before writes", async () => {
+  const fixture = await seedClass();
+  const http = await openLabHttp(fixture);
+  try {
+    const input = labHttpBody(fixture);
+    input.constraints[0].deduction = 0.001;
+    assert.equal((await http.post(input)).response.status, 400);
+    await app.query(
+      "DELETE FROM leetkob.class_memberships WHERE class_id = $1 AND user_id = $2",
+      [fixture.classId, fixture.userId],
+    );
+    // Wrong media type must not win over a now-revoked assignment.
+    assert.equal(
+      (await http.post(input, { "Content-Type": "text/plain" })).response
+        .status,
+      403,
+    );
+    assert.deepEqual(await labCounts(fixture.classId), {
+      labs: 0,
+      constraints: 0,
+      tests: 0,
+    });
+  } finally {
+    await http.close();
+  }
+});
+
+for (const change of ["membership", "class"]) {
+  test(`HTTP creation rechecks ${change} after successful preflight`, async () => {
+    const fixture = await seedClass();
+    const real = createPostgresLabStore(app);
+    const store = {
+      assertCanCreate: (classId, actorId) =>
+        real.assertCanCreate(classId, actorId),
+      async create(input, clock) {
+        await app.query(
+          "DELETE FROM leetkob.class_memberships WHERE class_id = $1",
+          [fixture.classId],
+        );
+        if (change === "class")
+          await app.query("DELETE FROM leetkob.classes WHERE class_id = $1", [
+            fixture.classId,
+          ]);
+        return real.create(input, clock);
+      },
+    };
+    const http = await openLabHttp(fixture, store);
+    try {
+      const result = await http.post();
+      assert.equal(result.response.status, change === "class" ? 404 : 403);
+      assert.deepEqual(await labCounts(fixture.classId), {
+        labs: 0,
+        constraints: 0,
+        tests: 0,
+      });
+    } finally {
+      await http.close();
+    }
+  });
+}
+
+test("HTTP database write failure is sanitized and rolls back lab plus constraints", async () => {
+  const fixture = await seedClass();
+  // Fault injection exists ONLY in this randomly created test database.
+  await admin.query(`CREATE FUNCTION leetkob.fail_test_write() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN RAISE EXCEPTION 'private-database-connection-detail'; END $$;
+    CREATE TRIGGER fail_test_write BEFORE INSERT ON leetkob.test_cases
+      FOR EACH ROW WHEN (NEW.input = 'synthetic-write-failure') EXECUTE FUNCTION leetkob.fail_test_write();`);
+  const http = await openLabHttp(fixture);
+  try {
+    const input = labHttpBody(fixture);
+    input.tests[1].input = "synthetic-write-failure";
+    const result = await http.post(input);
+    assert.equal(result.response.status, 500);
+    assert.equal(result.body.detail, "An unexpected error occurred.");
+    assert.equal(result.body.instance, "/");
+    assert.ok(
+      !JSON.stringify(result.body).includes(
+        "private-database-connection-detail",
+      ),
+    );
+    assert.deepEqual(await labCounts(fixture.classId), {
+      labs: 0,
+      constraints: 0,
+      tests: 0,
+    });
+    assert.equal((await http.post()).response.status, 201);
+  } finally {
+    await http.close();
+    await admin.query(
+      "DROP TRIGGER fail_test_write ON leetkob.test_cases; DROP FUNCTION leetkob.fail_test_write();",
+    );
+  }
+});
 
 function creationError(code) {
   return (error) => error instanceof LabCreationError && error.code === code;

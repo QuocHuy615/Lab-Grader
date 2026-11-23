@@ -29,7 +29,7 @@ apps/
       modules/
         auth/              Principal types and existing TA middleware
         classes/           Documented boundary; endpoints pending
-        labs/              Transactional repository and domain types
+        labs/              Create-lab HTTP layers, PostgreSQL repository and types
         submissions/       Documented boundary; endpoints/queue pending
         reviews/           Router/controller/validation/service/repository/types
       db/                  Shared pool, transaction helper, migration runner
@@ -49,7 +49,7 @@ compose.yaml               PostgreSQL infrastructure
 
 Boundaries marked pending contain explanatory READMEs, not placeholder services
 that pretend to be working. The frontend is a navigable scaffold, not a completed
-PA3 product flow. Real authentication, lab HTTP creation, submissions, worker,
+PA3 product flow. Real authentication, submissions, worker,
 sandbox and model checks remain to be built.
 
 ## Backend modules
@@ -70,9 +70,10 @@ routes -> middleware/validation -> controller -> service -> repository -> Postgr
 
 The `reviews` module demonstrates these layers and preserves the exact PA2 URL,
 403/404 behavior, pagination and public schema. Its repository still adapts
-injected in-memory data. The `labs` module contains the existing real PostgreSQL
-creation repository; it deliberately does not add a no-op service/controller to
-fill every filename. Add the remaining layers with the real create-lab endpoint.
+injected in-memory data. The `labs` module now implements the create-lab endpoint
+with a router, bounded post-authorization JSON parser, strict validation,
+controller, service and PostgreSQL repository. The store is injectable for
+network-free HTTP tests; production uses the PostgreSQL adapter.
 
 Authentication middleware preserves the injected token resolver for the existing
 contract tests. Demo tokens are synthetic and opt-in, not production login.
@@ -115,12 +116,14 @@ npm run build
 Root typecheck/build commands run both apps. HTTP tests and integration tests
 belong to the backend workspace. Database commands still run from root, including
 `db:init`, `db:up`, `db:migrate` and `db:check`. Backend environment loading finds
-the root `.env` independent of workspace working directory; database commands also
-load root `.env.database`. Shell variables retain precedence.
+the root `.env` independent of workspace working directory; both the HTTP entry
+point and database commands also load root `.env.database`. Shell variables
+retain precedence.
 
-The full HTTP suite still includes the intentionally red create-lab contract
-tests. Moving the files does not complete or disable those tests. CI retains the
-four named quality checks, the database job, and adds a build job for both apps.
+The full HTTP suite includes the implemented create-lab contract tests with a
+synthetic store. Real database HTTP tests separately verify persistence, rollback
+and authorization changes after preflight. CI retains the four named quality
+checks, the database job, and the build job for both apps.
 
 ## Build and deployment boundaries
 

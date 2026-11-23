@@ -224,3 +224,69 @@ updated paths/tooling and documentation together on `feature/pa3-foundation`.
 
 Rejected: Including generated secrets, environment values, dependencies or build
 artifacts; claiming all HTTP tests pass; pushing or tagging the submission.
+
+## 2026-11-23 — Persistent create-lab HTTP endpoint
+
+Tool: Codex, Express body-parser documentation and the Postgres best-practices
+skill.
+
+Asked for: Implement the create-lab HTTP API with validation, modular layers,
+PostgreSQL persistence and tests.
+
+Kept: The public create-lab contract, PA2 endpoint behavior, SQL migrations and
+the existing transaction/row-lock implementation. All original HTTP assertions
+were preserved; only fixture setup was adapted to the implemented LabStore
+injection point with synthetic database user IDs and a test-only store. Added
+one malformed-UTF-8 case rather than relaxing existing cases.
+
+Changed: Added lab router, strict validation, controller and service. Method and
+authentication checks precede parameter decoding; class/role/membership preflight
+precedes the bounded JSON parser. Unknown fields, invalid calendar timestamps,
+non-integer execution limits, non-hundredth deductions, Unicode lengths, UTF-8
+byte limits, total test-data size and deadline ordering are validated. Malformed
+UTF-8 is rejected without silent replacement. Added safe 413/415 Problem Details
+and route-specific Allow headers without changing PA2's defaults.
+
+Added PostgreSQL LabStore preflight and connected DATABASE_URL in the HTTP entry
+point, loading ignored root database configuration. Final creation still rechecks
+authorization inside the existing transaction. Stable actor IDs are supplied by
+server authentication; no actor/role/class permissions are accepted from bodies.
+Production login/expiry and seed accounts remain pending. demo-ta remains the
+existing synthetic PA2 review credential and cannot create real database labs.
+
+Added five real PostgreSQL HTTP integration cases for stored private test data,
+API/pool recreation, rejected requests without writes, revocation/deletion after
+preflight, and sanitized insert failure with complete rollback. Fault injection
+is limited to the randomly created test database; no shared/live data is edited.
+
+Corrections: npm ci initially failed because local backend and frontend dev
+servers held native esbuild/rolldown files on Windows. Identified their exact
+repo-specific processes, notified the user and stopped only those local servers;
+npm ci then passed. The servers were not automatically restarted with potentially
+different inherited environment. Normalized CRLF to LF in three existing root
+Markdown files without changing their contents; the repository format check now
+passes. Updated current documentation to remove pending/red endpoint claims.
+
+Rejected: None requiring a separate proposal. No test expectations, eval cases,
+labels or required checks were weakened or bypassed. No live model calls.
+
+Validation: npm ci, lint, format:check, typecheck and both app builds passed.
+All 231 HTTP/unit tests passed (188 create-lab cases plus 43 PA2 cases), with zero
+failures/skips. All 24 real PostgreSQL integration tests passed. No commits,
+pushes, tags, remote CI results or VPS deployment are claimed in this step.
+
+## 2026-11-23 — Commit the create-lab API
+
+Tool: Codex.
+
+Asked for: Commit the completed persistent create-lab API.
+
+Kept: The previously validated implementation, unchanged original HTTP assertions,
+new PostgreSQL HTTP integration coverage and updated documentation.
+
+Changed: Prepared the API, tests and evidence as one commit on
+`feature/pa3-foundation`. No additional runtime behavior was changed during this
+commit step.
+
+Rejected: Including ignored credentials or generated artifacts, pushing changes
+or creating the final submission tag.

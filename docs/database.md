@@ -1,9 +1,10 @@
 # PostgreSQL setup for PA3
 
 PostgreSQL runs in Docker on your computer or the Linux VPS you already rented.
-Supabase and a separate database server are not required. This step adds database
-infrastructure and schema; the Express endpoints still need repository wiring.
-The create-lab HTTP tests remain red until that endpoint is implemented.
+Supabase and a separate database server are not required. The create-lab HTTP
+endpoint now uses this database through the app-role repository. The PA2 review
+queue still uses its injected data adapter. Real login and seeded accounts remain
+pending; HTTP integration tests use synthetic identities and a real database.
 
 ## Prerequisites
 
@@ -83,10 +84,12 @@ to service `db:5432` on the Compose network using a separately configured URL;
 | `npm run db:check`   | Check connection and lab-table access with the app role             |
 | `npm run test:db`    | Run real PostgreSQL integration tests in a temporary database       |
 
-Database scripts load optional `.env` first, then `.env.database`; existing shell
-environment variables take precedence over both. The current HTTP entry point
-still loads only `.env` and uses the PA2 dependencies. Having `DATABASE_URL` does
-not yet connect the HTTP endpoints to PostgreSQL.
+Database scripts and the HTTP entry point load optional root `.env` first, then
+`.env.database`; existing shell environment variables take precedence over both.
+The entry point wires `DATABASE_URL` to the PostgreSQL lab store, closes the pool
+on graceful shutdown, and keeps the existing PA2 review data adapter. Without
+real authentication, credentials are still rejected by default. `demo-ta` only
+supports the existing synthetic review queue and is not a database TA identity.
 
 | Variable                  | Purpose                                                                      |
 | ------------------------- | ---------------------------------------------------------------------------- |
@@ -120,9 +123,10 @@ script mounts are for a trusted PostgreSQL service, not the judge sandbox.
 - `test_cases`: private input/output text with stable IDs and order.
 
 Foreign keys, uniqueness, scalar bounds and indexes are enforced by PostgreSQL.
-The API must still validate the complete create-lab contract, aggregate limits,
-current deadline, minimum test/constraint counts and role/class ownership in its
-transaction. The database does not execute tests or automatically create grades.
+The create-lab API validates the complete request, aggregate limits, current
+deadline and minimum test/constraint counts. Class/role authorization is checked
+before parsing the body and again in the creation transaction. The database does
+not execute tests or automatically create grades.
 Authentication, seed accounts, submissions and queue tables are later steps.
 
 `apps/backend/src/modules/labs/lab.repository.ts` provides `createLab(pool, input, clock?)` for
@@ -132,9 +136,8 @@ creates the lab, ordered constraints and private tests, stores deductions as
 integer hundredths, and returns only the public CreatedLab fields after commit.
 The clock defaults to server time and can be injected for tests. The repository
 is not an HTTP validator or authenticator; its actor ID must come from trusted
-server authentication, and the API still needs to validate and wire requests.
-Missing classes and denied access raise `LabCreationError` for the future HTTP
-layer to map to 404/403. Unexpected SQL failures propagate for safe HTTP error
+server authentication. The implemented HTTP layer maps missing classes and
+denied access via `LabCreationError` to 404/403. Unexpected SQL failures propagate for safe HTTP error
 handling and roll back the entire operation.
 
 The migration runner records checksums in `public.schema_migrations`, serializes

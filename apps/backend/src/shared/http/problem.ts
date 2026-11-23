@@ -7,6 +7,8 @@ const problems = {
   "not-found": [404, "Resource not found"],
   "method-not-allowed": [405, "Method not allowed"],
   "internal-error": [500, "Internal server error"],
+  "payload-too-large": [413, "Payload too large"],
+  "unsupported-media-type": [415, "Unsupported media type"],
 } as const;
 
 export function problem(
@@ -14,11 +16,12 @@ export function problem(
   instance: string,
   code: keyof typeof problems,
   detail: string,
+  allow = "GET",
 ) {
   const [status, title] = problems[code];
   response.set("Cache-Control", "no-store");
   if (status === 401) response.set("WWW-Authenticate", "Bearer");
-  if (status === 405) response.set("Allow", "GET");
+  if (status === 405) response.set("Allow", allow);
   response
     .status(status)
     .type("application/problem+json")

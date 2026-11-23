@@ -1,14 +1,13 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app.ts";
+import { LabCreationError } from "../src/modules/labs/lab.repository.ts";
 
-// HTTP specifications for docs/contract/create-lab.md. These tests intentionally
-// fail until the route exists; do not skip them to make CI green.
-// `classes` and `now` are proposed fixture injection points, not implemented
-// production dependencies. Adapt fixture wiring when a real repository is added,
-// keeping the HTTP assertions. This fixture does not prove database durability,
-// rollback, assignment rechecks inside a transaction, or stored test contents.
+// HTTP specifications with a synthetic store; no database/network service needed.
+// Assertions are unchanged from the tests-first contract. Real PostgreSQL HTTP
+// persistence, rollback and restart tests live in the integration suite.
 const endpoint = "/classes/class-01/labs";
 const now = "2026-11-21T10:00:00.000Z";
 const privateInput = "PRIVATE_TEST_INPUT_71c4\n";
@@ -22,6 +21,44 @@ const identities = new Map([
   ["test-student", { role: "student", classIds: ["class-01"] }],
   ["test-admin", { role: "admin", classIds: ["class-01"] }],
 ]);
+for (const principal of identities.values()) principal.userId = randomUUID();
+
+const classes = new Set(["class-01", "class-02"]);
+const syntheticLabs = new Map();
+function assertCanCreate(classId, actorId) {
+  if (!classes.has(classId)) throw new LabCreationError("class-not-found");
+  const actor = [...identities.values()].find(
+    (value) => value.userId === actorId,
+  );
+  if (actor?.role !== "ta" || !actor.classIds.includes(classId))
+    throw new LabCreationError("forbidden");
+}
+const labStore = {
+  async assertCanCreate(classId, actorId) {
+    assertCanCreate(classId, actorId);
+  },
+  async create(input, clock) {
+    assertCanCreate(input.classId, input.actorId);
+    const labId = `lab-${randomUUID()}`;
+    const result = {
+      labId,
+      classId: input.classId,
+      title: input.title,
+      statement: input.statement,
+      opensAt: input.opensAt,
+      deadline: input.deadline,
+      constraints: input.constraints.map((constraint, index) => ({
+        constraintId: `C${index + 1}`,
+        ...constraint,
+      })),
+      testCount: input.tests.length,
+      limits: input.limits,
+      createdAt: clock().toISOString(),
+    };
+    syntheticLabs.set(labId, structuredClone({ result, tests: input.tests }));
+    return result;
+  },
+};
 
 function validBody() {
   return {
@@ -43,7 +80,7 @@ before(async () => {
   const app = createApp({
     labs: [],
     reviews: [],
-    classes: [{ classId: "class-01" }, { classId: "class-02" }],
+    labStore,
     now: () => new Date(now),
     authenticate: (token) => {
       if (token === "test-error") throw new Error(internalDetail);
@@ -606,6 +643,19 @@ test("400: numeric overflow is not a finite deduction", async () => {
   );
   assert.ok(raw.includes("1e400"));
   assertProblem(await request({ raw }), 400);
+});
+
+test("400: malformed UTF-8 is rejected rather than replaced inside valid JSON", async () => {
+  const json = Buffer.from(JSON.stringify(validBody()));
+  const start = json.indexOf(Buffer.from("Sorting lab"));
+  const raw = Buffer.concat([
+    json.subarray(0, start),
+    Buffer.from([0xc3, 0x28]),
+    json.subarray(start + Buffer.byteLength("Sorting lab")),
+  ]);
+  const before = syntheticLabs.size;
+  assertProblem(await request({ raw }), 400);
+  assert.equal(syntheticLabs.size, before);
 });
 
 const precedenceCases = [

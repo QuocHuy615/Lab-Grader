@@ -4,6 +4,7 @@ import { problem } from "../../shared/http/problem.js";
 
 export function authenticateTa(
   authenticate: AppDependencies["authenticate"],
+  forbiddenDetail = "Only an assigned TA may access this queue.",
 ): RequestHandler {
   return (request, response, next) => {
     const authorization = request.get("Authorization");
@@ -19,12 +20,7 @@ export function authenticateTa(
       return;
     }
     if (principal.role !== "ta") {
-      problem(
-        response,
-        request.path,
-        "forbidden",
-        "Only an assigned TA may access this queue.",
-      );
+      problem(response, request.path, "forbidden", forbiddenDetail);
       return;
     }
     response.locals.principal = principal;

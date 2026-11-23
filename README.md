@@ -65,9 +65,12 @@ npm run db:check
 npm run test:db
 ```
 
-The database schema is separate from the pending create-lab endpoint. Its HTTP
-contract tests are intentionally red until implementation; database integration
-tests do not replace or skip them.
+The create-lab endpoint is implemented with PostgreSQL persistence and contract
+tests. The HTTP entry point loads root `.env` and `.env.database` and wires
+`DATABASE_URL` to the app-role repository. Production authentication and seed
+accounts remain pending: the injected authenticator must supply a stable
+database `userId`, and `demo-ta` remains a PA2 review-only synthetic credential.
+See [the create-lab contract](docs/contract/create-lab.md) for request/response.
 
 ## Quality checks
 

@@ -1,7 +1,9 @@
 # Create lab API contract — version 1 (PA3)
 
-Status: proposed implementation contract. Initial HTTP contract tests are in
-`apps/backend/tests/create-lab.contract.test.mjs`; the endpoint is not implemented yet.
+Status: implemented under `apps/backend/src/modules/labs/`. HTTP contract tests
+are in `apps/backend/tests/create-lab.contract.test.mjs`; PostgreSQL integration
+tests exercise the actual endpoint. Production login/session issuance remains
+pending; the endpoint requires an injected server-resolved database user identity.
 
 ## 1. Conventions
 
@@ -243,7 +245,7 @@ array/string caps, two-decimal deductions, integer CPU/memory settings, creation
 with an opening schedule, error ordering, transaction behavior and retry policy.
 They are not additional requirements attributed to the lecturer.
 
-Before implementing this endpoint, add contract tests covering:
+Verification scope:
 
 - Valid creation, defaults, custom limits, response shape and persisted contents.
 - Missing/invalid credentials, student/admin rejection, missing class and TA in
@@ -266,22 +268,22 @@ node --import tsx --test apps/backend/tests/create-lab.contract.test.mjs
 
 It also runs in the normal `npm run test` command and existing CI test job. It
 checks HTTP success/error behavior, authorization, validation, request boundaries,
-response privacy, repeated creation and error precedence. The fixture proposes
-`classes` and `now` dependency injection fields, which the current application
-does not implement. Wire the fixture to the real repository when persistence is
-added, without weakening the HTTP assertions. An unrecognized synthetic token
-tests credential rejection; expiry enforcement by a real authenticator still
-needs its own tests.
+response privacy, repeated creation and error precedence. The fixture uses the
+implemented `labStore` and `now` injection points, with synthetic user IDs and an
+in-memory test store. The original HTTP assertions are unchanged. An unrecognized
+synthetic token tests credential rejection; expiry enforcement by a real
+authenticator still needs its own tests. Malformed UTF-8 is additionally rejected
+instead of being silently replaced inside otherwise valid JSON.
 
-The endpoint implementation is pending, so the initial suite is intentionally
-red. Foundation-level PostgreSQL tests now exist in
+Real PostgreSQL tests are in
 `apps/backend/integration/database.integration.mjs` (see [database setup](../database.md)):
-they verify migration transactions, stored test text/order and rollback through
-the transaction helper. These do not yet test the create-lab endpoint. Atomic
-creation through HTTP, assignment revocation/class deletion during a transaction,
-durability after API restart, and absence of judge/model/grade side effects still
-need verification when that endpoint is implemented. An in-memory fixture is not
-evidence of these properties.
+they verify migration transactions, repository authorization/locking, exact
+stored text/order and rollback. HTTP integration cases also verify committed
+creation, rejection without writes, sanitized database insert failures, and
+membership revocation/class deletion between preflight and transactional writes.
+Recreating the API and pool against the same test database retains the earlier
+lab. There is no model/compiler/queue/grade operation in this endpoint. An
+in-memory fixture alone is not evidence of database persistence or atomicity.
 
 Preserve the existing PA2 review queue contract and tests. Changes to this
 contract must be recorded with their tests; incompatible changes after
