@@ -892,3 +892,30 @@ Remaining: configure an API key/model and perform an authorized real Gemini run;
 integrate proposals into the real TA queue, add monetary accounting and the
 checker/dev-set eval, and deploy publicly. No real Gemini request, paid call,
 remote CI run, VPS change, push or submission tag is claimed.
+
+## 2026-11-23 — Gemini authorization-key compatibility correction
+
+Tool: Codex.
+
+Asked for: Check local configuration after the user added the Gemini key.
+
+Changed: Checked configuration through a script that emits only readiness flags,
+model ID and limits, never credential contents. The original validator rejected a
+dotted key. Official Google API-key documentation confirms the transition to
+authorization keys; the old alphanumeric-only assumption was incorrect.
+Added a shared header-safe shape validator supporting dots in both configuration
+and provider construction. Authentication remains Google's responsibility; a
+locally accepted shape is not a claim that Google accepted the credential.
+
+Tests: Added a synthetic dotted credential fixture and verified the exact header
+value is preserved without a live request. Rejected whitespace, CRLF, slash and
+oversize values. The new positive test failed before the correction and passed
+afterward; existing assertions were not relaxed. All 508 unit/HTTP tests, lint,
+format:check and both workspace typechecks passed. Local configuration now loads
+with live mode selected, a model ID and a present key. No key value was printed,
+copied into tracked files, or sent to a provider; no worker/job was started.
+
+Rejected: Requiring the user to replace a potentially valid authorization key,
+echoing the environment file for diagnosis, or treating local validation as a
+successful live API test. Reference:
+[Google Gemini API-key documentation](https://ai.google.dev/gemini-api/docs/api-key).
