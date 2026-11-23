@@ -198,6 +198,7 @@ export function createDockerSandboxDriver(
       policy: SandboxPolicy,
       source: string,
       signal: AbortSignal,
+      mode: "facts" | "comments" = "facts",
     ): Promise<unknown> {
       if (
         typeof source !== "string" ||
@@ -208,7 +209,12 @@ export function createDockerSandboxDriver(
       return perform(policy, "compile", signal, async (executionSignal) => {
         const observed = await execution(
           policy,
-          ["/usr/bin/python3", "-B", "/usr/local/lib/leetkob-analyze.py"],
+          [
+            "/usr/bin/python3",
+            "-B",
+            "/usr/local/lib/leetkob-analyze.py",
+            ...(mode === "comments" ? ["--comments"] : []),
+          ],
           Buffer.from(source, "utf8"),
           executionSignal,
         );

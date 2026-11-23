@@ -26,6 +26,23 @@ def main():
         out.write(source)
     tu = cindex.Index.create().parse(SOURCE, args=["-std=c++17", "-x", "c++"],
         options=cindex.TranslationUnit.PARSE_DETAILED_PROCESSING_RECORD)
+    if sys.argv[1:] == ["--comments"]:
+        # Offsets refer to original UTF-8 bytes, including physical line splices.
+        # Keep newlines so provider evidence still refers to physical source lines.
+        file = tu.get_file(SOURCE)
+        extent = cindex.SourceRange.from_locations(
+            cindex.SourceLocation.from_offset(tu, file, 0),
+            cindex.SourceLocation.from_offset(tu, file, len(source)))
+        clean = bytearray(source)
+        for token in tu.get_tokens(extent=extent):
+            if token.kind == cindex.TokenKind.COMMENT:
+                for offset in range(token.extent.start.offset, token.extent.end.offset):
+                    if clean[offset] not in (10, 13):
+                        clean[offset] = 32
+        print(json.dumps({"code": clean.decode("utf-8")}, separators=(",", ":")))
+        return
+    if sys.argv[1:]:
+        raise ValueError()
     if any(d.severity >= cindex.Diagnostic.Error for d in tu.diagnostics):
         raise ValueError()
     refs = set()
