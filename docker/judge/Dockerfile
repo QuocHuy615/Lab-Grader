@@ -11,6 +11,12 @@ RUN apt-get update \
     && chown 65532:65532 /work \
     && chmod 0700 /work
 
+COPY limit-run.c /usr/local/src/leetkob-limit.c
+RUN gcc -std=c11 -O2 -Wall -Wextra -Werror /usr/local/src/leetkob-limit.c \
+    -o /usr/local/bin/leetkob-limit \
+    && chmod 0555 /usr/local/bin/leetkob-limit \
+    && rm /usr/local/src/leetkob-limit.c
+
 ENV LANG=C.UTF-8 TMPDIR=/work
 WORKDIR /work
 USER 65532:65532
