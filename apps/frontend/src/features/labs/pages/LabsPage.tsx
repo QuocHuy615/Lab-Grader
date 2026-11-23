@@ -244,6 +244,14 @@ export function LabsPage() {
             </div>
           </div>
 
+          <p>
+            Chia sẻ liên kết này cho sinh viên trong lớp:{" "}
+            <Link
+              to={`/submissions?labId=${encodeURIComponent(created.labId)}`}
+            >
+              /submissions?labId={created.labId}
+            </Link>
+          </p>
           <div className="success-footer-note">
             <svg
               width="18"

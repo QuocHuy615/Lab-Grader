@@ -10,7 +10,7 @@ import type { Session } from "./types";
 
 interface AuthState {
   session: Session | null;
-  login(email: string, password: string): Promise<void>;
+  login(email: string, password: string): Promise<Session>;
   logout(): Promise<void>;
   clear(): void;
 }
@@ -29,7 +29,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const state: AuthState = {
     session,
     async login(email, password) {
-      setSession(await api.login(email, password));
+      const result = await api.login(email, password);
+      setSession(result);
+      return result;
     },
     async logout() {
       if (!session) return;

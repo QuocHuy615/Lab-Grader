@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthProvider";
 
 export function LoginPage() {
   const auth = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -17,9 +18,19 @@ export function LoginPage() {
     setBusy(true);
     setError("");
     try {
-      await auth.login(email.trim(), password);
+      const session = await auth.login(email.trim(), password);
       setPassword("");
-      navigate("/labs");
+      const returnTo: unknown = location.state?.returnTo;
+      navigate(
+        session.user.role === "student"
+          ? typeof returnTo === "string" &&
+            /^\/submissions(?:\?[^#]*)?$/.test(returnTo)
+            ? returnTo
+            : "/submissions"
+          : session.user.role === "ta"
+            ? "/labs"
+            : "/",
+      );
     } catch (failure) {
       setError(
         failure instanceof Error

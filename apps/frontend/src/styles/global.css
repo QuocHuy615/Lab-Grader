@@ -1516,3 +1516,9 @@ select:focus {
     padding: 20px;
   }
 }
+
+.submission-receipt dd {
+  margin: 4px 0 16px;
+  overflow-wrap: anywhere;
+  font-family: monospace;
+}
