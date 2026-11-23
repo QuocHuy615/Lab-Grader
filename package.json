@@ -17,6 +17,7 @@
     "test:judge-image": "node --test apps/backend/sandbox/image.smoke.mjs",
     "test:docker-containers": "node --import tsx --test apps/backend/sandbox/containers.smoke.mjs",
     "test:sandbox": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/limit.smoke.mjs apps/backend/sandbox/judge.smoke.mjs",
+    "test:attacks": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/attacks.smoke.mjs",
     "db:init": "node scripts/init-db.mjs",
     "db:up": "docker compose --env-file .env.database up -d --wait db",
     "db:down": "docker compose --env-file .env.database stop db",

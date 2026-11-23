@@ -74,3 +74,4 @@ jobs:
       - run: npm run test:judge-image
       - run: npm run test:docker-containers
       - run: npm run test:sandbox
+      - run: npm run test:attacks
