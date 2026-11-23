@@ -5,6 +5,7 @@ import { createDatabasePool } from "./db/pool.js";
 import { createPostgresLabStore } from "./modules/labs/lab.repository.js";
 import { createPostgresAuthStore } from "./modules/auth/auth.repository.js";
 import { createAuthService } from "./modules/auth/auth.service.js";
+import { createPostgresSubmissionStore } from "./modules/submissions/submission.repository.js";
 
 loadRootEnv(true);
 
@@ -28,6 +29,7 @@ const app = createApp({
     demoDependencies?.authenticate(token) ?? auth?.authenticate(token),
   auth,
   labStore: pool ? createPostgresLabStore(pool) : undefined,
+  submissionStore: pool ? createPostgresSubmissionStore(pool) : undefined,
 });
 const server = app.listen(Number(portText), "127.0.0.1", (error) => {
   if (error) throw error;

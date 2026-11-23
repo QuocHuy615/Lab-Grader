@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { createDatabasePool, withTransaction } from "../src/db/pool.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { createApp } from "../src/app.ts";
+import { createPostgresSubmissionStore } from "../src/modules/submissions/submission.repository.ts";
 import {
   createAuthService,
   sessionDurationMs,
@@ -138,14 +139,19 @@ test("migrations apply once and serialize concurrent runners", async () => {
     runs.flat().filter((name) => name === "002_auth_sessions.sql").length,
     1,
   );
+  assert.equal(
+    runs.flat().filter((name) => name === "003_submissions_queue.sql").length,
+    1,
+  );
   assert.deepEqual(await migrate(admin), []);
   const history = await admin.query(
     "SELECT name, checksum FROM public.schema_migrations",
   );
-  assert.equal(history.rowCount, 2);
+  assert.equal(history.rowCount, 3);
   assert.deepEqual(history.rows.map((row) => row.name).sort(), [
     "001_lab_foundation.sql",
     "002_auth_sessions.sql",
+    "003_submissions_queue.sql",
   ]);
   for (const row of history.rows) assert.match(row.checksum, /^[a-f0-9]{64}$/);
   assert.match(history.rows[0].checksum, /^[a-f0-9]{64}$/);
@@ -776,7 +782,11 @@ async function withMigrationCopy(operation) {
     absolute.slice(tempRoot.length).startsWith("leetkob-db-migrations-"),
   );
   try {
-    for (const name of ["001_lab_foundation.sql", "002_auth_sessions.sql"]) {
+    for (const name of [
+      "001_lab_foundation.sql",
+      "002_auth_sessions.sql",
+      "003_submissions_queue.sql",
+    ]) {
       await copyFile(
         new URL(`../../../db/migrations/${name}`, import.meta.url),
         join(directory, name),
@@ -790,7 +800,7 @@ async function withMigrationCopy(operation) {
 
 test("failed migration rolls back DDL and history; a repaired new migration can retry", async () => {
   await withMigrationCopy(async (directory, url) => {
-    const path = join(directory, "003_transaction_probe.sql");
+    const path = join(directory, "004_transaction_probe.sql");
     await writeFile(
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer); SELECT 1/0;\n",
@@ -807,7 +817,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
     assert.equal(
       (
         await admin.query(
-          "SELECT 1 FROM public.schema_migrations WHERE name = '003_transaction_probe.sql'",
+          "SELECT 1 FROM public.schema_migrations WHERE name = '004_transaction_probe.sql'",
         )
       ).rowCount,
       0,
@@ -817,7 +827,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer);\n",
     );
-    assert.deepEqual(await migrate(admin, url), ["003_transaction_probe.sql"]);
+    assert.deepEqual(await migrate(admin, url), ["004_transaction_probe.sql"]);
     assert.deepEqual(await migrate(admin, url), []);
   });
 });
@@ -848,6 +858,7 @@ async function openRealAuthHttp(
     auth,
     authenticate: auth.authenticate,
     labStore: createPostgresLabStore(pool),
+    submissionStore: createPostgresSubmissionStore(pool),
     now: clock,
   }).listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -1078,3 +1089,340 @@ test("active sessions read fresh database role/membership instead of stale login
     await http.close();
   }
 });
+
+async function submissionFixture() {
+  const classroom = await seedClass();
+  const studentId = randomUUID();
+  await app.query(
+    "INSERT INTO leetkob.users (user_id, email, password_hash, role) VALUES ($1, $2, $3, 'student')",
+    [
+      studentId,
+      `${studentId}@example.test`,
+      `unusable:${randomBytes(24).toString("hex")}`,
+    ],
+  );
+  await app.query(
+    "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ($1, $2)",
+    [classroom.classId, studentId],
+  );
+  const labId = `lab-${randomBytes(12).toString("hex")}`;
+  await insertLab(app, classroom, labId);
+  return { ...classroom, studentId, labId };
+}
+function submissionInput(
+  fixture,
+  receivedAt = new Date("2026-11-23T10:00:00.000Z"),
+) {
+  return {
+    actorId: fixture.studentId,
+    labId: fixture.labId,
+    language: "cpp17",
+    source: "// original\r\nint main() { return 0; }\r\n",
+    receivedAt,
+  };
+}
+async function submissionCounts(labId) {
+  const result = await app.query(
+    `SELECT (SELECT count(*)::integer FROM leetkob.submissions WHERE lab_id = $1) AS submissions,
+      (SELECT count(*)::integer FROM leetkob.judge_jobs j JOIN leetkob.submissions s USING(submission_id) WHERE s.lab_id = $1) AS jobs`,
+    [labId],
+  );
+  return result.rows[0];
+}
+test("submission and unique durable job survive API/pool recreation without a worker", async () => {
+  const fixture = await submissionFixture();
+  const principal = {
+    userId: fixture.studentId,
+    role: "student",
+    classIds: [fixture.classId],
+  };
+  async function start(pool) {
+    const server = createApp({
+      labs: [],
+      reviews: [],
+      authenticate: () => principal,
+      submissionStore: createPostgresSubmissionStore(pool),
+      now: () => new Date("2026-11-23T10:00:00.000Z"),
+    }).listen(0, "127.0.0.1");
+    await once(server, "listening");
+    return {
+      base: `http://127.0.0.1:${server.address().port}`,
+      close: () =>
+        new Promise((resolve) => {
+          server.close(resolve);
+          server.closeAllConnections();
+        }),
+    };
+  }
+  const firstPool = createDatabasePool(appConnection);
+  const first = await start(firstPool);
+  let receipt;
+  try {
+    const response = await fetch(
+      `${first.base}/labs/${fixture.labId}/submissions`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer synthetic",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          language: "cpp17",
+          source: submissionInput(fixture).source,
+        }),
+      },
+    );
+    assert.equal(response.status, 202);
+    receipt = await response.json();
+    assert.equal(receipt.status, "queued");
+    assert.deepEqual(Object.keys(receipt).sort(), [
+      "labId",
+      "language",
+      "status",
+      "submissionId",
+      "submittedAt",
+    ]);
+  } finally {
+    await first.close();
+    await firstPool.end();
+  }
+  const secondPool = createDatabasePool(appConnection);
+  const second = await start(secondPool);
+  try {
+    const response = await fetch(
+      `${second.base}/submissions/${receipt.submissionId}`,
+      { headers: { Authorization: "Bearer synthetic" } },
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), receipt);
+    const stored = await app.query(
+      "SELECT source FROM leetkob.submissions WHERE submission_id = $1",
+      [receipt.submissionId],
+    );
+    assert.equal(stored.rows[0].source, submissionInput(fixture).source);
+    assert.deepEqual(await submissionCounts(fixture.labId), {
+      submissions: 1,
+      jobs: 1,
+    });
+    await assert.rejects(
+      app.query("INSERT INTO leetkob.judge_jobs (submission_id) VALUES ($1)", [
+        receipt.submissionId,
+      ]),
+      { code: "23505" },
+    );
+  } finally {
+    await second.close();
+    await secondPool.end();
+  }
+});
+test("job insert failure rolls back submission too", async () => {
+  const fixture = await submissionFixture();
+  // Deliberately fail the second insert in the isolated disposable test DB.
+  await admin.query(
+    `CREATE FUNCTION leetkob.reject_test_job() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic queue failure'; END $$`,
+  );
+  await admin.query(
+    "CREATE TRIGGER reject_test_job BEFORE INSERT ON leetkob.judge_jobs FOR EACH ROW EXECUTE FUNCTION leetkob.reject_test_job()",
+  );
+  try {
+    await assert.rejects(
+      createPostgresSubmissionStore(app).enqueue(submissionInput(fixture)),
+      /synthetic queue failure/,
+    );
+    assert.deepEqual(await submissionCounts(fixture.labId), {
+      submissions: 0,
+      jobs: 0,
+    });
+  } finally {
+    await admin.query("DROP TRIGGER reject_test_job ON leetkob.judge_jobs");
+    await admin.query("DROP FUNCTION leetkob.reject_test_job()");
+  }
+});
+test("submission window uses server receipt with inclusive opening and exclusive deadline", async () => {
+  const fixture = await submissionFixture();
+  const store = createPostgresSubmissionStore(app);
+  for (const time of [
+    "2026-11-21T09:59:59.999Z",
+    "2026-11-25T14:00:00.000Z",
+    "2026-11-25T14:00:00.001Z",
+  ]) {
+    await assert.rejects(
+      store.enqueue(submissionInput(fixture, new Date(time))),
+      { code: "conflict" },
+    );
+  }
+  for (const time of ["2026-11-21T10:00:00.000Z", "2026-11-25T13:59:59.999Z"]) {
+    assert.equal(
+      (await store.enqueue(submissionInput(fixture, new Date(time)))).status,
+      "queued",
+    );
+  }
+  assert.deepEqual(await submissionCounts(fixture.labId), {
+    submissions: 2,
+    jobs: 2,
+  });
+});
+test("transaction rechecks fresh role and membership after successful preflight", async () => {
+  const fixture = await submissionFixture();
+  const store = createPostgresSubmissionStore(app);
+  const input = submissionInput(fixture);
+  await store.assertCanSubmit(fixture.labId, fixture.studentId);
+  await app.query("UPDATE leetkob.users SET role = 'ta' WHERE user_id = $1", [
+    fixture.studentId,
+  ]);
+  await assert.rejects(store.enqueue(input), { code: "forbidden" });
+  await app.query(
+    "UPDATE leetkob.users SET role = 'student' WHERE user_id = $1",
+    [fixture.studentId],
+  );
+  await app.query("DELETE FROM leetkob.class_memberships WHERE user_id = $1", [
+    fixture.studentId,
+  ]);
+  await assert.rejects(store.enqueue(input), { code: "forbidden" });
+  assert.deepEqual(await submissionCounts(fixture.labId), {
+    submissions: 0,
+    jobs: 0,
+  });
+});
+test("receipt access rejects another student and a removed class member", async () => {
+  const fixture = await submissionFixture();
+  const store = createPostgresSubmissionStore(app);
+  const receipt = await store.enqueue(submissionInput(fixture));
+  await assert.rejects(store.getOwn(receipt.submissionId, randomUUID()), {
+    code: "not-found",
+  });
+  await app.query("DELETE FROM leetkob.class_memberships WHERE user_id = $1", [
+    fixture.studentId,
+  ]);
+  await assert.rejects(store.getOwn(receipt.submissionId, fixture.studentId), {
+    code: "forbidden",
+  });
+});
+test("concurrent resubmissions each have one job and deterministic counted ordering", async () => {
+  const fixture = await submissionFixture();
+  const store = createPostgresSubmissionStore(app);
+  const input = submissionInput(fixture);
+  const results = await Promise.all(
+    Array.from({ length: 12 }, (_, i) =>
+      store.enqueue({ ...input, source: `${input.source}// attempt ${i}\n` }),
+    ),
+  );
+  assert.equal(new Set(results.map((row) => row.submissionId)).size, 12);
+  assert.deepEqual(await submissionCounts(fixture.labId), {
+    submissions: 12,
+    jobs: 12,
+  });
+  const counted = await app.query(
+    "SELECT submission_id, submission_no FROM leetkob.submissions WHERE lab_id = $1 AND student_id = $2 ORDER BY submitted_at DESC, submission_no DESC",
+    [fixture.labId, fixture.studentId],
+  );
+  assert.equal(counted.rowCount, 12);
+  assert.ok(
+    BigInt(counted.rows[0].submission_no) >
+      BigInt(counted.rows[1].submission_no),
+  );
+  const newest = await store.enqueue({
+    ...input,
+    receivedAt: new Date(input.receivedAt.getTime() + 1),
+  });
+  const later = await app.query(
+    "SELECT submission_id FROM leetkob.submissions WHERE lab_id = $1 ORDER BY submitted_at DESC, submission_no DESC LIMIT 1",
+    [fixture.labId],
+  );
+  assert.equal(later.rows[0].submission_id, newest.submissionId);
+});
+
+test("real TA login creates lab and real student login submits without database edits", async () => {
+  const http = await openRealAuthHttp();
+  try {
+    const ta = await http.login("ta1@leetkob.test");
+    const lab = await http.request("/classes/class-pa3-a/labs", {
+      method: "POST",
+      token: ta.body.token,
+      body: labHttpBody({}),
+    });
+    assert.equal(lab.response.status, 201);
+    const student = await http.login("student1@leetkob.test");
+    const submitted = await http.request(
+      `/labs/${lab.body.labId}/submissions`,
+      {
+        method: "POST",
+        token: student.body.token,
+        body: { language: "cpp17", source: "int main() { return 0; }\n" },
+      },
+    );
+    assert.equal(submitted.response.status, 202);
+    const read = await http.request(
+      `/submissions/${submitted.body.submissionId}`,
+      { token: student.body.token },
+    );
+    assert.deepEqual(read.body, submitted.body);
+    const second = await http.login("student2@leetkob.test");
+    assert.equal(
+      (
+        await http.request(`/submissions/${submitted.body.submissionId}`, {
+          token: second.body.token,
+        })
+      ).response.status,
+      404,
+    );
+    assert.deepEqual(await submissionCounts(lab.body.labId), {
+      submissions: 1,
+      jobs: 1,
+    });
+  } finally {
+    await http.close();
+  }
+});
+for (const change of ["membership", "role", "deadline"]) {
+  test(`enqueue waits for concurrent ${change} change and rechecks committed state`, async () => {
+    const fixture = await submissionFixture();
+    const blocker = await app.connect();
+    let pending;
+    let open = false;
+    try {
+      await blocker.query("BEGIN");
+      open = true;
+      if (change === "membership")
+        await blocker.query(
+          "DELETE FROM leetkob.class_memberships WHERE user_id = $1",
+          [fixture.studentId],
+        );
+      if (change === "role")
+        await blocker.query(
+          "UPDATE leetkob.users SET role = 'ta' WHERE user_id = $1",
+          [fixture.studentId],
+        );
+      if (change === "deadline")
+        await blocker.query(
+          "UPDATE leetkob.labs SET deadline = '2026-11-22T10:00:00.000Z' WHERE lab_id = $1",
+          [fixture.labId],
+        );
+      const {
+        rows: [{ pid }],
+      } = await blocker.query("SELECT pg_backend_pid() AS pid");
+      pending = createPostgresSubmissionStore(app)
+        .enqueue(submissionInput(fixture))
+        .then(
+          (result) => ({ result }),
+          (error) => ({ error }),
+        );
+      await waitForBlockedTransaction(pid);
+      await blocker.query("COMMIT");
+      open = false;
+      const outcome = await pending;
+      assert.equal(
+        outcome.error?.code,
+        change === "deadline" ? "conflict" : "forbidden",
+      );
+      assert.deepEqual(await submissionCounts(fixture.labId), {
+        submissions: 0,
+        jobs: 0,
+      });
+    } finally {
+      if (open) await blocker.query("ROLLBACK");
+      blocker.release();
+      if (pending) await pending;
+    }
+  });
+}
