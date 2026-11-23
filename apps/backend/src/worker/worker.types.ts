@@ -1,3 +1,8 @@
+import type { ConstraintText, HardRuleReport } from "../checker/hard-rules.js";
+export interface ConstraintCheck {
+  constraints: ConstraintText[];
+  report: HardRuleReport;
+}
 export type TestVerdict = "AC" | "WA" | "TLE" | "MLE" | "RE";
 export interface JudgeResult {
   verdict: TestVerdict | "CE";
@@ -21,7 +26,11 @@ export type FailureReason =
 export interface WorkerQueue {
   claim(leaseMs: number): Promise<JobClaim | undefined>;
   renew(claim: JobClaim, leaseMs: number): Promise<boolean>;
-  complete(claim: JobClaim, result: unknown): Promise<boolean>;
+  complete(
+    claim: JobClaim,
+    result: unknown,
+    checked?: ConstraintCheck,
+  ): Promise<boolean>;
   fail(claim: JobClaim, reason: FailureReason): Promise<boolean>;
 }
 export type Judge = (

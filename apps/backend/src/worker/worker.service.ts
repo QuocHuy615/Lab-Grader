@@ -1,5 +1,10 @@
 import { setTimeout as delay } from "node:timers/promises";
-import type { Judge, WorkerQueue } from "./worker.types.js";
+import type {
+  Judge,
+  WorkerQueue,
+  JudgePayload,
+  ConstraintCheck,
+} from "./worker.types.js";
 import {
   InvalidJudgeResult,
   validateJudgeResult,
@@ -8,6 +13,10 @@ import {
 export interface WorkerOptions {
   queue: WorkerQueue;
   judge: Judge;
+  checkConstraints?: (
+    payload: JudgePayload,
+    signal: AbortSignal,
+  ) => Promise<ConstraintCheck>;
   signal?: AbortSignal;
   leaseMs?: number;
   heartbeatMs?: number;
@@ -90,10 +99,23 @@ export async function processNextJob(
   // Attach both handlers immediately, even if an adapter ignores cancellation.
   const judging = Promise.resolve()
     .then(() => judge(claim.payload, execution.signal))
-    .then(
-      (value) => ({ type: "result" as const, value }),
-      () => ({ type: "error" as const }),
-    );
+    .then(async (value) => {
+      const result = validateJudgeResult(
+        value,
+        claim.payload.tests.map((t) => t.position),
+      );
+      const checked =
+        result.verdict === "AC" && options.checkConstraints
+          ? await options.checkConstraints(claim.payload, execution.signal)
+          : undefined;
+      return { type: "result" as const, value: result, checked };
+    })
+    .catch((error: unknown) => ({
+      type:
+        error instanceof InvalidJudgeResult
+          ? ("invalid" as const)
+          : ("error" as const),
+    }));
   let outcome;
   try {
     outcome = await Promise.race([judging, cancelled]);
@@ -109,7 +131,12 @@ export async function processNextJob(
   if (cause === "timeout")
     return (await queue.fail(claim, "job-timeout")) ? "retry" : "lost";
   if (outcome.type !== "result")
-    return (await queue.fail(claim, "judge-error")) ? "retry" : "lost";
+    return (await queue.fail(
+      claim,
+      outcome.type === "invalid" ? "invalid-result" : "judge-error",
+    ))
+      ? "retry"
+      : "lost";
   let result;
   try {
     result = validateJudgeResult(
@@ -120,7 +147,9 @@ export async function processNextJob(
     if (!(error instanceof InvalidJudgeResult)) throw error;
     return (await queue.fail(claim, "invalid-result")) ? "retry" : "lost";
   }
-  return (await queue.complete(claim, result)) ? "completed" : "lost";
+  return (await queue.complete(claim, result, outcome.checked))
+    ? "completed"
+    : "lost";
 }
 
 export async function runWorker(
