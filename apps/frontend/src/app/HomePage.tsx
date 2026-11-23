@@ -36,10 +36,10 @@ export function HomePage() {
         <p>Từ đề bài đến kết quả được trợ giảng xác nhận.</p>
       </header>
       <section className="notice" aria-label="Trạng thái phiên bản">
-        <strong>Bản khung giao diện</strong>
+        <strong>Đăng nhập và tạo lab</strong>
         <p>
-          Các màn hình nghiệp vụ đang được xây dựng. Phiên bản này chưa hỗ trợ
-          đăng nhập, nộp bài hay công bố điểm.
+          TA đã có thể đăng nhập và tạo lab trong lớp được phân công. Luồng nộp
+          bài, chấm sandbox và công bố điểm đang được xây dựng.
         </p>
       </section>
       <section className="feature-grid" aria-label="Các chức năng">
