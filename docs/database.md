@@ -142,6 +142,11 @@ Migration `005_hard_rule_reports.sql` adds nullable internal hard-rule reports
 to Accepted judge results. The worker validates exact source evidence and current
 constraint snapshots before atomic storage. Existing results retain NULL and
 must be rechecked before any future TA constraint review. No mark is published.
+Migration `006_semantic_reports.sql` adds private semantic_review snapshots and
+the persistent model_lab_usage call counter. Concurrent reservations atomically
+enforce the configured per-lab request limit; the application role cannot delete
+the usage counter. Failed/uncertain calls consume their reservation. This is a
+call allowance, not yet monetary accounting. Provider keys are never stored here.
 The standalone Docker worker is available with `npm run worker:dev`, after
 `npm run judge:build`. It uses the configured database and runs separately from
 the API. Starting it can consume existing eligible jobs. Lease fencing still

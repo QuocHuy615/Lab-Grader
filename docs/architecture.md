@@ -36,9 +36,8 @@ apps/
       shared/http/         Problem Details and error middleware
       fixtures/            Explicit synthetic PA2 demo dependencies
       worker/              Queue repository, result validation and orchestration
-      checker/             Syntax-aware hard rules, evidence validation and Docker analysis
+      checker/             Hard rules, Gemini adapter, schema/evidence/timeout guards
       judge/               Sandbox core, Docker driver and bounded compiler/runtime
-      checker/             Planned hard-rule/model/CLI implementation
     tests/                 HTTP contracts and process startup tests
     integration/           Real PostgreSQL integration tests
 db/migrations/             Versioned SQL, unchanged by this reorganization
@@ -53,7 +52,8 @@ documentation is centralized here rather than in individual README files.
 Login/logout and TA lab creation now run end to end.
 Student intake persists source plus a job atomically. Worker queue claim/recovery
 and orchestration are implemented with the Docker judge and a standalone CLI.
-Model checks and publishing remain to be built. The sandbox
+Gemini semantic checks are wired after AC and hard rules; TA queue integration,
+publishing and the standalone eval checker command remain to be built. The sandbox
 policy/verdict/lifecycle core has fake-driver unit tests. Bounded CLI transport
 and owned Docker container creation/removal also have actual Docker checks.
 Compile/run transfer and resource/cleanup cases now execute real C++ in Docker;

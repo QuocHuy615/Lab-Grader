@@ -27,7 +27,8 @@ and evidence `{line,text}` copied from the original submission. A violation must
 have matching evidence. Multiple occurrences do not create multiple deductions.
 The report contains hard-rule decisions and semantic constraint IDs separately;
 no amount, grade or publication action belongs in it. Hard-decided IDs must never
-be sent to the future model adapter. No model adapter is introduced in this step.
+be sent to the model adapter. The [Gemini semantic checker](semantic-checker.md)
+now consumes only semantic IDs after this report is produced.
 
 The worker persists the report atomically with its fenced judge completion.
 Student receipt/API shapes remain unchanged (FAQ-08). This is internal evidence

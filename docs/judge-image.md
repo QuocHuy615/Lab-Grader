@@ -97,4 +97,8 @@ Run `npm run test:attacks` and `npm run test:orphans` for the dedicated adversar
 and durable cleanup checks. They are included in the image CI job.
 Run `npm run worker:dev` separately to consume queue jobs; the image alone does
 not consume jobs. `npm run test:worker-docker` exercises that process end to end.
-Hard rules, model checks, TA publication and public deployment remain future work.
+Hard rules and the separate Gemini semantic checker are now wired into the worker.
+The image's comment-token mode prepares source without receiving a model key or
+making a network request. `npm run test:source-preparation` checks physical lines,
+raw/string literals, Unicode and spliced comments. TA queue integration,
+publication, eval and public deployment remain future work.

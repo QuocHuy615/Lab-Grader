@@ -813,3 +813,82 @@ Remaining: model adapter and output limits, real TA queue integration, checker
 command/eval and public deployment. The published dev set is absent locally;
 synthetic trap tests are not a claimed dev-set score. No remote CI run, VPS change,
 model network call, paid operation or submission tag is claimed.
+
+## 2026-11-23 — Gemini semantic adapter with schema, evidence and deadlines
+
+Tool: Codex.
+
+Asked for: Implement semantic constraint checking after Accepted and hard rules.
+The user selected Gemini after discussing API credentials. No real API key was
+provided or requested in chat, and no real-provider call was authorized/executed.
+
+Changed: Added the semantic contract and fake-provider guardrail tests before
+implementation. The first test run failed on the missing service module. Only
+semantic constraint IDs may enter the provider; every hard-rule decision bypasses
+it. MODEL_OFF defaults to 1 and creates unsure/model-off without preparation,
+quota reservation or a provider connection. Live mode explicitly requires a
+Gemini API key and a selected model ID; no provider/model is silently upgraded.
+
+Added a fixed-endpoint Gemini generateContent adapter using a header key,
+structured JSON output, bounded input/response bytes, a 2048-token output limit,
+redirect rejection and no tools/retries. Local validation rejects extra fields,
+amounts, wrong constraint IDs, invalid verdicts and malformed evidence. Schema
+errors, mismatched evidence, timeout and provider errors become distinct unsure
+reasons. Worker shutdown/lease loss propagates cancellation instead of creating
+an unsure completion. Deadlines cover provider headers and body; late results
+from an adapter ignoring AbortSignal cannot write a proposal.
+
+Extended the root-owned Clang helper with comment-token removal in a fresh
+compile-policy container, preserving physical source lines, raw/string literals,
+digit separators, Unicode and spliced comments. Known email/local-part identity
+leakage blocks a request after comment removal. Only statement, one constraint
+ID/text and numbered prepared code enter the model request. Private tests,
+deductions, user/submission IDs and database/model credentials are excluded.
+An evidence line must match both the original and prepared code exactly; changed
+inline-comment lines conservatively become unsure rather than being rewritten.
+The implementation does not claim to detect arbitrary identities embedded in code.
+
+Added migration 006 for private semantic snapshots and persistent per-lab call
+allowances. Reservations are atomic across independent pools and survive worker
+restart; uncertain/failed attempts retain the reservation. The application role
+cannot delete its usage counter. This limits calls, not monetary spend; cost
+accounting remains future work. Semantic report validation rechecks current
+statement/constraints and exact evidence inside fenced completion. Report,
+sanitized call log and judge result commit atomically. Real provider response IDs,
+model/token metadata and elapsed time are recorded only when actually available;
+missing values stay null. No fake result is called real-provider evidence.
+Student receipt fields remain unchanged and no mark/publication is produced.
+
+Rejected: Using a ChatGPT/Gemini app subscription as an API credential, silently
+switching the user's provider to OpenAI, parsing arbitrary free text as a verdict,
+sending hard-decided constraints to the model, treating unsure as a deduction,
+making live unit-test calls, and claiming measured cost or eval scores from fakes.
+Consulted official Gemini generateContent/structured-output documentation; the
+provider-specific API mode and model ID remain explicit configuration.
+
+Corrections: Typechecking found narrowed statement data becoming unknown across
+a callback; captured the validated string before mapping. The first allowance
+integration fixture attempted cleanup with the application role and correctly
+hit permission denied. Moved only disposable-fixture cleanup to the owner role
+and added an explicit assertion that application deletion is forbidden. Extended
+the exact migration manifest to six entries and moved the synthetic next-migration
+transaction probe to 007. Existing rollback/checksum/concurrency assertions remain.
+No expected verdict, eval data or label was weakened.
+
+Validation: 503 unit/HTTP tests and 58 actual PostgreSQL tests passed, including
+schema/evidence/timeout/model-off/privacy checks and concurrent allowance limits.
+A loopback HTTP stand-in exercises request serialization, 429 and a stalled
+response body through real fetch; the production Google origin is asserted before
+the test-only loopback transport substitution. This applies API Simulation's
+boundary-verification guidance without publishing a mock or claiming live Google
+compatibility. Four Docker comment-removal cases and all nine existing AST cases
+passed. Six actual Docker/PostgreSQL worker integration cases passed; the added
+case runs five fake-model outcomes through real judging, preparation and fenced
+persistence, checking private student receipts after each. Lint, format:check,
+both workspace typechecks and builds passed. Rebuilt the local image and applied
+migration 006 locally. No development submissions were generated by these tests.
+
+Remaining: configure an API key/model and perform an authorized real Gemini run;
+integrate proposals into the real TA queue, add monetary accounting and the
+checker/dev-set eval, and deploy publicly. No real Gemini request, paid call,
+remote CI run, VPS change, push or submission tag is claimed.

@@ -36,7 +36,8 @@ backend URLs. Login/logout and TA lab creation are connected to the API; the
 student submission intake now commits source and a durable judge job together.
 The separate worker now claims queued jobs and judges C++17 in Docker, with lease
 recovery and bounded retries. Accepted submissions then run syntax-aware hard
-rules. Model checking and public deployment remain pending.
+rules. Gemini semantic checking is implemented with schema/evidence/timeout
+guards and defaults to model-off. TA queue integration and deployment remain pending.
 Backend `.env` loading resolves the root file independent of workspace cwd.
 Authentication uses PostgreSQL sessions when DATABASE_URL is configured. Run
 migrations and seed accounts below, then use the login page. To explore the old
@@ -120,12 +121,48 @@ The worker stores internal judge results and the receipt can become `completed`;
 this means judging finished, including WA or CE. Student APIs still expose no
 verdict, private test, constraint proposal or grade. Hard-rule proposals and exact
 source evidence are stored internally in `judge_results.hard_rules`; semantic
-constraint IDs are kept for the subsequent model step. Model checks and TA review
-integration/publication are subsequent work. See [the worker contract](docs/contract/worker.md).
+constraint IDs enter the bounded Gemini step. Semantic proposals and sanitized
+call logs are stored in `judge_results.semantic_review`. TA review integration
+and publication are subsequent work. See [the worker contract](docs/contract/worker.md).
 Database and worker integration tests use random disposable databases.
 The screenshot in
 `docs/evidence/pa3-local-submission-queued.jpg` shows local intake, not deployment
 or CI evidence.
+
+## Gemini semantic checking
+
+No key is needed for `MODEL_OFF=1` (the default), hard rules or tests. Semantic
+constraints receive unsure/model-off and no provider connection is opened.
+The worker now supports Gemini's generateContent API. Configure only the ignored
+root `.env` when ready to enable real calls:
+
+```dotenv
+MODEL_OFF=0
+GEMINI_API_KEY=<your API key>
+GEMINI_MODEL=<a model ID available in your AI Studio project>
+MODEL_TIMEOUT_MS=15000
+MODEL_LAB_CALL_LIMIT=200
+```
+
+Create the API key in [Google AI Studio](https://aistudio.google.com/apikey).
+A Gemini app subscription is separate from API configuration. Choose a model
+that supports generateContent and structured JSON output; no model is silently
+selected or upgraded. Restart `npm run worker:dev` after environment changes.
+Never put the key in `VITE_*`, Git, screenshots, logs or the execution sandbox.
+
+Each semantic constraint gets one bounded call after hard rules. Comment tokens
+are removed inside Docker, known identity leakage blocks the call, and raw
+provider errors are reduced to fixed reasons. Invalid schema, mismatched evidence,
+timeouts and provider errors become private unsure proposals. Only exact original
+evidence lines are accepted. No mark is published. See the
+[semantic contract](docs/contract/semantic-checker.md) for the precise boundaries.
+
+The durable per-lab call allowance includes failed calls and survives restart.
+It is a request limit, not a monetary cap; check provider quotas/billing before
+live use. Token counts, provider response IDs and elapsed time are recorded when
+actually returned. No live Gemini run, measured cost per lab or dev-set score has
+been produced yet. A real dev-set run, monetary accounting and TA queue integration
+remain required for the full milestone.
 
 ## Quality checks
 
@@ -145,6 +182,9 @@ commands run in CI; no remote CI result is claimed by local verification.
 `npm run test:hard-rules` runs actual libclang checks in Docker, including own
 namespace, comment/string/header traps, aliases, macros and physical evidence
 line mapping. See [hard-rule semantics and limitations](docs/contract/hard-rules.md).
+`npm run test:source-preparation` checks real comment-token removal in Docker.
+Unit tests also exercise Gemini serialization and a loopback HTTP stand-in with
+quota errors and a stalled response body. No live provider is used in tests.
 The bounded CLI and owned create/remove layer now have additional unit coverage
 and real Docker lifecycle checks: run `npm run test:docker-containers` after
 building the image. This checks actual policy settings and whole-container

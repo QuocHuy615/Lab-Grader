@@ -18,8 +18,8 @@ The Docker adapter sends only source, executable bytes and testcase stdin into
 containers; expected output and database/model credentials stay outside.
 
 The intake endpoint and student receipt schema remain unchanged. Judge results
-are stored internally; this change does not publish marks, create model verdicts
-or expose tests/results via student APIs. Follow [FAQ-02/03/08](../../specs/FAQ.md).
+are stored internally; Gemini semantic proposals now follow hard rules but never
+publish marks or expose tests/results via student APIs. Follow [FAQ-02/03/08](../../specs/FAQ.md).
 Delayed judging remains valid after the submission deadline; workers do not
 reapply the submission window or count attempts by completion time.
 
@@ -81,6 +81,16 @@ deduction or grade is stored. Expensive analysis runs outside the completion
 transaction. Report storage and job/result completion are atomic and fenced.
 See [hard-rule contract](hard-rules.md). Legacy/test judge completions may have
 NULL reports; they are not evidence of a completed constraint review.
+
+The same hook now invokes the semantic checker for semantic IDs only. Model-off
+creates unsure without a provider call. Live Gemini calls receive comment-free,
+identity-checked input and have an abortable deadline, strict local schema and
+exact evidence validation. The worker stores a separate semantic_review snapshot,
+sanitized call logs and provider metadata atomically with completion, validating
+the current statement again. A persistent per-lab request allowance covers
+retries/restarts. API keys stay solely in the trusted worker. See
+[semantic checker contract](semantic-checker.md). This internal storage is not
+yet the TA review queue integration or a published grade.
 
 ## Shutdown and operational errors
 
