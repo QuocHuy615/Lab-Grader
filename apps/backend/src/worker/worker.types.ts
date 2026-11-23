@@ -1,7 +1,9 @@
 import type { ConstraintText, HardRuleReport } from "../checker/hard-rules.js";
+import type { SemanticSnapshot } from "../checker/semantic.persistence.js";
 export interface ConstraintCheck {
   constraints: ConstraintText[];
   report: HardRuleReport;
+  semantic?: SemanticSnapshot;
 }
 export type TestVerdict = "AC" | "WA" | "TLE" | "MLE" | "RE";
 export interface JudgeResult {

@@ -1,4 +1,5 @@
 import type { ConstraintCheck } from "../worker/worker.types.js";
+import { validateSemanticSnapshot } from "./semantic.persistence.js";
 import {
   isBanConstraint,
   type ConstraintText,
@@ -23,7 +24,12 @@ export function validateConstraintCheck(
   constraints: readonly ConstraintText[],
 ): ConstraintCheck {
   if (
-    !object(value, ["constraints", "report"]) ||
+    !object(
+      value,
+      value && typeof value === "object" && Object.hasOwn(value, "semantic")
+        ? ["constraints", "report", "semantic"]
+        : ["constraints", "report"],
+    ) ||
     !Array.isArray(value.constraints) ||
     value.constraints.length !== constraints.length ||
     !object(value.report, ["decisions", "semantic"]) ||
@@ -97,5 +103,15 @@ export function validateConstraintCheck(
       };
     },
   );
-  return { constraints: snapshot, report: { decisions, semantic } };
+  const checked: ConstraintCheck = {
+    constraints: snapshot,
+    report: { decisions, semantic },
+  };
+  if (Object.hasOwn(value, "semantic"))
+    checked.semantic = validateSemanticSnapshot(
+      value.semantic,
+      source,
+      snapshot,
+    );
+  return checked;
 }
