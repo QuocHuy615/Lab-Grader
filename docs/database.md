@@ -134,8 +134,14 @@ not execute tests or automatically create grades.
 Migration `002_auth_sessions.sql` adds hashed session tokens and their timestamps.
 Migration `003_submissions_queue.sql` adds immutable source submissions and a
 unique durable job per submission, with an index for queued jobs and deterministic
-latest-attempt ordering. The API commits both rows together. No worker executes
-them yet. For the intake API, see [submission contract](contract/submissions.md).
+latest-attempt ordering. The API commits both rows together.
+Migration `004_worker_leases.sql` adds claim tokens, leases, retry scheduling,
+fixed infrastructure failure reasons and `judge_results`. Result insertion and
+job completion commit together; a stale/expired worker cannot complete a job.
+The worker engine is implemented but is not started against development data:
+the production sandbox adapter/CLI is the next step. Fake-judge recovery tests
+use only random disposable databases. See [worker contract](contract/worker.md).
+For the intake API, see [submission contract](contract/submissions.md).
 For account/session details, see
 [the auth contract](contract/auth.md).
 

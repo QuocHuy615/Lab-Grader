@@ -34,7 +34,8 @@ The backend listens at `http://127.0.0.1:3000`; `PORT` overrides the port.
 The frontend uses `http://127.0.0.1:5173` and proxies `/api/` to the unchanged
 backend URLs. Login/logout and TA lab creation are connected to the API; the
 student submission intake now commits source and a durable judge job together.
-Worker/sandbox judging and publishing remain pending.
+Worker queue claiming/recovery is implemented with an injected judge adapter.
+Production sandbox judging, worker CLI and publishing remain pending.
 Backend `.env` loading resolves the root file independent of workspace cwd.
 Authentication uses PostgreSQL sessions when DATABASE_URL is configured. Run
 migrations and seed accounts below, then use the login page. To explore the old
@@ -101,7 +102,12 @@ only the submitting student's safe processing receipt. See
 [the submission contract](docs/contract/submissions.md) for the complete policy,
 including FAQ references and deadline boundaries.
 
-**Current boundary:** jobs remain queued until the separate worker is implemented.
+**Current boundary:** jobs in the development application remain queued until the
+production sandbox adapter and worker CLI are connected. The worker queue engine
+now implements atomic claims, heartbeats, lease recovery, three-attempt retry
+limits and one effective stored result. See [the worker contract](docs/contract/worker.md).
+`npm run test:db` includes process restart tests with a fake judge confined to a
+random disposable test database; do not run that fixture against development data.
 No compilation, sandbox run, model call, constraint verdict or grade is produced
 by this intake. The screenshot in
 `docs/evidence/pa3-local-submission-queued.jpg` shows local intake, not deployment

@@ -482,3 +482,61 @@ placeholder files solely to keep empty module directories tracked.
 
 Validation: Prettier checks for AI-LOG.md and docs/architecture.md; git diff check.
 No runtime tests rerun for this documentation-only removal.
+
+## 2026-11-23 — Worker queue claims, leases and recovery
+
+Tool: Codex.
+
+Asked for: Implement the next worker step. Clarified scope: contract/tests and
+worker job claiming/recovery now; the sandbox is a later task. Commit smaller
+parts while implementing, not after every layer is complete.
+
+Kept: Existing intake/auth/review APIs and student receipt fields, root README
+and centralized docs, no module READMEs, no real model calls. The existing user
+edit deleting an older AI-LOG entry remains unstaged and is not included here.
+
+Changed: Committed the worker contract and incremental-commit rule first
+(048788a). Wrote result-contract tests before validation; the initial run failed
+with module-not-found, then all 20 cases passed with the implementation (c5b3e5d).
+Added claim tokens, leases, available-at retry scheduling, fixed failure codes,
+three-attempt limits, and a unique internal judge result per job/submission in
+migration 004. PostgreSQL claims use SKIP LOCKED and short transactions; judging
+runs outside transactions. The store validates results from database test
+positions and commits result/status together. Repository plus real database tests
+landed separately (3587d30).
+
+Wrote orchestrator tests before implementation (initial module-not-found), then
+implemented abortable polling, heartbeat renewal, deadline cancellation, safe
+retry reasons and stale-result discard (dd85cbd). Added real child-process
+kill/restart and graceful cancellation tests, plus late result and post-deadline
+ordering checks, in a later test commit (9e6f1cb). A fake judge exists only in an
+integration fixture which rejects connections outside random disposable local
+test databases. Production has no fake judge or worker CLI.
+
+Corrections: Reviewed the single-statement renewal/failure updates and found that
+expiry must be checked after waiting for a row lock. Changed those operations to
+lock first and then recheck the token/status/current database time; added genuine
+lock-contention tests for renew/fail/complete. The first combined database run
+passed test assertions but teardown emitted a late connection-termination error.
+Replaced forced DROP DATABASE after pool shutdown with normal DROP DATABASE,
+which does not force-kill closing connections and still fails on leaked live
+connections; the subsequent complete suites passed. Removed an unused integration
+import caught by ESLint. No test assertion, eval case or label was loosened.
+
+Validation: All 320 unit/HTTP tests and 53 PostgreSQL integration tests passed,
+including 20 worker result cases, 22 orchestrator cases and 15 worker database
+cases. Verified concurrent/disjoint claims, locked-row skipping, lease renewal,
+expiry, stale owner fencing, transactional rollback, safe retry limits, terminal
+cleanup, fresh-pool recovery, killed/restarted worker processes and one effective
+stored result. Unit/integration runs use fake judges and never execute C++.
+Lint, format check, both workspace typechecks and both builds passed. Existing CI
+commands automatically include these tests; no remote CI run is claimed.
+Applied migration 004 to local development PostgreSQL. No development job was
+claimed or marked judged by the fake adapter. No VPS/deployment/push/tag action.
+
+Rejected: Direct judging in HTTP handlers, host execution of submitted C++, fake
+production Accepted results, logging source/test data/claim tokens/raw errors,
+reviving an expired lease, unbounded retries, and treating queue recovery tests
+as proof of the nine sandbox minimums. Next work: production sandbox judge adapter
+and separate worker CLI, then student-safe judge-result delivery. Model checking
+and TA-review result integration remain later steps.

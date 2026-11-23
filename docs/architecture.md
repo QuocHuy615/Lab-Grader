@@ -35,7 +35,7 @@ apps/
       db/                  Shared pool, transaction helper, migration runner
       shared/http/         Problem Details and error middleware
       fixtures/            Explicit synthetic PA2 demo dependencies
-      worker/              Planned separate process; not implemented
+      worker/              Queue repository, result validation and orchestration
       judge/               Planned sandbox runner; not implemented
       checker/             Planned hard-rule/model/CLI implementation
     tests/                 HTTP contracts and process startup tests
@@ -50,8 +50,9 @@ compose.yaml               PostgreSQL infrastructure
 Paths marked planned are future locations and have no tracked files yet. Module
 documentation is centralized here rather than in individual README files.
 Login/logout and TA lab creation now run end to end.
-Student intake persists source plus a job atomically. Worker, sandbox, model
-checks and publishing remain to be built.
+Student intake persists source plus a job atomically. Worker queue claim/recovery
+and orchestration are implemented with an injected judge. The production sandbox
+adapter/worker CLI, model checks and publishing remain to be built.
 
 ## Backend modules
 
@@ -152,7 +153,12 @@ Only public browser configuration belongs in frontend `VITE_*` variables. The
 frontend defaults to same-origin `/api`; never place database passwords or model
 keys there. PostgreSQL has its own persistent volume and ignored secrets.
 
-The eventual worker will be a separate process using shared backend modules; it
-must not run inside HTTP request handlers. The sandbox receives neither database
-secrets nor model secrets nor the Docker socket. This structural refactor does
-not claim to implement those services or their security tests.
+`worker/worker.service.ts` exports `runWorker` for a separate process owner to
+inject a `WorkerQueue`, judge adapter and shutdown signal. It imports no HTTP app.
+The PostgreSQL repository uses short transactions and claim-token/lease fencing;
+the judge runs outside database transactions. Unit and database tests cover
+cancellation, retry limits and stale results. A child-process fixture proves
+kill/restart recovery using a fake judge in a disposable test database only.
+There is no production worker CLI until the sandbox adapter is implemented.
+The sandbox must receive neither database/model secrets nor the Docker socket.
+Queue engine tests do not prove sandbox isolation or the nine attack requirements.
