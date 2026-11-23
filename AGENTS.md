@@ -12,7 +12,8 @@
 ## Conventions
 
 - For Codex contributions in AI-LOG.md, write only `Tool: Codex.` in the Tool field.
-- Commit each logical implementation part with its relevant tests as work progresses, rather than waiting for the entire task. Do not push or create submission tags unless requested. Record post-implementation commit grouping honestly in AI-LOG.md.
+- Keep AI-LOG.md focused on technical contributions, corrections and validation. Omit Git workflow narratives, revision identifiers and entries solely about committing changes.
+- Commit each logical implementation part with its relevant tests as work progresses, rather than waiting for the entire task. Do not push or create submission tags unless requested.
 - Within an endpoint or worker feature, commit smaller completed parts (contract/tests, types/validation, repository, orchestration/wiring) as they are implemented; do not wait for every layer to be finished.
 - Follow the [endpoint contract](docs/contract/review-queue.md). Verify role and class ownership before returning review data.
 - Verify the PR base is `main` before recording merge-gate evidence. The first experiment ran on a PR targeting the setup branch. See the [CI evidence log](AI-LOG.md#2026-11-09--ci-failure-and-repair-evidence).

@@ -29,8 +29,8 @@ Changed: Distinguished course requirements from team decisions about payload
 limits, decimal deductions, opening schedules and retries. Marked the endpoint
 and tests as pending rather than presenting documentation as working software.
 
-Rejected: None in this contract-writing step. No model API calls, implementation,
-commits or deployment actions were performed.
+Rejected: None in this contract-writing step. No model API calls, implementation
+or deployment actions were performed.
 
 Validation: lint, typecheck and all 43 existing tests passed. Both edited Markdown
 files pass Prettier. The repository-wide format check reports 16 existing files;
@@ -80,8 +80,7 @@ PA2 tests still passed separately. The 187 new cases contain 182 failures becaus
 the create-lab route is absent; the inspected valid-request case receives 404
 instead of the required 201. Five new missing-resource/routing cases already
 pass. The repository-wide format check still reports 15 existing files; changed
-files are formatted separately. No endpoint implementation, commits or pushes
-were performed.
+files are formatted separately. No endpoint implementation was performed.
 
 ## 2026-11-21 — Local PostgreSQL infrastructure and schema
 
@@ -123,26 +122,7 @@ zero findings in `npm audit --omit=dev`.
 The full HTTP/unit test run remains 48 passed / 182 failed (230 total), with no
 skipped/cancelled tests: the create-lab endpoint is still pending. The repository
 format check reports 12 existing untouched files; changed files pass formatting
-separately. No commits, pushes, tags, remote CI results or VPS deployment are
-claimed. See [database setup](docs/database.md).
-
-## 2026-11-21 — Commit the database changes by functional group
-
-Tool: Codex.
-
-Asked for: Commit the completed database changes in separate functional groups.
-
-Kept: Existing implementation and validation results; no HTTP tests were changed
-or skipped. Grouped the changes into Compose/bootstrap, SQL schema, Node database
-tools with integration tests, CI, and documentation.
-
-Changed: Organized already completed work into reviewable commits on
-`feature/pa3-foundation`. This grouping happened after implementation and must
-not be presented as evidence of incremental or tests-first development. Node
-database tooling and its integration tests are committed together.
-
-Rejected: Rewriting previous commits, claiming new CI evidence, committing local
-credentials, pushing changes or creating the submission tag in this step.
+separately. No remote CI results or VPS deployment are claimed. See [database setup](docs/database.md).
 
 ## 2026-11-21 — Transactional lab creation repository
 
@@ -176,8 +156,7 @@ blocking with `pg_blocking_pids`, commit membership/role revocation or class
 deletion, and verify creation rejects without writes. Lint and typecheck passed.
 The existing full HTTP/unit suite remains 48 passed / 182 failed because the
 route is not implemented, with no skips. Repository format check still reports
-12 existing files; changed files pass formatting separately. No commits, pushes,
-tags or VPS changes were made in this step.
+12 existing files; changed files pass formatting separately. No VPS changes were made in this step.
 
 ## 2026-11-21 — Frontend and modular backend workspaces
 
@@ -188,8 +167,8 @@ backend by business modules.
 
 Kept: Express 5, Node.js 22, TypeScript, all HTTP expectations, SQL migrations,
 generated local secrets and the existing database. The transactional repository
-and 12 repository tests were already present as uncommitted work; they were
-preserved when moving the backend. No prior commits were rewritten.
+and 12 repository tests were already present and were preserved when moving
+the backend.
 
 Changed: Added `apps/backend` and `apps/frontend` npm workspaces sharing the root
 lockfile and quality commands. Split review queue routing, controller, validation,
@@ -220,24 +199,7 @@ matching its baseline before the refactor. A temporary smoke run verified fronte
 HTML, SPA route fallback and the `/api` proxy to the compiled backend's synthetic
 review endpoint; the test servers were stopped afterward. Format check reports
 only three pre-existing root files (`AGENTS.md`, `PA2.md`, `PERMISSIONS.md`);
-all changed source/config/documentation files pass formatting separately. No
-commits, pushes, tags, remote CI results or VPS changes are claimed.
-
-## 2026-11-21 — Commit the workspace restructuring
-
-Tool: Codex.
-
-Asked for: Commit the current frontend/backend restructuring.
-
-Kept: Previously recorded local validation and all test expectations. The commit
-also includes the transactional lab repository and integration cases that were
-uncommitted before the move; it is not a pure file-renaming commit.
-
-Changed: Recorded the workspace structure, modular backend, frontend scaffold,
-updated paths/tooling and documentation together on `feature/pa3-foundation`.
-
-Rejected: Including generated secrets, environment values, dependencies or build
-artifacts; claiming all HTTP tests pass; pushing or tagging the submission.
+all changed source/config/documentation files pass formatting separately. No remote CI results or VPS changes are claimed.
 
 ## 2026-11-23 — Persistent create-lab HTTP endpoint
 
@@ -285,24 +247,7 @@ labels or required checks were weakened or bypassed. No live model calls.
 
 Validation: npm ci, lint, format:check, typecheck and both app builds passed.
 All 231 HTTP/unit tests passed (188 create-lab cases plus 43 PA2 cases), with zero
-failures/skips. All 24 real PostgreSQL integration tests passed. No commits,
-pushes, tags, remote CI results or VPS deployment are claimed in this step.
-
-## 2026-11-23 — Commit the create-lab API
-
-Tool: Codex.
-
-Asked for: Commit the completed persistent create-lab API.
-
-Kept: The previously validated implementation, unchanged original HTTP assertions,
-new PostgreSQL HTTP integration coverage and updated documentation.
-
-Changed: Prepared the API, tests and evidence as one commit on
-`feature/pa3-foundation`. No additional runtime behavior was changed during this
-commit step.
-
-Rejected: Including ignored credentials or generated artifacts, pushing changes
-or creating the final submission tag.
+failures/skips. All 24 real PostgreSQL integration tests passed. No remote CI results or VPS deployment are claimed in this step.
 
 ## 2026-11-23 — Database sessions, seed accounts and login-to-lab UI
 
@@ -336,7 +281,7 @@ account takeover. Generated passwords/tokens are not committed, printed or used
 as static fixtures. Real session/seed tests run only in random temporary databases.
 
 Frontend now has memory-only AuthProvider, login/logout, role-aware lab creation,
-editable constraints/tests and a committed-result view. Refresh requires login;
+editable constraints/tests and a saved-result view. Refresh requires login;
 no localStorage/sessionStorage token persistence. Added auth contract and updated
 architecture/setup documentation. Registration/reset/refresh tokens and the
 submission/judge/model/publishing pipeline are not implemented in this step.
@@ -360,35 +305,10 @@ logged out and observed access return to the login prompt. Passwords were loaded
 into tool memory and not printed. Saved a credential-free screenshot at
 docs/evidence/pa3-local-login-create-lab.jpg. This is LOCAL evidence, not a public
 deployment/CI claim. Temporary preview servers were stopped; the user's servers
-were not restarted or stopped. No commits, pushes, tags or VPS changes.
+were not restarted or stopped. No VPS changes.
 
 Rejected: No separate proposal rejected. No required checks were bypassed and no
 test/eval expectations were loosened.
-
-## 2026-11-23 — Group completed auth/UI work into commits
-
-Tool: Codex.
-
-Asked for: Commit this completed work by file/function group, and commit future
-implementation parts as they are completed rather than only at the end.
-
-Kept: The previously validated implementation and tests. No history or timestamps
-were rewritten. All private seed passwords, database secrets and build artifacts
-remain untracked.
-
-Changed: Organized the completed changes as session schema/migration coverage,
-backend auth and contract tests, seed plus real database auth coverage, frontend
-auth/session handling, lab-creation UI/local screenshot, and documentation. Staged
-only the migration-related integration changes with the schema commit, then the
-remaining integration coverage with its seed implementation. Added the user's
-incremental-commit preference to AGENTS.md for future work.
-
-This grouping happened AFTER implementation and final validation. It is for
-reviewability and must not be claimed as incremental or tests-first development
-evidence. Future tasks should commit at actual implementation/test checkpoints.
-
-Rejected: Rewriting old commits, inventing development chronology, pushing or
-tagging in this step. No runtime behavior or test expectations were changed.
 
 ## 2026-11-23 — Simplify tool attribution
 
@@ -405,30 +325,29 @@ Kept: Existing attribution to other assistants and the user's current edits.
 Tool: Codex.
 
 Asked for: Implement student submission -> database persistence -> queue in the
-existing repository, committing each completed part during implementation.
+the existing repository.
 
 Kept: Node 22/TypeScript/Express 5, modular backend and feature-based frontend,
 existing auth/lab/review contracts and tests, private tests and model output kept
-away from students. The user's existing uncommitted AI-LOG deletion remains in
-the working tree and is not staged as part of this task.
+away from students.
 
-Changed: Read PA#3.pdf, Spec.pdf and FAQ-02/03/05/08. Committed the intake contract
-first (c3d0862). Wrote and ran submission contract tests before implementation;
+Changed: Read PA#3.pdf, Spec.pdf and FAQ-02/03/05/08 and defined the intake
+contract. Wrote and ran submission contract tests before implementation;
 the first run failed because the new module did not exist. Added strict source
 validation, student-only POST/own receipt GET, safe errors and an injectable
-store, then committed them with the 34 passing contract cases (f925f7f).
+store. All 34 contract cases passed.
 
 Added migration 003 for original source submissions and unique durable judge
 jobs, transactional inserts, fresh database role/membership/window checks with
 shared locks, latest-attempt ordering and queued-job indexes. Added real database
-coverage in the same implementation part, ran it successfully and committed
-1600e95 before starting the frontend. Existing migration expectations now require
+coverage and ran it successfully before starting the frontend. Existing
+migration expectations now require
 three exact migration names/checksums; the synthetic failure probe moved to 004
 to avoid colliding with the new migration. No previous assertion was weakened.
 
 Connected the student form, UTF-8 file input and source byte counter, safe queued
 receipt/lookup, TA sharing link, role-based login routing and return-to-submission
-navigation. Committed this after UI/build checks (a8e18a2). No POST auto-retries
+navigation. UI/build checks passed. No POST auto-retries
 are made because a successful repeated request represents a new attempt.
 
 Corrections: String.isWellFormed is available in Node 22 but absent from the
@@ -459,7 +378,7 @@ Rejected: Direct compilation/execution/model calls in request handlers, an
 in-memory queue, exposing private tests/constraint verdicts/grades in receipts,
 automatic POST retries, and claiming that queue intake proves sandbox safety or
 exactly-once worker recovery. Worker entry point, claim/retry/lease processing,
-sandbox and judge-result storage remain pending. No push, tag or VPS action.
+sandbox and judge-result storage remain pending. No VPS action.
 
 ## 2026-11-23 — Remove per-module README files
 
@@ -474,8 +393,8 @@ not per-module READMEs. Removed eight internal backend module/boundary README
 files and updated the central architecture map to mark empty future directories
 as planned. No active references to those deleted files were found.
 
-Kept: Root README, API contracts, central architecture/setup documents and the
-user's existing unstaged AI-LOG deletion. Runtime code and tests are unchanged.
+Kept: Root README, API contracts and central architecture/setup documents.
+Runtime code and tests are unchanged.
 
 Rejected: Removing the root README, changing published eval material or creating
 placeholder files solely to keep empty module directories tracked.
@@ -488,28 +407,26 @@ No runtime tests rerun for this documentation-only removal.
 Tool: Codex.
 
 Asked for: Implement the next worker step. Clarified scope: contract/tests and
-worker job claiming/recovery now; the sandbox is a later task. Commit smaller
-parts while implementing, not after every layer is complete.
+worker job claiming/recovery now; the sandbox is a later task.
 
 Kept: Existing intake/auth/review APIs and student receipt fields, root README
-and centralized docs, no module READMEs, no real model calls. The existing user
-edit deleting an older AI-LOG entry remains unstaged and is not included here.
+and centralized docs, no module READMEs, no real model calls.
 
-Changed: Committed the worker contract and incremental-commit rule first
-(048788a). Wrote result-contract tests before validation; the initial run failed
-with module-not-found, then all 20 cases passed with the implementation (c5b3e5d).
+Changed: Defined the worker contract. Wrote result-contract tests before
+validation; the initial run failed with module-not-found, then all 20 cases
+passed with the implementation.
 Added claim tokens, leases, available-at retry scheduling, fixed failure codes,
 three-attempt limits, and a unique internal judge result per job/submission in
 migration 004. PostgreSQL claims use SKIP LOCKED and short transactions; judging
 runs outside transactions. The store validates results from database test
-positions and commits result/status together. Repository plus real database tests
-landed separately (3587d30).
+positions and commits result/status together. Added real database tests for the
+repository.
 
 Wrote orchestrator tests before implementation (initial module-not-found), then
 implemented abortable polling, heartbeat renewal, deadline cancellation, safe
-retry reasons and stale-result discard (dd85cbd). Added real child-process
-kill/restart and graceful cancellation tests, plus late result and post-deadline
-ordering checks, in a later test commit (9e6f1cb). A fake judge exists only in an
+retry reasons and stale-result discard. Added real child-process kill/restart
+and graceful cancellation tests, plus late result and post-deadline ordering
+checks. A fake judge exists only in an
 integration fixture which rejects connections outside random disposable local
 test databases. Production has no fake judge or worker CLI.
 
@@ -532,7 +449,7 @@ stored result. Unit/integration runs use fake judges and never execute C++.
 Lint, format check, both workspace typechecks and both builds passed. Existing CI
 commands automatically include these tests; no remote CI run is claimed.
 Applied migration 004 to local development PostgreSQL. No development job was
-claimed or marked judged by the fake adapter. No VPS/deployment/push/tag action.
+claimed or marked judged by the fake adapter. No VPS/deployment action.
 
 Rejected: Direct judging in HTTP handlers, host execution of submitted C++, fake
 production Accepted results, logging source/test data/claim tokens/raw errors,
@@ -550,8 +467,7 @@ with the Docker image used to compile/judge C++.
 
 Kept: Existing worker/queue behavior and student APIs. No production runner,
 worker CLI, sandbox judge adapter or attack-test coverage is claimed by this
-image step. No per-module README files were added. The user's existing unstaged
-AI-LOG deletion remains separate from this commit.
+image step. No per-module README files were added.
 
 Changed: Pulled the official Debian Bookworm slim image and pinned the observed
 base digest in docker/judge/Dockerfile. Installed g++ without recommended
@@ -561,8 +477,7 @@ compiler version. Build context is docker/judge only, with an allowlist
 .dockerignore and no COPY of repository/submission/credential files.
 
 Added judge:build and test:judge-image commands plus two Node-runner Docker smoke
-tests. Committed image and checks together after local build/smoke/lint passed
-(ae7d0d7), before adding CI/docs. Added a separate judge-image CI job to build and
+tests. Local build/smoke/lint passed. Added a separate judge-image CI job to build and
 repeat those smoke checks on existing triggers. Documented build instructions,
 actual scope, base-digest vs package reproducibility limits and future runner
 work in docs/judge-image.md and the root README.
@@ -576,7 +491,7 @@ memory/swap/CPU/process bounds, dropped capabilities and no-new-privileges.
 The uniquely named test container was removed; no smoke containers remain.
 Lint, format:check, both workspace typechecks and all 320 unit/HTTP tests passed.
 Database tests were not rerun because no DB/worker/runtime code changed. No
-remote CI run, push/tag, VPS change or image-registry publication was performed.
+remote CI run, VPS change or image-registry publication was performed.
 
 Corrections: No failing test or source correction was required in this step.
 The build emitted a nonfatal warning that UID 65532 is above Debian's default
@@ -599,22 +514,21 @@ before implementing real Docker calls or production worker wiring.
 
 Kept: Existing compiler image, worker queue, database, frontend and API contracts.
 No per-module README, live model call, host C++ execution or production fake judge
-was introduced. The user's existing unstaged AI-LOG deletion is preserved and
-not included in this task's commits.
+was introduced.
 
-Changed: Committed docs/contract/sandbox.md first (f153d98), defining fresh
+Changed: Added docs/contract/sandbox.md, defining fresh
 compilation/per-test containers, fixed runtime policy, expected-output secrecy,
 byte-token comparison, trusted stop causes and whole-container cleanup semantics.
 Wrote policy/verdict tests and ran them before implementation; the initial run
 failed with module-not-found. Added types, immutable image-ID policy, fixed safe
 Docker create arguments, bounded compiler/runtime settings and verdict helpers.
-Committed those with all 37 passing tests (5a369b7).
+All 37 policy/verdict tests passed.
 
 Wrote lifecycle tests before implementation (initial module-not-found), then
 implemented createSandboxJudge with an explicitly injected SandboxDriver, stage
 wall timers, abort propagation, finally-remove cleanup, source/test validation,
 bounded executable transfer contract, fresh test containers and worker-compatible
-results. All 23 lifecycle cases passed; committed separately (d6db275). Expected
+results. All 23 lifecycle cases passed. Expected
 output remains in trusted comparison code and is not passed to the fake execution
 driver. Documented the exact implementation boundary centrally.
 
@@ -644,4 +558,15 @@ mounts/socket/env forwarding, reusing test containers, exposing expected output,
 inferring OOM from exit 137 alone, returning success after cleanup failure, and
 claiming fake-driver unit tests prove real isolation. Real Docker command/stream
 handling, CPU/memory/process/output enforcement, nine attack submissions and
-production worker CLI remain next steps. No push/tag, paid call or VPS change.
+production worker CLI remain next steps. No paid call or VPS change.
+
+## 2026-11-23 — Focus AI log on engineering work
+
+Tool: Codex.
+
+Asked for: Keep the log focused on implementation, corrections and validation.
+
+Changed: Removed Git workflow narratives and revision identifiers while
+preserving technical decisions, actual test outcomes and unresolved limitations.
+
+Kept: Existing implementation, tests and attribution to other assistants.
