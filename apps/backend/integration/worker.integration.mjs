@@ -10,6 +10,8 @@ import { createPostgresSubmissionStore } from "../src/modules/submissions/submis
 import {
   createPostgresWorkerQueue,
   loadConstraintContext,
+  loadModelContext,
+  createModelAllowance,
 } from "../src/worker/worker.repository.ts";
 import { checkHardRules } from "../src/checker/hard-rules.ts";
 
@@ -119,6 +121,96 @@ const result = {
     { position: 2, verdict: "AC" },
   ],
 };
+test("model allowance is atomic across independent pools and survives recreation", async () => {
+  await admin.query("DELETE FROM leetkob.model_lab_usage WHERE lab_id=$1", [
+    labId,
+  ]);
+  const other = createDatabasePool(appConnection);
+  await assert.rejects(
+    app.query("DELETE FROM leetkob.model_lab_usage WHERE lab_id=$1", [labId]),
+    { code: "42501" },
+  );
+  try {
+    const attempts = await Promise.all(
+      Array.from({ length: 12 }, (_, i) =>
+        createModelAllowance(i % 2 ? other : app, labId, 3)(),
+      ),
+    );
+    assert.equal(attempts.filter(Boolean).length, 3);
+    assert.equal(await createModelAllowance(app, labId, 3)(), false);
+    assert.equal(
+      (
+        await app.query(
+          "SELECT calls FROM leetkob.model_lab_usage WHERE lab_id=$1",
+          [labId],
+        )
+      ).rows[0].calls,
+      3,
+    );
+  } finally {
+    await other.end();
+    await admin.query("DELETE FROM leetkob.model_lab_usage WHERE lab_id=$1", [
+      labId,
+    ]);
+  }
+});
+test("model-off proposals persist privately and stale statement cannot complete", async () =>
+  withRuleFixture(async () => {
+    await submit();
+    const claim = await queue.claim(30000);
+    const context = await loadConstraintContext(
+      app,
+      claim.payload.submissionId,
+    );
+    const model = await loadModelContext(app, claim.payload.submissionId);
+    assert.ok(model.identities.every((v) => typeof v === "string"));
+    const checked = {
+      constraints: context.constraints,
+      report: checkHardRules(context.source, context.constraints, {
+        references: [],
+        includes: [],
+        uncertainCalls: false,
+      }),
+      semantic: {
+        statement: model.statement,
+        report: {
+          decisions: [
+            {
+              constraintId: "C50",
+              verdict: "unsure",
+              reason: "model-off",
+              evidence: [],
+              explanation: "",
+            },
+          ],
+          calls: [],
+        },
+      },
+    };
+    await app.query(
+      "UPDATE leetkob.labs SET statement='Changed' WHERE lab_id=$1",
+      [labId],
+    );
+    try {
+      await assert.rejects(
+        queue.complete(claim, result, checked),
+        /Invalid semantic report/,
+      );
+    } finally {
+      await app.query("UPDATE leetkob.labs SET statement=$2 WHERE lab_id=$1", [
+        labId,
+        model.statement,
+      ]);
+    }
+    assert.equal(await queue.complete(claim, result, checked), true);
+    const stored = (
+      await app.query(
+        "SELECT semantic_review FROM leetkob.judge_results WHERE job_id=$1",
+        [claim.jobId],
+      )
+    ).rows[0];
+    assert.deepEqual(stored.semantic_review, checked.semantic);
+  }));
 async function withRuleFixture(run) {
   await app.query(
     `INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units)

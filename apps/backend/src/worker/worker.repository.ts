@@ -5,6 +5,43 @@ import type { FailureReason, JobClaim, WorkerQueue } from "./worker.types.js";
 import { validateJudgeResult } from "./worker.validation.js";
 import { validateConstraintCheck } from "../checker/hard-rules.validation.js";
 import type { ConstraintText } from "../checker/hard-rules.js";
+import { validateSemanticSnapshot } from "../checker/semantic.persistence.js";
+
+export async function loadModelContext(
+  pool: Pick<Pool, "query">,
+  submissionId: string,
+) {
+  const found = await pool.query<{
+    lab_id: string;
+    statement: string;
+    email: string;
+  }>(
+    `SELECT s.lab_id,l.statement,u.email FROM leetkob.submissions s
+     JOIN leetkob.labs l USING(lab_id) JOIN leetkob.users u ON u.user_id=s.student_id
+     WHERE s.submission_id=$1`,
+    [submissionId],
+  );
+  const row = found.rows[0];
+  if (!row) throw new Error("Model context is unavailable.");
+  return {
+    labId: row.lab_id,
+    statement: row.statement,
+    identities: [row.email, row.email.split("@")[0]!],
+  };
+}
+export function createModelAllowance(pool: Pool, labId: string, limit: number) {
+  if (!Number.isInteger(limit) || limit < 1 || limit > 10000)
+    throw new RangeError("Invalid model call allowance.");
+  return async () => {
+    const reserved = await pool.query(
+      `INSERT INTO leetkob.model_lab_usage(lab_id,calls) VALUES($1,1)
+      ON CONFLICT(lab_id) DO UPDATE SET calls=leetkob.model_lab_usage.calls+1
+      WHERE leetkob.model_lab_usage.calls<$2 RETURNING calls`,
+      [labId, limit],
+    );
+    return reserved.rowCount === 1;
+  };
+}
 
 export async function loadConstraintContext(
   pool: Pick<Pool, "query">,
@@ -136,6 +173,7 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
           tests.rows.map((row) => row.position),
         );
         let hardRules;
+        let semanticReview;
         if (checked !== undefined) {
           if (result.verdict !== "AC")
             throw new Error("Invalid constraint report.");
@@ -157,6 +195,18 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
             context.source,
             context.constraints,
           );
+          if (hardRules.semantic) {
+            const modelContext = await loadModelContext(client, submissionId);
+            semanticReview = validateSemanticSnapshot(
+              hardRules.semantic,
+              context.source,
+              context.constraints,
+              modelContext.statement,
+              modelContext.identities,
+            );
+            // Keep the existing hard-rule JSON envelope backward compatible.
+            delete hardRules.semantic;
+          }
         }
         // Recheck time after acquiring the lock and loading/validating the result.
         const finished = await client.query(
@@ -167,14 +217,17 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
         );
         if (!finished.rowCount) return false;
         await client.query(
-          `INSERT INTO leetkob.judge_results (job_id, submission_id, verdict, tests, hard_rules)
-          VALUES ($1, $2, $3, $4::jsonb, $5::jsonb)`,
+          `INSERT INTO leetkob.judge_results (job_id, submission_id, verdict, tests, hard_rules, semantic_review)
+          VALUES ($1, $2, $3, $4::jsonb, $5::jsonb, $6::jsonb)`,
           [
             claim.jobId,
             submissionId,
             result.verdict,
             JSON.stringify(result.tests),
             hardRules === undefined ? null : JSON.stringify(hardRules),
+            semanticReview === undefined
+              ? null
+              : JSON.stringify(semanticReview),
           ],
         );
         return true;
