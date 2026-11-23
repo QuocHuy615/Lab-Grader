@@ -1,3 +1,8 @@
+// Header-safe shape only. Google, not this validator, authenticates the key.
+// Authorization keys may contain dots; do not assume the older standard format.
+export function validGeminiKey(key: string) {
+  return /^[A-Za-z0-9._-]{8,512}$/.test(key);
+}
 export function modelConfig(env: NodeJS.ProcessEnv) {
   const off = env.MODEL_OFF ?? "1";
   if (off !== "0" && off !== "1") throw new Error("MODEL_OFF must be 0 or 1.");
@@ -17,7 +22,7 @@ export function modelConfig(env: NodeJS.ProcessEnv) {
   if (
     off === "0" &&
     (!key ||
-      !/^[A-Za-z0-9_-]{8,256}$/.test(key) ||
+      !validGeminiKey(key) ||
       !model ||
       !/^gemini-[A-Za-z0-9._-]{1,100}$/.test(model))
   )

@@ -127,3 +127,46 @@ test("configuration defaults model off; live mode requires key and model", () =>
   });
   assert.equal(configured.off, false);
 });
+
+test("dotted authorization-key shape passes both config and provider without changing header value", async () => {
+  // Synthetic credential shape only; never use a real key in tests.
+  const key = "synthetic.authorization-key";
+  const config = modelConfig({
+    MODEL_OFF: "0",
+    GEMINI_API_KEY: key,
+    GEMINI_MODEL: "gemini-test",
+  });
+  assert.equal(config.key, key);
+  let sent;
+  const provider = createGeminiProvider({
+    key,
+    model: "gemini-test",
+    fetch: async (_url, options) => {
+      sent = options.headers["x-goog-api-key"];
+      return new Response(JSON.stringify(response));
+    },
+  });
+  await provider(input, new AbortController().signal);
+  assert.equal(sent, key);
+});
+for (const key of [
+  "synthetic key",
+  "synthetic\r\nheader",
+  "synthetic/key",
+  "x".repeat(513),
+])
+  test("invalid credential header shape is rejected without echoing it", () => {
+    assert.throws(
+      () =>
+        modelConfig({
+          MODEL_OFF: "0",
+          GEMINI_API_KEY: key,
+          GEMINI_MODEL: "gemini-test",
+        }),
+      /Gemini key and model/,
+    );
+    assert.throws(
+      () => createGeminiProvider({ key, model: "gemini-test" }),
+      /Invalid Gemini configuration/,
+    );
+  });
