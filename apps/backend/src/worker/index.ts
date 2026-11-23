@@ -3,10 +3,12 @@ import { createDatabasePool } from "../db/pool.js";
 import { createDockerCli } from "../judge/docker.cli.js";
 import { workerConfig } from "./worker.config.js";
 import { runProductionWorker } from "./worker.runtime.js";
+import { modelConfig } from "../checker/model.config.js";
 
 async function main() {
   loadRootEnv(true);
   const config = workerConfig(process.env, process.argv.slice(2));
+  const model = modelConfig(process.env);
   const stop = new AbortController();
   const pool = createDatabasePool(config.connectionString);
   let databaseFailed = false;
@@ -30,6 +32,7 @@ async function main() {
   try {
     await runProductionWorker({
       ...config,
+      model,
       pool,
       cli: createDockerCli(),
       signal: stop.signal,

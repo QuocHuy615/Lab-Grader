@@ -9,9 +9,16 @@ import { createSandboxJudge } from "../judge/sandbox.runner.js";
 import {
   createPostgresWorkerQueue,
   loadConstraintContext,
+  loadModelContext,
+  createModelAllowance,
 } from "./worker.repository.js";
 import { createHardRuleChecker } from "../checker/hard-rules.service.js";
 import { processNextJob, runWorker } from "./worker.service.js";
+import { createSemanticChecker } from "../checker/semantic.service.js";
+import { createSourcePreparer } from "../checker/source-preparation.js";
+import { createGeminiProvider } from "../checker/gemini.provider.js";
+import { modelConfig } from "../checker/model.config.js";
+import type { ModelProvider } from "../checker/semantic.types.js";
 
 export async function runProductionWorker(options: {
   pool: Pool;
@@ -21,8 +28,18 @@ export async function runProductionWorker(options: {
   once: boolean;
   signal: AbortSignal;
   onReady?: () => void;
+  model?: ReturnType<typeof modelConfig>;
+  provider?: ModelProvider;
 }) {
   const { pool, cli, scope, signal } = options;
+  const model = options.model ?? modelConfig({});
+  // Never construct a live provider, inspect a key or open a connection when off.
+  const provider: ModelProvider = model.off
+    ? async () => {
+        throw new Error("Model is off.");
+      }
+    : (options.provider ??
+      createGeminiProvider({ key: model.key!, model: model.model! }));
   const local = new AbortController();
   const execution = AbortSignal.any([signal, local.signal]);
   const containers = createDockerContainers(cli, { scope });
@@ -32,7 +49,7 @@ export async function runProductionWorker(options: {
   try {
     await pool.query("SELECT job_id FROM leetkob.judge_jobs LIMIT 0");
     await pool.query(
-      "SELECT job_id, hard_rules FROM leetkob.judge_results LIMIT 0",
+      "SELECT job_id, hard_rules, semantic_review FROM leetkob.judge_results LIMIT 0",
     );
     await reapExpiredContainers(cli, scope);
     const imageId = await driver.resolveImage(options.image);
@@ -83,7 +100,34 @@ export async function runProductionWorker(options: {
           context.constraints,
           signal,
         );
-        return { constraints: context.constraints, report };
+        const modelContext = await loadModelContext(pool, payload.submissionId);
+        const semanticReport = await createSemanticChecker({
+          off: model.off,
+          timeoutMs: model.timeoutMs,
+          prepare: createSourcePreparer(driver, imageId),
+          reserve: createModelAllowance(
+            pool,
+            modelContext.labId,
+            model.labCallLimit,
+          ),
+          provider,
+        })(
+          {
+            ...context,
+            statement: modelContext.statement,
+            identities: modelContext.identities,
+          },
+          report,
+          signal,
+        );
+        return {
+          constraints: context.constraints,
+          report,
+          semantic: {
+            statement: modelContext.statement,
+            report: semanticReport,
+          },
+        };
       },
       signal: execution,
     };

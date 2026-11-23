@@ -12,6 +12,8 @@ import { createPostgresSubmissionStore } from "../src/modules/submissions/submis
 import { createDockerCli } from "../src/judge/docker.cli.ts";
 import { reapExpiredContainers } from "../src/judge/docker.reaper.ts";
 import { databaseSandboxScope } from "../src/worker/worker.config.ts";
+import { runProductionWorker } from "../src/worker/worker.runtime.ts";
+import { modelConfig } from "../src/checker/model.config.ts";
 loadRootEnv(true);
 const databaseName = `leetkob_test_${randomBytes(12).toString("hex")}`;
 const cli = createDockerCli();
@@ -143,6 +145,7 @@ function worker(onceOnly = true, image = "leetkob-judge:cpp17") {
         ),
         DATABASE_URL: connection,
         JUDGE_IMAGE: image,
+        MODEL_OFF: "1",
       },
     },
   );
@@ -410,6 +413,102 @@ test("real Accepted submission stores AST violation and exact evidence privately
         "submittedAt",
       ]);
       assert.equal(own.status, "completed");
+    }
+  } finally {
+    await app.query("DELETE FROM leetkob.constraints WHERE lab_id=$1", [labId]);
+  }
+});
+
+test("real worker stores bounded fake-model proposals after AST, including schema/evidence/timeout failures", async () => {
+  await app.query(
+    "INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units) VALUES($1,'C1',1,$2,300),($1,'C2',2,'Use recursion.',400)",
+    [labId, "Do not call `std::sort`."],
+  );
+  const code = `// ${studentId}@example.test\n#include <algorithm>\n#include <iostream>\nint main(){int a[2]={};std::sort(a,a+2);std::cout<<42;}`;
+  const valid = {
+    constraintId: "C2",
+    verdict: "violation",
+    evidence: [{ line: 4, text: code.split("\n")[3] }],
+    reason: "No recursion in this synthetic program.",
+  };
+  try {
+    for (const [reason, provider] of [
+      [
+        "model-decision",
+        async () => ({
+          value: valid,
+          metadata: {
+            requestId: "synthetic-response",
+            model: "fake-gemini",
+            inputTokens: 20,
+            outputTokens: 10,
+          },
+        }),
+      ],
+      ["invalid-schema", async () => ({ value: { ...valid, deduction: 4 } })],
+      [
+        "evidence-mismatch",
+        async () => ({
+          value: { ...valid, evidence: [{ line: 4, text: "invented" }] },
+        }),
+      ],
+      ["timeout", async () => new Promise(() => {})],
+      [
+        "provider-error",
+        async () => {
+          throw Error("synthetic HTTP429");
+        },
+      ],
+    ]) {
+      const receipt = await submit(0, code);
+      let calls = 0;
+      await runProductionWorker({
+        pool: app,
+        cli,
+        scope,
+        image: "leetkob-judge:cpp17",
+        once: true,
+        signal: new AbortController().signal,
+        model: modelConfig({
+          MODEL_OFF: "0",
+          GEMINI_API_KEY: "synthetic-key",
+          GEMINI_MODEL: "gemini-test",
+          MODEL_TIMEOUT_MS: "30",
+        }),
+        provider: async (input, signal) => {
+          calls++;
+          assert.equal(input.constraint.constraintId, "C2");
+          assert.ok(!JSON.stringify(input).includes(studentId));
+          assert.ok(!JSON.stringify(input).includes("example.test"));
+          return provider(input, signal);
+        },
+      });
+      assert.equal(calls, 1);
+      const stored = (
+        await app.query(
+          "SELECT hard_rules,semantic_review FROM leetkob.judge_results WHERE submission_id=$1",
+          [receipt.submissionId],
+        )
+      ).rows[0];
+      assert.equal(stored.hard_rules.report.decisions[0].verdict, "violation");
+      assert.equal(stored.semantic_review.report.decisions[0].reason, reason);
+      assert.equal(
+        stored.semantic_review.report.decisions[0].verdict,
+        reason === "model-decision" ? "violation" : "unsure",
+      );
+      assert.equal(stored.semantic_review.report.calls.length, 1);
+      const response = await fetch(
+        `${base}/submissions/${receipt.submissionId}`,
+        { headers: { Authorization: "Bearer synthetic" } },
+      );
+      assert.equal(response.status, 200);
+      assert.deepEqual(Object.keys(await response.json()).sort(), [
+        "labId",
+        "language",
+        "status",
+        "submissionId",
+        "submittedAt",
+      ]);
     }
   } finally {
     await app.query("DELETE FROM leetkob.constraints WHERE lab_id=$1", [labId]);
