@@ -104,8 +104,10 @@ after(async () => {
       await owner.end();
     }
 });
-async function submit(sleep = 0) {
-  const source = `#include <iostream>\n#include <unistd.h>\nint main(){sleep(${sleep});int x;std::cin>>x;std::cout<<x;}\n`;
+async function submit(sleep = 0, suppliedSource) {
+  const source =
+    suppliedSource ??
+    `#include <iostream>\n#include <unistd.h>\nint main(){sleep(${sleep});int x;std::cin>>x;std::cout<<x;}\n`;
   const response = await fetch(`${base}/labs/${labId}/submissions`, {
     method: "POST",
     headers: {
@@ -350,5 +352,66 @@ test("missing image fails startup without claiming the queued submission", async
     assert.deepEqual(row, { status: "queued", attempts: 0 });
   } finally {
     await current.stop();
+  }
+});
+
+test("real Accepted submission stores AST violation and exact evidence privately; WA skips rules", async () => {
+  // Earlier recovery tests deliberately leave recoverable fixture jobs behind.
+  // Finish only these disposable test jobs before asserting this new intake.
+  await admin.query(
+    "UPDATE leetkob.judge_jobs SET status='failed',claim_token=NULL,lease_until=NULL WHERE status IN ('queued','running')",
+  );
+  await app.query(
+    "INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units) VALUES($1,'C1',1,$2,300),($1,'C2',2,'Use recursion.',400)",
+    [labId, "Do not call `std::sort`."],
+  );
+  try {
+    for (const accepted of [true, false]) {
+      const code =
+        "#include <algorithm>\n#include <iostream>\nint main(){int a[2]={2,1};std::sort(a,a+2);std::cout<<" +
+        (accepted ? "42" : "999") +
+        ";}";
+      const receipt = await submit(0, code);
+      const current = worker();
+      try {
+        assert.equal((await current.exit())[0], 0);
+      } finally {
+        await current.stop();
+      }
+      const saved = (
+        await app.query(
+          "SELECT verdict,hard_rules FROM leetkob.judge_results WHERE submission_id=$1",
+          [receipt.submissionId],
+        )
+      ).rows[0];
+      assert.equal(saved.verdict, accepted ? "AC" : "WA");
+      if (accepted) {
+        assert.deepEqual(saved.hard_rules.report.decisions, [
+          {
+            constraintId: "C1",
+            verdict: "violation",
+            reason: "banned-symbol",
+            evidence: [{ line: 3, text: code.split("\n")[2] }],
+          },
+        ]);
+        assert.deepEqual(saved.hard_rules.report.semantic, ["C2"]);
+      } else assert.equal(saved.hard_rules, null);
+      const response = await fetch(
+        `${base}/submissions/${receipt.submissionId}`,
+        { headers: { Authorization: "Bearer synthetic" } },
+      );
+      assert.equal(response.status, 200);
+      const own = await response.json();
+      assert.deepEqual(Object.keys(own).sort(), [
+        "labId",
+        "language",
+        "status",
+        "submissionId",
+        "submittedAt",
+      ]);
+      assert.equal(own.status, "completed");
+    }
+  } finally {
+    await app.query("DELETE FROM leetkob.constraints WHERE lab_id=$1", [labId]);
   }
 });

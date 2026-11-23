@@ -6,7 +6,11 @@ import { createDockerSandboxDriver } from "../judge/docker.driver.js";
 import { reapExpiredContainers } from "../judge/docker.reaper.js";
 import { createSandboxPolicy } from "../judge/sandbox.policy.js";
 import { createSandboxJudge } from "../judge/sandbox.runner.js";
-import { createPostgresWorkerQueue } from "./worker.repository.js";
+import {
+  createPostgresWorkerQueue,
+  loadConstraintContext,
+} from "./worker.repository.js";
+import { createHardRuleChecker } from "../checker/hard-rules.service.js";
 import { processNextJob, runWorker } from "./worker.service.js";
 
 export async function runProductionWorker(options: {
@@ -27,7 +31,9 @@ export async function runProductionWorker(options: {
   let backgroundFailure: unknown;
   try {
     await pool.query("SELECT job_id FROM leetkob.judge_jobs LIMIT 0");
-    await pool.query("SELECT job_id FROM leetkob.judge_results LIMIT 0");
+    await pool.query(
+      "SELECT job_id, hard_rules FROM leetkob.judge_results LIMIT 0",
+    );
     await reapExpiredContainers(cli, scope);
     const imageId = await driver.resolveImage(options.image);
     const probe = createSandboxPolicy(imageId, "compile", {
@@ -65,6 +71,20 @@ export async function runProductionWorker(options: {
     const work = {
       queue: createPostgresWorkerQueue(pool),
       judge: createSandboxJudge(driver, imageId),
+      async checkConstraints(
+        payload: import("./worker.types.js").JudgePayload,
+        signal: AbortSignal,
+      ) {
+        const context = await loadConstraintContext(pool, payload.submissionId);
+        if (context.source !== payload.source)
+          throw new Error("Constraint source changed.");
+        const report = await createHardRuleChecker(driver, imageId)(
+          context.source,
+          context.constraints,
+          signal,
+        );
+        return { constraints: context.constraints, report };
+      },
       signal: execution,
     };
     options.onReady?.();
