@@ -171,6 +171,11 @@ export function createDockerSandboxDriver(
     }
   }
   return {
+    async close() {
+      const results = await Promise.allSettled([...active.keys()].map(remove));
+      if (results.some((result) => result.status === "rejected"))
+        throw failure("cleanup-failed");
+    },
     resolveImage: containers.resolveImage,
     async create(policy: SandboxPolicy, signal: AbortSignal) {
       if (active.has(policy.name)) throw failure("already-active");

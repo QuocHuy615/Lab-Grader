@@ -47,7 +47,16 @@ interface OwnedContainer {
   removing?: Promise<void>;
 }
 
-export function createDockerContainers(cli: DockerCli = createDockerCli()) {
+export interface ContainerScope {
+  scope: string;
+  now?: () => number;
+}
+export function createDockerContainers(
+  cli: DockerCli = createDockerCli(),
+  scope?: ContainerScope,
+) {
+  if (scope && !/^[a-f0-9]{64}$/.test(scope.scope))
+    throw new RangeError("Invalid sandbox scope.");
   const owned = new Map<string, OwnedContainer>();
   async function locate(filter: string) {
     const text = ensure(
@@ -154,6 +163,16 @@ export function createDockerContainers(cli: DockerCli = createDockerCli()) {
         ...policy.createArgs.slice(0, -3),
         "--label",
         `leetkob.sandbox.owner=${record.owner}`,
+        ...(scope
+          ? [
+              "--label",
+              `leetkob.sandbox.scope=${scope.scope}`,
+              "--label",
+              `leetkob.sandbox.expires=${(scope.now ?? Date.now)() + 120_000}`,
+              "--label",
+              `leetkob.sandbox.stage=${policy.stage}`,
+            ]
+          : []),
         ...policy.createArgs.slice(-3),
       ];
       const pending = (async () => {
