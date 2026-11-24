@@ -5,7 +5,7 @@ import { loadDataset } from "./dataset.js";
 import { checkDataset } from "./dataset.runner.js";
 import { outputPaths, writeDatasetOutput } from "./dataset.output.js";
 import { modelConfig } from "./model.config.js";
-import { createGeminiProvider } from "./gemini.provider.js";
+import { createEvalProvider } from "./eval.provider.js";
 import { createHardRuleChecker } from "./hard-rules.service.js";
 import { createSourcePreparer } from "./source-preparation.js";
 import { checkHardRules, isBanConstraint } from "./hard-rules.js";
@@ -45,25 +45,20 @@ async function main() {
   process.once("SIGTERM", onStop);
   const driver = offlineImage ? undefined : createDockerSandboxDriver();
   try {
-    let quotaExhausted = false;
-    const provider: ModelProvider = config.off
-      ? async () => {
-          throw new Error("Model is off.");
-        }
-      : createGeminiProvider({
-          key: config.key!,
-          model: config.model!,
-          fetch: async (url, init) => {
-            const response = await fetch(url, init);
-            if (response.status === 429) {
-              quotaExhausted = true;
-              console.log(
-                "Checker provider quota reached (HTTP 429); later semantic pairs will remain unsure/call-limit.",
-              );
-            }
-            return response;
-          },
-        });
+    const live = config.off
+      ? undefined
+      : createEvalProvider(
+          { key: config.key!, model: config.model! },
+          (status) =>
+            console.log(
+              `Checker provider blocked (HTTP ${status}); later semantic pairs will remain unsure/call-limit. Check model availability, request configuration, access or quota before rerunning.`,
+            ),
+        );
+    const provider: ModelProvider =
+      live?.provider ??
+      (async () => {
+        throw new Error("Model is off.");
+      });
     const imageId = driver
       ? await driver.resolveImage(
           process.env.JUDGE_IMAGE ?? "leetkob-judge:cpp17",
@@ -72,12 +67,12 @@ async function main() {
     const result = await checkDataset(solutions, {
       ...config,
       requestIntervalMs: Number(process.env.CHECKER_REQUEST_INTERVAL_MS ?? 0),
-      canCall: () => !quotaExhausted,
+      canCall: () => live?.canCall() ?? true,
       onProgress:
         process.env.CHECKER_PROGRESS === "1"
           ? (progress) =>
               console.log(
-                `Checker progress: ${progress.solutions}/${solutions.length} solutions, ${progress.pairs} pairs, ${progress.calls} model calls.`,
+                `Checker progress: ${progress.solutions}/${solutions.length} solutions, ${progress.pairs} pairs, ${progress.calls} model calls, ${progress.responsesWithRequestId} provider response IDs; outcomes ${JSON.stringify(progress.outcomes)}.`,
               )
           : undefined,
       signal: stop.signal,
@@ -100,10 +95,16 @@ async function main() {
     });
     // Fail before publishing if sandbox cleanup failed.
     await driver?.close();
-    await writeDatasetOutput(paths, result, stop.signal);
+    const blockedStatus = live?.blockedStatus() ?? null;
+    const output = {
+      ...result,
+      report: { ...result.report, providerBlockedStatus: blockedStatus },
+    };
+    await writeDatasetOutput(paths, output, stop.signal);
     console.log(
       `Checker completed: ${result.report.solutions} solutions, ${result.report.pairs} pairs, ${result.report.calls} model calls.`,
     );
+    if (blockedStatus !== null) process.exitCode = 3;
   } finally {
     await driver?.close();
     process.off("SIGINT", onStop);

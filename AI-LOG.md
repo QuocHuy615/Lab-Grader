@@ -1514,3 +1514,18 @@ or enabling paid billing to continue. Free tariff is USD 0; invoice is unverifie
 
 Validation: Scorer exit 1: 0 wrongful, 43.24% recall, 45.10% unsure. All 645 tests
 and quality/build checks passed; artifact credential scan passed.
+
+## 2026-11-24 — Diagnose permanent provider rejection and preserve usage
+
+Tool: Codex.
+
+Changed: Classified permanent HTTP 400/401/403/404/410/422/429 as a closed CLI
+allowance, with explicit status and exit 3. Added response-ID/outcome progress.
+Typed provider failures retain returned metadata even for truncated responses;
+verdicts still fail to unsure. The old Flash-Lite run had 47 generic errors;
+subsequent diagnosis identified model availability HTTP 404.
+
+Rejected: Repeating permanently rejected calls, treating metadata lookup as proof
+of generation access, or fabricating missing request IDs/token usage.
+
+Validation: 50 fake/loopback regression tests and backend typecheck passed.

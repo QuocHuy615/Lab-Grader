@@ -119,7 +119,13 @@ test("pacing is global across problems and outside the model timeout", async () 
   assert.equal(result.calls.length, 2);
   assert(starts[1] - starts[0] >= 40);
   assert(result.calls.every((c) => c.outcome === "model-decision"));
-  assert.deepEqual(progress.at(-1), { solutions: 2, pairs: 4, calls: 2 });
+  assert.deepEqual(progress.at(-1), {
+    solutions: 2,
+    pairs: 4,
+    calls: 2,
+    responsesWithRequestId: 0,
+    outcomes: { "model-decision": 2 },
+  });
 });
 test("quota gate skips later model calls without fabricating call logs", async () => {
   let allowed = true;

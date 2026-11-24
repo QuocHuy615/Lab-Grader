@@ -21,9 +21,11 @@ solution (problem/stem), constraint, verdict (pass/violation/unsure) and evidenc
 ({line,text}[]). Evidence uses original physical source lines. Output files must
 be new and outside the dataset; existing files are never overwritten. Cancellation
 and operational errors must not leave a complete-looking predictions file.
-Exit 0 means generation completed, not that accuracy thresholds passed. Invalid
-input/configuration or infrastructure failure exits nonzero with a sanitized
-message. Scoring is a separate invocation of the unchanged official eval.mjs.
+Exit 0 means generation completed, not that accuracy thresholds passed. Exit 2
+means invalid input/configuration or infrastructure failure. Exit 3 means the
+provider rejected a request permanently: output is still generated with later
+semantic pairs unsure, and report.providerBlockedStatus records the HTTP status.
+Messages are sanitized. Scoring is a separate invocation of unchanged eval.mjs.
 
 ## Runtime and model boundary
 
@@ -36,9 +38,13 @@ per-problem call allowance applies to this invocation only; production lab limit
 remain in PostgreSQL. CLI reruns are new runs, not a persistent billing cap.
 CHECKER_REQUEST_INTERVAL_MS (0 by default, maximum 60000) spaces model request
 starts globally, before the per-call timeout. Waiting is abortable. The live CLI
-closes its call allowance after a provider HTTP 429: that call is provider-error,
+closes its call allowance after provider HTTP 400/401/403/404/410/422/429:
+that call is provider-error,
 later semantic pairs become unsure/call-limit without fabricated call records.
-CHECKER_PROGRESS=1 prints counts only, not source, credentials or provider bodies.
+CHECKER_PROGRESS=1 prints counts, response-ID availability and fixed outcome
+counts, not source, IDs, credentials or provider bodies. Metadata from a parsed
+but rejected response (such as MAX_TOKENS) is retained through an explicitly typed
+provider error; the decision still fails closed. Unknown usage stays null.
 
 The host CLI isolates analysis in the existing Docker judge image; it requires
 no database or worker. The standalone checker image instead runs the same trusted

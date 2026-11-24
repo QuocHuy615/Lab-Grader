@@ -23,6 +23,8 @@ export async function checkDataset(
       solutions: number;
       pairs: number;
       calls: number;
+      responsesWithRequestId: number;
+      outcomes: Record<string, number>;
     }) => void;
     provider: ModelProvider;
     hardCheck: (
@@ -45,6 +47,8 @@ export async function checkDataset(
   const interval = options.requestIntervalMs ?? 0;
   let lastAttempt: number | undefined;
   let completed = 0;
+  let responsesWithRequestId = 0;
+  const outcomes: Record<string, number> = {};
   if (!Number.isInteger(interval) || interval < 0 || interval > 60000)
     throw new Error("Invalid checker request interval.");
   if (!Number.isInteger(options.labCallLimit) || options.labCallLimit < 1)
@@ -110,11 +114,17 @@ export async function checkDataset(
         costUsd: null,
       })),
     );
+    for (const call of semantic.calls) {
+      if (call.metadata.requestId) responsesWithRequestId++;
+      outcomes[call.outcome] = (outcomes[call.outcome] ?? 0) + 1;
+    }
     completed++;
     options.onProgress?.({
       solutions: completed,
       pairs: predictions.length,
       calls: calls.length,
+      responsesWithRequestId,
+      outcomes: { ...outcomes },
     });
   }
   options.signal.throwIfAborted();

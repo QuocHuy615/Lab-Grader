@@ -1,6 +1,7 @@
 import type { HardRuleReport } from "./hard-rules.js";
 import { isBanConstraint } from "./hard-rules.js";
 import { unsure, validateModelDecision } from "./semantic.validation.js";
+import { ModelProviderError } from "./model.error.js";
 import type {
   ModelMetadata,
   ModelProvider,
@@ -135,8 +136,10 @@ export function createSemanticChecker(options: {
               context.source,
               prepared.code,
             );
-      } catch {
+      } catch (error) {
         signal.throwIfAborted();
+        if (error instanceof ModelProviderError)
+          meta = metadata(error.metadata);
         decision = unsure(
           constraint.constraintId,
           timedOut ? "timeout" : "provider-error",
