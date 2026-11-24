@@ -3,6 +3,7 @@ import type { Lab, LabStore } from "./modules/labs/lab.types.js";
 import type { Review } from "./modules/reviews/review.types.js";
 import type { AuthService } from "./modules/auth/auth.service.js";
 import type { SubmissionStore } from "./modules/submissions/submission.types.js";
+import type { TaReviewStore } from "./modules/reviews/ta-review.types.js";
 
 export interface AppDependencies {
   labs: readonly Lab[];
@@ -14,5 +15,6 @@ export interface AppDependencies {
   auth?: AuthService;
   labStore?: LabStore;
   submissionStore?: SubmissionStore;
+  reviewStore?: TaReviewStore;
   now?: () => Date;
 }
