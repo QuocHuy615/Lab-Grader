@@ -32,6 +32,7 @@ async function main() {
     // Even unused credentials must not enter the analysis container.
     if (
       process.env.GEMINI_API_KEY ||
+      process.env.CKEY_API_KEY ||
       process.env.MODEL_API_KEY ||
       process.env.DATABASE_URL
     )
@@ -48,7 +49,7 @@ async function main() {
     const live = config.off
       ? undefined
       : createEvalProvider(
-          { key: config.key!, model: config.model! },
+          { provider: config.provider, key: config.key!, model: config.model! },
           (status) =>
             console.log(
               `Checker provider blocked (HTTP ${status}); later semantic pairs will remain unsure/call-limit. Check model availability, request configuration, access or quota before rerunning.`,

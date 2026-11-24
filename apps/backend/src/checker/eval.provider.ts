@@ -1,12 +1,15 @@
-import { createGeminiProvider } from "./gemini.provider.js";
+import {
+  createModelProvider,
+  type ModelProviderOptions,
+} from "./model.provider.js";
 
 export function createEvalProvider(
-  options: Parameters<typeof createGeminiProvider>[0],
+  options: ModelProviderOptions,
   onBlocked?: (status: number) => void,
 ) {
   let blocked: number | undefined;
   const request = options.fetch ?? fetch;
-  const provider = createGeminiProvider({
+  const provider = createModelProvider({
     ...options,
     fetch: async (url, init) => {
       const response = await request(url, init);

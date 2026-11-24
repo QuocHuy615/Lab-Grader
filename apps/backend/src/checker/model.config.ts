@@ -8,7 +8,15 @@ export function validCkeyModel(model: string) {
     model,
   );
 }
-export function modelConfig(env: NodeJS.ProcessEnv) {
+export interface ModelConfig {
+  off: boolean;
+  provider: "gemini" | "ckey";
+  timeoutMs: number;
+  labCallLimit: number;
+  key: string | undefined;
+  model: string | undefined;
+}
+export function modelConfig(env: NodeJS.ProcessEnv): ModelConfig {
   const off = env.MODEL_OFF ?? "1";
   if (off !== "0" && off !== "1") throw new Error("MODEL_OFF must be 0 or 1.");
   const timeoutMs = Number(env.MODEL_TIMEOUT_MS ?? 15000);

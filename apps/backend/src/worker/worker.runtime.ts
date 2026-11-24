@@ -16,7 +16,7 @@ import { createHardRuleChecker } from "../checker/hard-rules.service.js";
 import { processNextJob, runWorker } from "./worker.service.js";
 import { createSemanticChecker } from "../checker/semantic.service.js";
 import { createSourcePreparer } from "../checker/source-preparation.js";
-import { createGeminiProvider } from "../checker/gemini.provider.js";
+import { createModelProvider } from "../checker/model.provider.js";
 import { modelConfig } from "../checker/model.config.js";
 import type { ModelProvider } from "../checker/semantic.types.js";
 
@@ -39,7 +39,11 @@ export async function runProductionWorker(options: {
         throw new Error("Model is off.");
       }
     : (options.provider ??
-      createGeminiProvider({ key: model.key!, model: model.model! }));
+      createModelProvider({
+        provider: model.provider,
+        key: model.key!,
+        model: model.model!,
+      }));
   const local = new AbortController();
   const execution = AbortSignal.any([signal, local.signal]);
   const containers = createDockerContainers(cli, { scope });
