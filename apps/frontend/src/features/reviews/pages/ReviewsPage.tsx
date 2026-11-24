@@ -224,7 +224,7 @@ function ReviewWorkspace({ token }: { token: string }) {
       {/* VIEW 1: BẢNG DANH SÁCH CÁC BÀI LAB CẦN DUYỆT */}
       {!activeLab && (
         <div className="space-y-6">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-lg border border-slate-200 shadow-xs">
             <div>
               <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 m-0">
                 <Layers className="w-5 h-5 text-emerald-600" />
@@ -236,38 +236,42 @@ function ReviewWorkspace({ token }: { token: string }) {
               </p>
             </div>
             <div className="w-full md:w-72 relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={labSearch}
                 onChange={(e) => setLabSearch(e.target.value)}
                 placeholder="Tìm bài lab hoặc lớp..."
-                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+                style={{ paddingLeft: "36px" }}
+                className="w-full pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
               />
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm text-slate-700">
                 <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
                   <tr>
-                    <th scope="col" className="px-6 py-3.5">
+                    <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
                       Mã bài Lab
                     </th>
-                    <th scope="col" className="px-6 py-3.5">
+                    <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
                       Tiêu đề bài tập
                     </th>
-                    <th scope="col" className="px-6 py-3.5">
+                    <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
                       Lớp học
                     </th>
-                    <th scope="col" className="px-6 py-3.5">
+                    <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
                       Hạn nộp
                     </th>
-                    <th scope="col" className="px-6 py-3.5">
+                    <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
                       Trạng thái
                     </th>
-                    <th scope="col" className="px-6 py-3.5 text-right">
+                    <th
+                      scope="col"
+                      className="px-6 py-3.5 text-right whitespace-nowrap"
+                    >
                       Thao tác
                     </th>
                   </tr>
@@ -303,8 +307,8 @@ function ReviewWorkspace({ token }: { token: string }) {
                         onClick={() => openLab(item.labId)}
                         className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
                       >
-                        <td className="px-6 py-4 font-mono font-semibold text-xs text-emerald-700">
-                          <span className="bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100">
+                        <td className="px-6 py-4 font-mono font-semibold text-xs text-emerald-700 whitespace-nowrap">
+                          <span className="bg-emerald-50 px-2.5 py-1 rounded border border-emerald-100 whitespace-nowrap inline-block">
                             {item.labId}
                           </span>
                         </td>
@@ -313,43 +317,43 @@ function ReviewWorkspace({ token }: { token: string }) {
                             {item.title}
                           </div>
                         </td>
-                        <td className="px-6 py-4">
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                        <td className="px-6 py-4 whitespace-nowrap">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 whitespace-nowrap">
                             {item.className}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-xs text-slate-500">
+                        <td className="px-6 py-4 text-xs text-slate-500 whitespace-nowrap">
                           {item.deadline
                             ? new Date(item.deadline).toLocaleString("vi-VN")
                             : "Không thời hạn"}
                         </td>
-                        <td className="px-6 py-4">
+                        <td className="px-6 py-4 whitespace-nowrap">
                           {item.availability === "open" ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                               Đang mở
                             </span>
                           ) : item.availability === "closed" ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">
                               Đã đóng
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
                               Sắp mở
                             </span>
                           )}
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="px-6 py-4 text-right whitespace-nowrap">
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
                               openLab(item.labId);
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                           >
                             <span>Duyệt lab</span>
-                            <ChevronRight className="w-3.5 h-3.5" />
+                            <ChevronRight className="w-3.5 h-3.5 shrink-0" />
                           </button>
                         </td>
                       </tr>
@@ -361,7 +365,7 @@ function ReviewWorkspace({ token }: { token: string }) {
           </div>
 
           {/* Quick open by ID fallback */}
-          <div className="bg-white p-5 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="bg-white p-5 rounded-lg border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="text-xs text-slate-500">
               Hoặc nhập trực tiếp mã định danh bài lab để mở nhanh hàng đợi:
             </span>
@@ -374,12 +378,12 @@ function ReviewWorkspace({ token }: { token: string }) {
                 onChange={(e) => setLab(e.target.value)}
                 placeholder="lab-..."
                 required
-                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg w-full sm:w-48 focus:bg-white focus:outline-none focus:border-emerald-600 font-mono"
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md w-full sm:w-48 focus:bg-white focus:outline-none focus:border-emerald-600 font-mono"
               />
               <button
                 type="submit"
                 disabled={busy || !lab.trim()}
-                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition-colors whitespace-nowrap cursor-pointer"
+                className="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-white hover:bg-slate-900 transition-colors whitespace-nowrap cursor-pointer"
               >
                 Mở lab
               </button>
@@ -391,7 +395,7 @@ function ReviewWorkspace({ token }: { token: string }) {
       {/* VIEW 2: TRANG CHI TIẾT CỦA 1 LAB - DANH SÁCH CÁC BÀI NỘP DẠNG BẢNG CÓ PHÂN TRANG */}
       {activeLab && !selected && (
         <div className="space-y-6">
-          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
+          <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-xs">
             <button
               type="button"
               onClick={backToLabs}
@@ -419,7 +423,7 @@ function ReviewWorkspace({ token }: { token: string }) {
               </div>
 
               <div className="flex items-center gap-2 flex-wrap">
-                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs">
+                <div className="inline-flex rounded-md border border-slate-200 bg-slate-50 p-1 text-xs">
                   <button
                     type="button"
                     onClick={() => void load(activeLab, 1, false, false)}
@@ -455,7 +459,7 @@ function ReviewWorkspace({ token }: { token: string }) {
                       false,
                     )
                   }
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
                   title="Tải lại dữ liệu"
                 >
                   <RotateCcw
@@ -468,7 +472,7 @@ function ReviewWorkspace({ token }: { token: string }) {
 
             {/* KPI Cards / Thẻ thống kê trực quan */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
-              <div className="bg-slate-50/80 p-3.5 rounded-lg border border-slate-200/80">
+              <div className="bg-slate-50/80 p-3.5 rounded-md border border-slate-200/80">
                 <span className="text-xs text-slate-500 font-medium block">
                   Tổng mục trong danh sách
                 </span>
@@ -476,7 +480,7 @@ function ReviewWorkspace({ token }: { token: string }) {
                   {queue?.pagination.total ?? 0}
                 </span>
               </div>
-              <div className="bg-rose-50/60 p-3.5 rounded-lg border border-rose-100">
+              <div className="bg-rose-50/60 p-3.5 rounded-md border border-rose-100">
                 <span className="text-xs text-rose-700 font-medium block flex items-center gap-1">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   Vi phạm phát hiện
@@ -486,7 +490,7 @@ function ReviewWorkspace({ token }: { token: string }) {
                     .length ?? 0}
                 </span>
               </div>
-              <div className="bg-amber-50/60 p-3.5 rounded-lg border border-amber-100">
+              <div className="bg-amber-50/60 p-3.5 rounded-md border border-amber-100">
                 <span className="text-xs text-amber-700 font-medium block flex items-center gap-1">
                   <Clock className="w-3.5 h-3.5" />
                   Chưa chắc chắn / Model
@@ -496,7 +500,7 @@ function ReviewWorkspace({ token }: { token: string }) {
                     0}
                 </span>
               </div>
-              <div className="bg-emerald-50/60 p-3.5 rounded-lg border border-emerald-100">
+              <div className="bg-emerald-50/60 p-3.5 rounded-md border border-emerald-100">
                 <span className="text-xs text-emerald-700 font-medium block flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   Đạt (Mẫu kiểm tra)
@@ -511,7 +515,7 @@ function ReviewWorkspace({ token }: { token: string }) {
           </div>
 
           {/* Submissions & Constraints Table */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="text-sm font-semibold text-slate-800">
                 {all
@@ -523,13 +527,14 @@ function ReviewWorkspace({ token }: { token: string }) {
                 </span>
               </div>
               <div className="w-full sm:w-64 relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
                   value={submissionSearch}
                   onChange={(e) => setSubmissionSearch(e.target.value)}
                   placeholder="Lọc mã bài nộp, ràng buộc..."
-                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+                  style={{ paddingLeft: "32px" }}
+                  className="w-full pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
                 />
               </div>
             </div>
@@ -538,25 +543,28 @@ function ReviewWorkspace({ token }: { token: string }) {
               <table className="w-full text-left text-sm text-slate-700">
                 <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
                   <tr>
-                    <th scope="col" className="px-5 py-3.5">
+                    <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                       Mã bài nộp
                     </th>
-                    <th scope="col" className="px-5 py-3.5">
+                    <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                       Thời gian nộp
                     </th>
-                    <th scope="col" className="px-5 py-3.5">
+                    <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                       Ràng buộc kiểm tra
                     </th>
-                    <th scope="col" className="px-5 py-3.5">
+                    <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                       Đề xuất hệ thống
                     </th>
-                    <th scope="col" className="px-5 py-3.5">
+                    <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                       Mức trừ
                     </th>
-                    <th scope="col" className="px-5 py-3.5">
+                    <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                       Trạng thái
                     </th>
-                    <th scope="col" className="px-5 py-3.5 text-right">
+                    <th
+                      scope="col"
+                      className="px-5 py-3.5 text-right whitespace-nowrap"
+                    >
                       Thao tác
                     </th>
                   </tr>
@@ -594,7 +602,7 @@ function ReviewWorkspace({ token }: { token: string }) {
                         onClick={() => selectReview(item.reviewId)}
                         className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
                       >
-                        <td className="px-5 py-3.5 font-mono text-xs">
+                        <td className="px-5 py-3.5 font-mono text-xs whitespace-nowrap">
                           <span
                             className="bg-slate-100 px-2 py-1 rounded text-slate-700 font-semibold"
                             title={item.submissionId}
@@ -615,17 +623,17 @@ function ReviewWorkspace({ token }: { token: string }) {
                         </td>
                         <td className="px-5 py-3.5 whitespace-nowrap">
                           {item.verdict === "violation" ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
                               <AlertTriangle className="w-3 h-3" />
                               Vi phạm
                             </span>
                           ) : item.verdict === "pass" ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
                               <CheckCircle2 className="w-3 h-3" />
                               Đạt
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
                               <Clock className="w-3 h-3" />
                               Cần kiểm tra
                             </span>
@@ -636,15 +644,15 @@ function ReviewWorkspace({ token }: { token: string }) {
                         </td>
                         <td className="px-5 py-3.5 whitespace-nowrap">
                           {item.status === "completed" ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 whitespace-nowrap">
                               ✓ Đã duyệt
                             </span>
                           ) : item.sampledPass ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 whitespace-nowrap">
                               🔍 Mẫu kiểm tra
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 whitespace-nowrap">
                               ⏳ Chờ duyệt
                             </span>
                           )}
@@ -656,7 +664,7 @@ function ReviewWorkspace({ token }: { token: string }) {
                               e.stopPropagation();
                               selectReview(item.reviewId);
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer"
+                            className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer whitespace-nowrap"
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Thẩm định</span>
@@ -867,11 +875,11 @@ function ReviewEditor({
         </p>
       ) : (
         <>
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-800">
+                  <span className="px-2.5 py-0.5 rounded text-xs font-bold bg-slate-200 text-slate-800">
                     {detail.constraintId}
                   </span>
                   <span className={`review-badge review-${detail.verdict}`}>
@@ -1066,7 +1074,7 @@ function ReviewEditor({
                 </p>
               </div>
               {detail.decision && (
-                <span className="text-xs px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">
+                <span className="text-xs px-2.5 py-1 rounded bg-slate-100 text-slate-700 font-medium">
                   Đã có quyết định: {verdictName[detail.decision.verdict]}
                 </span>
               )}

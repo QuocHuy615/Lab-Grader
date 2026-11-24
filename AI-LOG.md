@@ -1280,6 +1280,28 @@ Rejected: Removing decorative form input icons.
 
 Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
 
+## 2026-11-24 — Reduce global border radius and prevent status text wrapping
+
+Tool: Antigravity.
+
+Asked for: Reduce border radius across application components (cards, pills, buttons, badges) to remove excessive roundness, and prevent awkward text wrapping on the "Đang mở" status badge, "Duyệt lab" action button, and table cells in the review queue.
+
+Changed:
+
+1. Global Border Radius System (`global.css`, `card.tsx`):
+   - Reduced `--radius-sm` from 6px to 4px, `--radius-md` from 10px to 6px, `--radius-lg` from 14px to 8px, and `--radius-xl` from 20px to 10px.
+   - Replaced full pill radius (`var(--radius-full)`) with sleek, modern corner radii (`var(--radius-sm)`: 4px) on `.badge-pill`, `.badge-version`, `.role-pill`, `.role-badge-sm`, `.system-status-indicator`, `.auth-logo-badge`, `.demo-chip`, `.step-badge-actor`, `.status-pill`, `.review-count`, `.review-badge`, and `.submission-status-pill`.
+   - Updated Card component default radius from `rounded-xl` to `rounded-lg`.
+2. Text Wrapping and Alignment in Reviews Page (`ReviewsPage.tsx`):
+   - Added `whitespace-nowrap` to table headers and all key table cells in both Labs overview (View 1) and Submissions table (View 2), ensuring status badges ("Đang mở", "Đã đóng", "Sắp mở"), action buttons ("Duyệt lab", "Thẩm định"), lab identifiers, class tags, dates, and deduction scores stay strictly on a single line.
+   - Changed badges in `ReviewsPage.tsx` from `rounded-full` to `rounded` (4px).
+   - Fixed search input text overlap with search icons by explicitly applying `paddingLeft` inline (`style={{ paddingLeft: "36px" }}` in View 1 and `style={{ paddingLeft: "32px" }}` in View 2), overriding global input padding defaults.
+   - Reduced container rounding across review cards from `rounded-xl` to `rounded-lg` and inputs/buttons to `rounded-md`.
+
+Rejected: Modifying backend review validation or creating custom CSS reset overrides.
+
+Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
+
 ## 2026-11-24 — Combined local development launcher
 
 Tool: Codex.

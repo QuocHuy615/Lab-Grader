@@ -184,7 +184,7 @@ export function HomePage() {
         <p className="hero-description">
           Kết hợp sức mạnh biên dịch của <strong>Docker Sandbox</strong> cô lập
           an toàn, phân tích ràng buộc thuật toán thông minh qua{" "}
-          <strong>Gemini AI</strong>, và quyền kiểm soát tối thượng của{" "}
+          <strong>AI</strong>, và quyền kiểm soát tối thượng của{" "}
           <strong>Trợ giảng (TA)</strong> trước khi công bố điểm.
         </p>
 
