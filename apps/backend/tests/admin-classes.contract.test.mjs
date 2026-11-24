@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { request } from "node:http";
 import { test } from "node:test";
 import { createApp } from "../src/app.ts";
 
@@ -75,23 +76,56 @@ async function call({
   }).listen(0, "127.0.0.1");
   await once(server, "listening");
   try {
-    const r = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {
-      method,
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(body !== undefined || raw !== undefined
-          ? { "Content-Type": "application/json" }
-          : {}),
-        ...headers,
-      },
-      body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+    const payload =
+      raw ?? (body === undefined ? undefined : JSON.stringify(body));
+    // Preserve an explicit empty query; fetch normalizes away the trailing '?'.
+    return await new Promise((resolve, reject) => {
+      const req = request(
+        {
+          hostname: "127.0.0.1",
+          port: server.address().port,
+          path,
+          method,
+          headers: {
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(body !== undefined || raw !== undefined
+              ? { "Content-Type": "application/json" }
+              : {}),
+            ...headers,
+            ...(payload !== undefined
+              ? { "Content-Length": Buffer.byteLength(payload) }
+              : {}),
+          },
+        },
+        (res) => {
+          const chunks = [];
+          res.on("data", (chunk) => chunks.push(chunk));
+          res.on("error", reject);
+          res.on("end", () => {
+            try {
+              resolve({
+                status: res.statusCode,
+                headers: new Headers(
+                  Object.entries(res.headers).map(([key, value]) => [
+                    key,
+                    Array.isArray(value) ? value.join(", ") : (value ?? ""),
+                  ]),
+                ),
+                body:
+                  method === "HEAD"
+                    ? undefined
+                    : JSON.parse(Buffer.concat(chunks).toString()),
+                calls,
+              });
+            } catch (error) {
+              reject(error);
+            }
+          });
+        },
+      );
+      req.on("error", reject);
+      req.end(payload);
     });
-    return {
-      status: r.status,
-      headers: r.headers,
-      body: method === "HEAD" ? undefined : await r.json(),
-      calls,
-    };
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

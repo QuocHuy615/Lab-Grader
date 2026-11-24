@@ -1,6 +1,6 @@
 import { ClassStudentValidationError } from "./class-student.types.js";
 
-function emailAddress(value: unknown): string | undefined {
+export function emailAddress(value: unknown): string | undefined {
   if (typeof value !== "string") return;
   const email = value.trim().toLowerCase();
   if (

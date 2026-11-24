@@ -8,6 +8,7 @@ import { problem } from "./shared/http/problem.js";
 import { handleError } from "./shared/http/error.middleware.js";
 import { createCatalogRouter } from "./modules/catalog/catalog.routes.js";
 import { createClassStudentRouter } from "./modules/classes/class-student.routes.js";
+import { createAdminClassRouter } from "./modules/classes/admin-class.routes.js";
 
 export function createApp(dependencies: AppDependencies) {
   const app = express();
@@ -18,6 +19,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use(createAuthRouter(dependencies));
   app.use(createCatalogRouter(dependencies));
   app.use(createClassStudentRouter(dependencies));
+  app.use(createAdminClassRouter(dependencies));
   app.use(createReviewRouter(dependencies));
   app.use(createLabRouter(dependencies));
   app.use(createSubmissionRouter(dependencies));

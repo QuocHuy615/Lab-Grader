@@ -6,6 +6,7 @@ import type { SubmissionStore } from "./modules/submissions/submission.types.js"
 import type { TaReviewStore } from "./modules/reviews/ta-review.types.js";
 import type { CatalogStore } from "./modules/catalog/catalog.types.js";
 import type { ClassStudentStore } from "./modules/classes/class-student.types.js";
+import type { AdminClassStore } from "./modules/classes/admin-class.types.js";
 
 export interface AppDependencies {
   labs: readonly Lab[];
@@ -20,5 +21,6 @@ export interface AppDependencies {
   reviewStore?: TaReviewStore;
   catalogStore?: CatalogStore;
   classStudentStore?: ClassStudentStore;
+  adminClassStore?: AdminClassStore;
   now?: () => Date;
 }
