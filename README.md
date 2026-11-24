@@ -78,9 +78,11 @@ tests. The HTTP entry point loads root `.env` and `.env.database` and wires
 `DATABASE_URL` to the app-role repository and database session authenticator.
 Generated test passwords are in ignored `.secrets/test-accounts.json`; do not
 commit/share that file or include it in a submission zip. Seed creates one admin,
-two TAs in different classes and two students in the first TA's class. Reruns do
+two TAs in different classes and two students in the first TA's class. TA1 also
+belongs to class-pa3-c (three seeded classes in total). Reruns do
 not rotate passwords. demo-ta remains a PA2 review-only synthetic token. Browser
-tokens are kept in memory, so refreshing requires login again. See the
+credentials survive reload in per-tab sessionStorage; /auth/me verifies current
+identity before the page opens. Expiry remains one hour after login. See the
 [authentication contract](docs/contract/auth.md).
 See [the create-lab contract](docs/contract/create-lab.md) for request/response.
 
@@ -123,7 +125,7 @@ these pages browse classes to which the user already belongs. See
    fails. A completed submission shows AC/WA/TLE/MLE/RE/CE and each test verdict
    (CE runs no tests). Use **Tra cứu ngay** with the saved submission ID to
    reload results or resume after a connection error. Another student's result
-   is not accessible. Refresh requires login again.
+   is not accessible. Reload restores an active session after server verification.
 
 POST `/labs/{labId}/submissions` returns 202 only after the original source and
 unique `judge_jobs` row commit together. GET `/submissions/{submissionId}` returns

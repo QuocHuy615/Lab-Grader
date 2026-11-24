@@ -1167,3 +1167,45 @@ filtering, preselected creation form, submit/review links, closed-lab restrictio
 logout cleanup and 320/390/768/1440px widths without page overflow. No screenshots
 or live model calls were used. Lint, format:check, both typechecks and builds
 passed. Public deployment was not changed.
+
+## 2026-11-24 — Reload-safe sessions and another TA1 class
+
+Tool: Codex.
+
+Changed browser authentication from memory-only to per-tab sessionStorage
+containing only the opaque token and original expiry. Reload calls /auth/me
+before showing authenticated pages, so current role/class membership comes from
+PostgreSQL rather than a cached user profile. Restore preserves expiry, cancels
+late responses and has a ten-second timeout. A network/server failure keeps the
+credential behind a retry/sign-in screen; invalid, revoked or expired sessions
+are cleared. Logout and explicit local clear remove persistence. Blocked storage
+falls back to memory; failed writes remove old credentials when possible.
+Updated the auth contract and local usage documentation.
+
+Extended the idempotent seed with class-pa3-c assigned to TA1, alongside their
+existing class-pa3-a. TA2 remains in class-pa3-b and both students remain in A.
+No passwords, roles or existing class owners are overwritten. Updated exact
+seed counts/membership expectations and added real-HTTP assertions that TA1 can
+create in C while TA2 cannot. Restored both TA1 memberships in the existing
+permission-change test cleanup. Applied the seed to the configured local database;
+it reported five accounts and three classes without printing passwords.
+
+Corrections: New persistence tests first failed because the helper did not exist.
+Fixed the retry screen retaining its old error when the stored credential expired
+before retry. Added a quota-error case to prevent retaining a previous account's
+credential after a failed write. An early browser probe asserted storage removal
+before asynchronous logout completed; its raw-value assertion printed a test
+token on failure. Changed the probe to await the signed-out UI and use boolean
+checks, and verified all browser-probe sessions were revoked. No token or password
+was added to repository files. One existing Gemini HTTP stand-in test timed out
+when checks ran concurrently; the unchanged full suite passed on an isolated
+rerun. No test assertions, eval examples or labels were loosened.
+
+Validation: 579 unit/HTTP tests, including eight persistence cases, and all 85
+PostgreSQL integration tests passed. Lint, format:check, both workspace typechecks
+and both builds passed. Headless Chrome against a temporary HTTP server using the
+real local authentication/catalog repositories verified TA1 login, classes A/C,
+reload without another login or expiry extension, current server identity despite
+fake cached role data, retry after simulated 503/timeout, real server revocation,
+logout cleanup and reload after logout. No screenshots or live model calls were
+used; the public deployment was not changed.

@@ -77,15 +77,15 @@ to service `db:5432` on the Compose network using a separately configured URL;
 
 ## Commands and configuration
 
-| Command              | Purpose                                                              |
-| -------------------- | -------------------------------------------------------------------- |
-| `npm run db:init`    | Generate ignored local credentials once                              |
-| `npm run db:up`      | Start PostgreSQL and wait until healthy; Docker privileges required  |
-| `npm run db:down`    | Stop PostgreSQL without removing its volume                          |
-| `npm run db:migrate` | Apply pending migrations with the database owner                     |
-| `npm run db:check`   | Check connection and lab-table access with the app role              |
-| `npm run db:seed`    | Seed five synthetic accounts and two classes; keep passwords private |
-| `npm run test:db`    | Run real PostgreSQL integration tests in a temporary database        |
+| Command              | Purpose                                                                |
+| -------------------- | ---------------------------------------------------------------------- |
+| `npm run db:init`    | Generate ignored local credentials once                                |
+| `npm run db:up`      | Start PostgreSQL and wait until healthy; Docker privileges required    |
+| `npm run db:down`    | Stop PostgreSQL without removing its volume                            |
+| `npm run db:migrate` | Apply pending migrations with the database owner                       |
+| `npm run db:check`   | Check connection and lab-table access with the app role                |
+| `npm run db:seed`    | Seed five synthetic accounts and three classes; keep passwords private |
+| `npm run test:db`    | Run real PostgreSQL integration tests in a temporary database          |
 
 Database scripts and the HTTP entry point load optional root `.env` first, then
 `.env.database`; existing shell environment variables take precedence over both.
@@ -182,25 +182,25 @@ The seed command generates random passwords into ignored
 the passwords; they are never printed by the command. Keep it out of Git and the
 submission zip. Generate separate passwords on the VPS when deploying.
 
-| Account               | Role    | Class                                  |
-| --------------------- | ------- | -------------------------------------- |
-| admin@leetkob.test    | admin   | Creates/owns the two synthetic classes |
-| ta1@leetkob.test      | ta      | class-pa3-a                            |
-| ta2@leetkob.test      | ta      | class-pa3-b                            |
-| student1@leetkob.test | student | class-pa3-a                            |
-| student2@leetkob.test | student | class-pa3-a                            |
+| Account               | Role    | Class                                    |
+| --------------------- | ------- | ---------------------------------------- |
+| admin@leetkob.test    | admin   | Creates/owns the three synthetic classes |
+| ta1@leetkob.test      | ta      | class-pa3-a, class-pa3-c                 |
+| ta2@leetkob.test      | ta      | class-pa3-b                              |
+| student1@leetkob.test | student | class-pa3-a                              |
+| student2@leetkob.test | student | class-pa3-a                              |
 
 Seed runs in one transaction with an advisory lock. It preserves matching users,
 passwords and class owners, aborts on conflicting identities rather than taking
-them over, and restores the four expected test memberships. It does not delete
+them over, and restores the five expected test memberships. It does not delete
 other data or run automatically at API startup. Do not delete/regenerate the
 credential file for an existing seed; that is not a password-rotation mechanism.
 
 To try the local UI, restart the backend after migrations, start the frontend,
-open `/login` and use TA1. The class selector should offer only class-pa3-a. Create
+open `/login` and use TA1. The class selector offers class-pa3-a and class-pa3-c. Create
 a lab with constraints/tests; success reflects committed PostgreSQL data. Logging
-out invalidates that session server-side. Reloading the browser also requires
-login because its token is only kept in memory. Students/admin can log in but
+out invalidates that session server-side. Reloading the same tab restores an unexpired session by validating it with
+/auth/me; it does not extend the original one-hour expiry. Students/admin can log in but
 cannot create labs. Current screenshots in `docs/evidence/pa3-local-*` document
 local tests only, not public deployment evidence.
 
