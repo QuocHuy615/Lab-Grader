@@ -1,9 +1,13 @@
+import type { JudgeResult } from "../../worker/worker.types.js";
 export interface SubmissionReceipt {
   submissionId: string;
   labId: string;
   language: "cpp17";
   status: "queued" | "running" | "completed" | "failed";
   submittedAt: string;
+}
+export interface SubmissionView extends SubmissionReceipt {
+  result?: JudgeResult;
 }
 
 export interface SubmissionInput {
@@ -17,7 +21,7 @@ export interface SubmissionInput {
 export interface SubmissionStore {
   assertCanSubmit(labId: string, actorId: string): Promise<void>;
   enqueue(input: SubmissionInput): Promise<SubmissionReceipt>;
-  getOwn(submissionId: string, actorId: string): Promise<SubmissionReceipt>;
+  getOwn(submissionId: string, actorId: string): Promise<SubmissionView>;
 }
 
 export class SubmissionError extends Error {
