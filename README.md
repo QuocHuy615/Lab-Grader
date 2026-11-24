@@ -201,15 +201,17 @@ The screenshot in
 `docs/evidence/pa3-local-submission-queued.jpg` shows local intake, not deployment
 or CI evidence.
 
-## Gemini semantic checking
+## Gemini semantic checking (Google or CKEY)
 
 No key is needed for `MODEL_OFF=1` (the default), hard rules or tests. Semantic
 constraints receive unsure/model-off and no provider connection is opened.
-The worker now supports Gemini's generateContent API. Configure only the ignored
-root `.env` when ready to enable real calls:
+The worker and host checker support Google's generateContent API and Gemini
+through CKEY. Configure only the ignored root `.env` when ready to enable calls.
+For Google directly:
 
 ```dotenv
 MODEL_OFF=0
+MODEL_PROVIDER=gemini
 GEMINI_API_KEY=<your API key>
 GEMINI_MODEL=<a model ID available in your AI Studio project>
 MODEL_TIMEOUT_MS=15000
@@ -219,7 +221,30 @@ MODEL_LAB_CALL_LIMIT=200
 Create the API key in [Google AI Studio](https://aistudio.google.com/apikey).
 A Gemini app subscription is separate from API configuration. Choose a model
 that supports generateContent and structured JSON output; no model is silently
-selected or upgraded. Restart `npm run worker:dev` after environment changes.
+selected or upgraded.
+
+For the user's selected Gemini route through CKEY instead:
+
+```dotenv
+MODEL_OFF=0
+MODEL_PROVIDER=ckey
+CKEY_API_KEY=<your CKEY API key>
+CKEY_MODEL=dungcsnd113/gemini-flash-3.8
+MODEL_TIMEOUT_MS=30000
+MODEL_LAB_CALL_LIMIT=200
+```
+
+CKEY uses the fixed `https://api.xah.io/v1/chat/completions` endpoint and Bearer
+authentication, following its [setup documentation](https://ckey.vn/vi/llm-api/setup).
+This is an OpenAI-compatible request format for the selected Gemini model; no
+OpenAI key/account is needed. CKEY requires the exact owner/model ID and its own
+key. Google Free-tier quotas/prices do not describe CKEY billing. Set provider
+spending controls in your account; the application call allowance is not a
+monetary cap. Strict JSON schema is requested and local validation still applies;
+an unsupported route fails closed without retries or a model/provider fallback.
+
+Restart your existing worker (or `npm run dev:all`) after environment changes.
+Do not start a second worker just to reload configuration.
 Never put the key in `VITE_*`, Git, screenshots, logs or the execution sandbox.
 
 Each semantic constraint gets one bounded call after hard rules. Comment tokens
@@ -322,8 +347,8 @@ timeout 10m docker run --rm --network none --memory 512m --memory-swap 512m \
 
 The checker image parses C++ without executing it and accepts only model-off
 mode. Do not pass credentials into it. A live evaluation uses the host CLI and
-separate Docker sandboxes: explicitly configure MODEL_OFF=0, GEMINI_API_KEY,
-GEMINI_MODEL and model limits in the invoking environment (or use Node's explicit
+separate Docker sandboxes: explicitly configure MODEL_OFF=0, the provider/key/model
+settings above and model limits in the invoking environment (or use Node's explicit
 --env-file option). The CLI does not automatically load .env or database settings.
 No live evaluation is performed by tests. The per-problem CLI call allowance is
 per invocation; rerunning consumes a new allowance. Provider billing limits are
@@ -389,9 +414,9 @@ It also preserves usage/IDs returned with rejected/truncated HTTP-200 responses.
 
 Use a dedicated terminal for evaluation. The following environment overrides
 affect that terminal and its children; they do not edit .env or change existing
-worker processes. Close the evaluation terminal afterward. Keep the existing key
-only in ignored .env. No new live generation was run after the user's request
-to diagnose code and leave rerunning to them.
+worker processes. Close the evaluation terminal afterward. Keep the key only
+in ignored .env. Choose the provider configuration above before running; these
+commands do not select a model automatically.
 
 The provider suggested gemini-3.5-flash-lite as the current replacement; its
 [official model page](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
@@ -406,7 +431,7 @@ Set-Location D:\WebAdvance\Lab-Grader
 npm run judge:build
 
 $env:MODEL_OFF = "0"
-$env:GEMINI_MODEL = "gemini-3.5-flash-lite"
+# Provider, key and model come from .env (see the Google/CKEY configuration above).
 $env:MODEL_TIMEOUT_MS = "30000"
 $env:CHECKER_REQUEST_INTERVAL_MS = "13000"
 $env:CHECKER_PROGRESS = "1"

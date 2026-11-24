@@ -32,7 +32,10 @@ Messages are sanitized. Scoring is a separate invocation of unchanged eval.mjs.
 MODEL_OFF defaults to 1. It runs syntax-aware hard rules, emits unsure for every
 semantic constraint, and never constructs a live provider or prepares model input.
 CLI does not automatically load .env or database configuration. Live mode requires
-explicit MODEL_OFF=0 and Gemini settings in the invoking environment. Model calls
+explicit MODEL_OFF=0 and provider settings in the invoking environment:
+MODEL_PROVIDER=gemini (default) with GEMINI_API_KEY/GEMINI_MODEL, or
+MODEL_PROVIDER=ckey with CKEY_API_KEY/CKEY_MODEL. The latter uses the full
+owner/model ID and CKEY's fixed HTTPS chat endpoint. Model calls
 reuse schema, exact-evidence, privacy and timeout guards from the worker. The
 per-problem call allowance applies to this invocation only; production lab limits
 remain in PostgreSQL. CLI reruns are new runs, not a persistent billing cap.

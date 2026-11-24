@@ -1,4 +1,4 @@
-# Semantic constraints and Gemini — version 1
+# Semantic constraints and model providers — version 1
 
 The production pipeline is judge AC, hard rules, then semantic checks. Only IDs
 in the hard-rule report's semantic list may call the model. All hard-rule
@@ -7,7 +7,7 @@ proposal, never a deduction, mark or publication action (FAQ-08/09).
 
 `MODEL_OFF=1` is the default: every semantic constraint becomes unsure with reason
 model-off and no provider connection. Live mode requires explicit configuration
-and a Gemini API key stored only in ignored environment configuration. Unit tests
+and a provider API key stored only in ignored environment configuration. Unit tests
 use fake providers and never call a live model.
 
 Before any live call, the trusted Clang helper removes C++ comment tokens in a
@@ -32,10 +32,24 @@ from worker shutdown/lease loss propagates without completing a proposal. API,
 refusal and output-limit failures become unsure/provider-error. There is no
 automatic retry inside a semantic call. Late adapter results cannot be persisted.
 
-Responses are size limited. Structured output is requested from Gemini, and local
-validation still applies. Keys are sent in the API header to the fixed HTTPS
-Google endpoint, never a query string, browser or C++ sandbox. Redirects are
-rejected. Raw provider failures are not logged.
+Requests and responses are size limited to 256 KiB. Structured JSON output is
+requested; local schema and exact-evidence validation still apply. MODEL_PROVIDER
+defaults to gemini (GEMINI_API_KEY/GEMINI_MODEL, Google's fixed HTTPS
+generateContent endpoint). Explicit MODEL_PROVIDER=ckey selects
+CKEY_API_KEY/CKEY_MODEL and the fixed https://api.xah.io/v1/chat/completions
+endpoint with Bearer authentication. CKEY_MODEL is the full owner/model ID;
+credentials are never silently reused between providers. There is no automatic
+model or provider fallback. CKEY requests one non-streamed choice, a strict JSON
+schema, no tools and at most 2048 output tokens. The system prompt repeats the
+schema and requires raw JSON because intermediary routes may not enforce
+response_format. Markdown-fenced output is still rejected, never repaired.
+Refusals, tool calls, extra choices and non-stop finish reasons fail closed.
+Parsed response ID/model/usage
+remain available on rejected output; missing values stay missing. Completion
+token usage already includes reasoning tokens and is not counted twice.
+Keys never enter a query string, browser or C++ sandbox. Redirects are rejected.
+Raw provider failures are not logged. Both worker and host CLI use the same
+provider selection and semantic guards; model-off constructs neither adapter.
 
 The worker stores semantic reports atomically with the fenced judge completion,
 checking the current statement/constraint snapshot and exact evidence again.
