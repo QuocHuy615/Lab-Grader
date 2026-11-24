@@ -1056,3 +1056,27 @@ existing user-edited log content while normalizing its whitespace.
 
 Rejected: Reintroducing broad global input selectors, redesigning unrelated
 pages or changing login/session behavior to compensate for missing CSS.
+
+## 2026-11-24 — Restore missing CSS rules for Labs page
+
+Tool: Antigravity.
+
+Asked for: Fix the broken styling on the Labs page (`LabsPage.tsx`).
+
+Changed: Restored missing stylesheet rules in `apps/frontend/src/styles/global.css` for `.labs-container`, `.lab-form`, `.card-section-header`, `.step-badge`, `.constraint-list`, `.test-list`, `.dynamic-row-box`, `.row-box-header`, `.tag-constraint-id`, `.tag-test-id`, `.inline-deduction`, `.deduction-unit`, `.form-submit-bar`, `.success-panel`, `.success-header`, `.success-icon-badge`, `.success-meta-grid`, `.meta-box`, `.meta-label`, `.meta-value`, `.success-footer-note`, and responsive layout adjustments at 1024px, 900px, and 600px breakpoints.
+
+Rejected: Modifying existing backend endpoints or altering `LabsPage.tsx` component hierarchy.
+
+Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build:frontend`, and all 521 unit/HTTP tests passed cleanly.
+
+## 2026-11-24 — Restore missing CSS rules for Labs page
+
+Tool: Antigravity.
+
+Asked for: Fix the broken styling on the Labs page (`LabsPage.tsx`).
+
+Changed: Restored missing stylesheet rules in `apps/frontend/src/styles/global.css` for `.labs-container`, `.lab-form`, `.card-section-header`, `.step-badge`, `.constraint-list`, `.test-list`, `.dynamic-row-box`, `.row-box-header`, `.tag-constraint-id`, `.tag-test-id`, `.inline-deduction`, `.deduction-unit`, `.form-submit-bar`, `.success-panel`, `.success-header`, `.success-icon-badge`, `.success-meta-grid`, `.meta-box`, `.meta-label`, `.meta-value`, `.success-footer-note`, and responsive layout adjustments at 1024px, 900px, and 600px breakpoints.
+
+Rejected: Modifying existing backend endpoints or altering `LabsPage.tsx` component hierarchy.
+
+Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build:frontend`, and all 521 unit/HTTP tests passed cleanly.
