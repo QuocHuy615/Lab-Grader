@@ -55,13 +55,11 @@ export function createPostgresClassStudentStore(pool: Pool): ClassStudentStore {
          ORDER BY u.email COLLATE "C" LIMIT 51`,
           [classId, after ?? ""],
         );
-        const items = result.rows
-          .slice(0, 50)
-          .map((row) => ({
-            userId: row.user_id,
-            email: row.email,
-            joinedAt: row.created_at.toISOString(),
-          }));
+        const items = result.rows.slice(0, 50).map((row) => ({
+          userId: row.user_id,
+          email: row.email,
+          joinedAt: row.created_at.toISOString(),
+        }));
         return {
           items,
           nextCursor: result.rows.length > 50 ? items[49].email : null,
