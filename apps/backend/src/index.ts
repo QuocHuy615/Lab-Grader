@@ -8,6 +8,7 @@ import { createAuthService } from "./modules/auth/auth.service.js";
 import { createPostgresSubmissionStore } from "./modules/submissions/submission.repository.js";
 import { createPostgresReviewStore } from "./modules/reviews/ta-review.repository.js";
 import { createPostgresCatalogStore } from "./modules/catalog/catalog.repository.js";
+import { createPostgresClassStudentStore } from "./modules/classes/class-student.repository.js";
 
 loadRootEnv(true);
 
@@ -34,6 +35,7 @@ const app = createApp({
   submissionStore: pool ? createPostgresSubmissionStore(pool) : undefined,
   reviewStore: pool ? createPostgresReviewStore(pool) : undefined,
   catalogStore: pool ? createPostgresCatalogStore(pool) : undefined,
+  classStudentStore: pool ? createPostgresClassStudentStore(pool) : undefined,
 });
 const server = app.listen(Number(portText), "127.0.0.1", (error) => {
   if (error) throw error;

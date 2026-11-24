@@ -12,7 +12,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test",
-    "test:db": "node --import tsx --test integration/database.integration.mjs integration/worker.integration.mjs integration/reviews.integration.mjs integration/catalog.integration.mjs"
+    "test:db": "node --import tsx --test integration/database.integration.mjs integration/worker.integration.mjs integration/reviews.integration.mjs integration/catalog.integration.mjs integration/class-students.integration.mjs"
   },
   "dependencies": {
     "express": "^5.3.0",
