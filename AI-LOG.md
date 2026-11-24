@@ -919,3 +919,27 @@ Rejected: Requiring the user to replace a potentially valid authorization key,
 echoing the environment file for diagnosis, or treating local validation as a
 successful live API test. Reference:
 [Google Gemini API-key documentation](https://ai.google.dev/gemini-api/docs/api-key).
+
+## 2026-11-24 — First authorized live Gemini smoke request
+
+Tool: Codex.
+
+Asked for: Try a real Gemini request with the configured local credential.
+
+Changed: Sent exactly one generateContent request through the production Gemini
+adapter and semantic checker, using a synthetic iterative C++ sum program and a
+recursion constraint. No student identity, private tests or real submission data
+was sent. Source had no comments; the preparation hook returned that same source.
+The call used the configured model and timeout. No worker/queue was started and
+no database or quota-counter state was changed by this isolated smoke check.
+
+Observed: Google returned HTTP 503 after approximately 4.8 seconds. The checker
+produced unsure/provider-error, with empty evidence and null response/model/token
+metadata. Saved the actual sanitized request, outcome and timing in
+docs/evidence/gemini-live-smoke.json. The credential was not printed or stored in
+the artifact. No retry or model substitution was attempted.
+
+Rejected: Calling this a successful model verdict, assuming key/quota validation
+from a 503 response, inventing provider request IDs or token/cost data, or treating
+the single smoke request as a dev-set evaluation. No source/test/label changed;
+only factual local evidence and this log were added.
