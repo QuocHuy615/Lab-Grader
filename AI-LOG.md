@@ -1030,3 +1030,29 @@ format:check, both workspace typechecks and both application builds passed.
 
 Applied migration 007 to the local configured database. Public deployment,
 student test-verdict delivery, checker/eval and publication remain separate work.
+
+## 2026-11-24 — Repair standalone login styles
+
+Tool: Codex.
+
+Asked for: Fix the broken login page layout after the shared UI update.
+
+Changed: Found that the standalone login markup retained its auth classes while
+its matching stylesheet rules were absent from global.css. Restored the auth
+styles in features/auth/login.css and imported that file directly from LoginPage.
+Scoped every selector under auth-page, including input defaults, icons, password
+visibility button, errors and session details. Added small-screen padding, safe
+wrapping for long identities and bounded controls without changing authentication
+or other pages' shared form styles.
+
+Validation: Headless Chrome checked widths 1440, 768, 390, 320 and 844 pixels,
+including landscape height 390. Verified centered/bounded cards, no horizontal
+page overflow, 48px inputs, icon padding and password toggle containment. Checked
+show/hide behavior, demo-email autofill, the error state and a long synthetic
+session identity. All auth requests were intercepted with synthetic responses;
+no real login or model call was made. No screenshots/evidence images were created.
+All 521 unit/HTTP tests, frontend build, lint and both workspace typechecks passed. Formatting preserves
+existing user-edited log content while normalizing its whitespace.
+
+Rejected: Reintroducing broad global input selectors, redesigning unrelated
+pages or changing login/session behavior to compensate for missing CSS.

@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthProvider";
+import "../login.css";
 
 export function LoginPage() {
   const auth = useAuth();
