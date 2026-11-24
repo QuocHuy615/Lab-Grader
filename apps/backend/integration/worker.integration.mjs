@@ -14,6 +14,7 @@ import {
   createModelAllowance,
 } from "../src/worker/worker.repository.ts";
 import { checkHardRules } from "../src/checker/hard-rules.ts";
+import { createApp } from "../src/app.ts";
 
 loadRootEnv(true);
 const databaseName = `leetkob_test_${randomBytes(12).toString("hex")}`;
@@ -121,6 +122,120 @@ const result = {
     { position: 2, verdict: "AC" },
   ],
 };
+for (const verdict of ["AC", "WA", "TLE", "MLE", "RE", "CE"])
+  test(`student GET returns persisted ${verdict} without private judge or AI data`, async () => {
+    const [receipt] = await submit();
+    const claim = await queue.claim(30000);
+    const judged = {
+      verdict,
+      tests:
+        verdict === "CE"
+          ? []
+          : [
+              { position: 1, verdict: "AC" },
+              { position: 2, verdict },
+            ],
+    };
+    assert.equal(await queue.complete(claim, judged), true);
+    if (verdict === "AC")
+      await admin.query(
+        "UPDATE leetkob.judge_results SET hard_rules=$2::jsonb,semantic_review=$2::jsonb WHERE job_id=$1",
+        [claim.jobId, JSON.stringify({ private: "PRIVATE_AI_REPORT" })],
+      );
+    const identities = {
+      owner: { userId: studentId, role: "student", classIds: [] },
+      other: { userId: randomUUID(), role: "student", classIds: [] },
+      ta: { userId: studentId, role: "ta", classIds: [] },
+      admin: { userId: studentId, role: "admin", classIds: [] },
+    };
+    const server = createApp({
+      labs: [],
+      reviews: [],
+      authenticate: (t) => identities[t],
+      submissionStore: createPostgresSubmissionStore(app),
+    }).listen(0, "127.0.0.1");
+    await once(server, "listening");
+    try {
+      const url = `http://127.0.0.1:${server.address().port}/submissions/${receipt.submissionId}`;
+      const response = await fetch(url, {
+        headers: { Authorization: "Bearer owner" },
+      });
+      assert.equal(response.status, 200);
+      const body = await response.json();
+      assert.deepEqual(body, {
+        ...receipt,
+        status: "completed",
+        result: judged,
+      });
+      for (const secret of [
+        "PRIVATE_AI_REPORT",
+        "private input",
+        "private output",
+        "source",
+        "claim_token",
+        "hard_rules",
+        "semantic_review",
+        "deduction",
+        "marks",
+      ])
+        assert.ok(!JSON.stringify(body).includes(secret));
+      assert.equal(
+        (await fetch(url, { headers: { Authorization: "Bearer other" } }))
+          .status,
+        404,
+      );
+      for (const token of ["ta", "admin"])
+        assert.equal(
+          (await fetch(url, { headers: { Authorization: `Bearer ${token}` } }))
+            .status,
+          403,
+        );
+      await app.query(
+        "DELETE FROM leetkob.class_memberships WHERE class_id='class-worker' AND user_id=$1",
+        [studentId],
+      );
+      try {
+        assert.equal(
+          (await fetch(url, { headers: { Authorization: "Bearer owner" } }))
+            .status,
+          403,
+        );
+      } finally {
+        await app.query(
+          "INSERT INTO leetkob.class_memberships(class_id,user_id) VALUES('class-worker',$1)",
+          [studentId],
+        );
+      }
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
+  });
+test("student GET fails closed on corrupted result and omits result for nonterminal state", async () => {
+  const [receipt] = await submit();
+  const claim = await queue.claim(30000);
+  await queue.complete(claim, result);
+  const store = createPostgresSubmissionStore(app);
+  await admin.query(
+    "UPDATE leetkob.judge_jobs SET status='queued' WHERE job_id=$1",
+    [claim.jobId],
+  );
+  assert.deepEqual(
+    await store.getOwn(receipt.submissionId, studentId),
+    receipt,
+  );
+  await admin.query(
+    "UPDATE leetkob.judge_jobs SET status='completed' WHERE job_id=$1",
+    [claim.jobId],
+  );
+  await admin.query(
+    'UPDATE leetkob.judge_results SET tests=\'[{"position":1,"verdict":"AC","input":"PRIVATE"}]\'::jsonb WHERE job_id=$1',
+    [claim.jobId],
+  );
+  await assert.rejects(
+    store.getOwn(receipt.submissionId, studentId),
+    /Invalid judge result/,
+  );
+});
 test("model allowance is atomic across independent pools and survives recreation", async () => {
   await admin.query("DELETE FROM leetkob.model_lab_usage WHERE lab_id=$1", [
     labId,
@@ -709,10 +824,18 @@ test("judging after the deadline remains valid and never changes the counted att
     assert.deepEqual(Object.keys(receipt).sort(), [
       "labId",
       "language",
+      "result",
       "status",
       "submissionId",
       "submittedAt",
     ]);
+    assert.deepEqual(receipt.result, {
+      verdict: "WA",
+      tests: [
+        { position: 1, verdict: "WA" },
+        { position: 2, verdict: "AC" },
+      ],
+    });
   } finally {
     await app.query(
       "UPDATE leetkob.labs SET deadline = '2099-01-01' WHERE lab_id = $1",

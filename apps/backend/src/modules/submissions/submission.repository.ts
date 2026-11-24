@@ -1,9 +1,11 @@
 import type { Pool, PoolClient } from "pg";
 import { withTransaction } from "../../db/pool.js";
+import { validateJudgeResult } from "../../worker/worker.validation.js";
 import {
   SubmissionError,
   type SubmissionReceipt,
   type SubmissionStore,
+  type SubmissionView,
 } from "./submission.types.js";
 
 interface LabWindow {
@@ -92,20 +94,35 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
     },
     async getOwn(submissionId, actorId) {
       // One database snapshot checks ownership, fresh role/membership and status.
-      const result = await pool.query<ReceiptRow & { allowed: boolean }>(
+      const result = await pool.query<
+        ReceiptRow & {
+          allowed: boolean;
+          result_verdict: unknown;
+          result_tests: unknown;
+          test_positions: number[];
+        }
+      >(
         `SELECT s.submission_id, s.lab_id, s.language, s.submitted_at, j.status,
           (u.role = 'student' AND EXISTS (
             SELECT 1 FROM leetkob.class_memberships m WHERE m.class_id = l.class_id AND m.user_id = s.student_id
-          )) AS allowed
+          )) AS allowed, r.verdict AS result_verdict, r.tests AS result_tests,
+          ARRAY(SELECT t.position FROM leetkob.test_cases t WHERE t.lab_id=s.lab_id ORDER BY t.position) AS test_positions
          FROM leetkob.submissions s JOIN leetkob.judge_jobs j USING (submission_id)
          JOIN leetkob.labs l USING (lab_id) JOIN leetkob.users u ON u.user_id = s.student_id
+         LEFT JOIN leetkob.judge_results r ON r.submission_id=s.submission_id AND r.job_id=j.job_id
          WHERE s.submission_id = $1 AND s.student_id = $2`,
         [submissionId, actorId],
       );
       const row = result.rows[0];
       if (!row) throw new SubmissionError("not-found");
       if (!row.allowed) throw new SubmissionError("forbidden");
-      return receipt(row);
+      const view: SubmissionView = receipt(row);
+      if (row.status === "completed")
+        view.result = validateJudgeResult(
+          { verdict: row.result_verdict, tests: row.result_tests },
+          row.test_positions,
+        );
+      return view;
     },
   };
 }

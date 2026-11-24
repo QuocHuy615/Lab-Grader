@@ -222,10 +222,15 @@ test("stopped worker accepts HTTP submission; real worker judges it once across 
   assert.deepEqual(Object.keys(body).sort(), [
     "labId",
     "language",
+    "result",
     "status",
     "submissionId",
     "submittedAt",
   ]);
+  assert.deepEqual(body.result, {
+    verdict: "AC",
+    tests: [{ position: 1, verdict: "AC" }],
+  });
 });
 test("killed real worker leaves scoped orphan; reaper and replacement recover exactly one result", async () => {
   const receipt = await submit(2);
@@ -408,10 +413,15 @@ test("real Accepted submission stores AST violation and exact evidence privately
       assert.deepEqual(Object.keys(own).sort(), [
         "labId",
         "language",
+        "result",
         "status",
         "submissionId",
         "submittedAt",
       ]);
+      assert.deepEqual(own.result, {
+        verdict: accepted ? "AC" : "WA",
+        tests: [{ position: 1, verdict: accepted ? "AC" : "WA" }],
+      });
       assert.equal(own.status, "completed");
     }
   } finally {
@@ -502,13 +512,19 @@ test("real worker stores bounded fake-model proposals after AST, including schem
         { headers: { Authorization: "Bearer synthetic" } },
       );
       assert.equal(response.status, 200);
-      assert.deepEqual(Object.keys(await response.json()).sort(), [
+      const ownResult = await response.json();
+      assert.deepEqual(Object.keys(ownResult).sort(), [
         "labId",
         "language",
+        "result",
         "status",
         "submissionId",
         "submittedAt",
       ]);
+      assert.deepEqual(ownResult.result, {
+        verdict: "AC",
+        tests: [{ position: 1, verdict: "AC" }],
+      });
     }
   } finally {
     await app.query("DELETE FROM leetkob.constraints WHERE lab_id=$1", [labId]);
