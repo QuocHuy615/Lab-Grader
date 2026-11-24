@@ -150,6 +150,13 @@ and per-test verdicts. Private test data and constraint reviews are excluded. Se
 [the submission contract](docs/contract/submissions.md) for the complete policy,
 including FAQ references and deadline boundaries.
 
+Local submission processing needs three running processes: frontend, backend
+and a separate judge worker. The backend only queues jobs; Docker being up does
+not start the worker. If receipts stay queued, keep `npm run worker:dev` running
+in its own terminal. Do not resubmit to restart judging. After a new receipt is
+received, the page scrolls to it; **Xem biên nhận và kết quả** returns to that
+panel from the editor.
+
 Start the worker in another terminal after configuring the database:
 
 ```sh

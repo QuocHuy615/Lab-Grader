@@ -1258,3 +1258,36 @@ errors, add/duplicate feedback, updated count/roster, pagination over 54 student
 resetting pagination after refresh, newly enrolled student lab access, roster
 privacy, foreign-TA denial and 320/390/768/1440px widths without page overflow.
 No screenshots or live model calls were used. Public deployment was not changed.
+
+## 2026-11-24 — Missing submission result diagnosis and visible receipts
+
+Tool: Codex.
+
+Diagnosed four local submissions queued with zero attempts and no running worker.
+Docker and the existing judge image were available. Started the separate local
+worker with the existing database/image/model configuration; did not change
+MODEL_OFF, credentials or sandbox limits. All four jobs completed with AC on their
+first attempt. Verified the newest result through the running student HTTP API
+using a temporary synthetic-account session, then revoked that verification
+session. The response contained only the six permitted fields, AC and five test
+verdicts; no private source, tests or constraint reports were printed.
+
+Made the existing receipt panel focusable and scroll into view once when the
+submission ID changes, so mobile/long-form users see confirmation after intake
+or lookup. Poll updates do not repeatedly move the viewport. Added an explicit
+Xem bien nhan va ket qua button and a sticky-header scroll offset. Documented the
+three-process local workflow and why Docker alone does not consume queued jobs.
+
+Corrections: The first diagnostic query attempted to read status from submissions;
+corrected it to join judge_jobs, which owns processing state. Kept original job
+records and judged them through the existing worker rather than editing statuses
+or inserting invented results. No tests, labels or eval examples were changed.
+
+Validation: 616 unit/HTTP tests passed. Lint, both workspace typechecks and builds
+passed. The changed files pass Prettier; the final full format check flagged a
+concurrent unrelated LabCatalogPage.tsx edit, which was preserved. Headless Chrome with synthetic API responses at
+390px verified one POST, automatic receipt focus/visibility, queued/running/AC
+updates, one scroll during polling, the explicit result-navigation button and
+no horizontal overflow. No screenshots were created. Browser/unit tests did not
+call a live model; the operational worker used the configured application path.
+Public deployment was not changed. The local worker remains running for new jobs.
