@@ -166,8 +166,16 @@ review-queue. Preserve PA2 contract behavior.
   The model-off run is in eval/runs/model-off-2026-11-24: 102 pairs, 0 wrongful,
   15/37 caught (40.54%), 47/102 unsure (46.08%), no missing pairs or provider calls.
   All 55 ban pairs match; semantic pairs stay unsure. Scorer exit 1 is recorded,
-  not bypassed. A committed real-model dev run/cost accounting is still missing.
-  Lint/format/typecheck/build and 641 unit/HTTP tests passed on this continuation.
+  not bypassed. A partial real run is now in
+  eval/runs/gemini-3.6-flash-2026-11-24: 20 attempts, 16 timeout, 3 provider errors,
+  1 valid model decision/provider ID, then HTTP 429; 27 semantic pairs not called.
+  Score: 0 wrongful, 43.24% recall, 45.10% unsure, exit 1. Free tier was confirmed
+  by the user; billing was not accessed and unknown usage remains null. The user
+  authorized a separate gemini-2.5-flash-lite Free-tier fallback run, currently
+  running in eval/runs/gemini-2.5-flash-lite-2026-11-24. Inspect its actual files
+  before claiming completion; the .env/worker model remains unchanged.
+  Added CLI pacing and quota-stop guards; no retries or billing changes.
+  Lint/format/typecheck/build and 645 unit/HTTP tests passed on this continuation.
   Concurrent UI edits were preserved; an initial format failure cleared after
   those files changed. Do not reset Docker or delete unrelated data.
 - Public deployment not verified from this chat. User rented Linux VPS (Ubuntu

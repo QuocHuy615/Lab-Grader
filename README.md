@@ -232,9 +232,9 @@ evidence lines are accepted. No mark is published. See the
 The durable per-lab call allowance includes failed calls and survives restart.
 It is a request limit, not a monetary cap; check provider quotas/billing before
 live use. Token counts, provider response IDs and elapsed time are recorded when
-actually returned. No real-model dev-set run or measured cost per lab has
-been committed yet. A real dev-set run and monetary accounting remain required
-for the full milestone.
+actually returned. A partial Gemini 3.6 Flash Free-tier dev run is committed below;
+timeouts and provider quota prevented complete semantic coverage. Token-price
+arithmetic is recorded separately from an invoice, which was not accessed.
 
 ## Review real submissions as TA
 
@@ -350,6 +350,28 @@ remain unsure. Generation exits 0 and scoring exits 1 because the full recall an
 unsure thresholds are not met in model-off mode. Predictions, empty calls log,
 decision reasons, full scorer report/summary and exact Docker arguments are
 included. This is offline evidence, not a real-model dev-set run.
+
+A first real-model attempt is preserved in
+[eval/runs/gemini-3.6-flash-2026-11-24](eval/runs/gemini-3.6-flash-2026-11-24).
+It generated all 102 predictions but made only 20 model attempts: 16 timeouts,
+three provider errors (including HTTP 429) and one validated model decision.
+After quota, 27 semantic pairs remained unsure/call-limit without further calls.
+The scorer reports 0 wrongful deductions, 16/37 caught (43.24% recall), 46/102
+unsure (45.10%) and exit 1. Only one response has returned provider ID and usage;
+missing metadata is null. This is not a complete successful dev-set model run.
+
+The user confirmed Free tier: its published token tariff gives USD 0 within
+quota. Only 898 input and 820 output/thinking tokens were observed. At the
+[published standard paid rates](https://aistudio.google.com/docs/pricing#gemini-3.6-flash)
+of USD 0.75/3.75 per million input/output tokens, that known response is equivalent
+to USD 0.0037485; the other 19 attempts have unknown usage, so a complete paid
+equivalent is not claimed. Per-call cost rows and 80-submission arithmetic are in
+cost-summary.json/call-costs.jsonl. Quota may prevent serving 80 submissions on
+Free tier; a zero tariff is not capacity evidence.
+
+For paced live CLI runs, CHECKER_REQUEST_INTERVAL_MS spaces request starts outside
+the timeout and CHECKER_PROGRESS=1 prints counts. A provider HTTP 429 closes the
+remaining CLI call allowance. This does not change worker/provider billing.
 
 ## Quality checks
 

@@ -1499,3 +1499,18 @@ review-queue contract item schemas.
 
 Validation: All 645 tests passed. Format check, lint, workspaces typecheck and
 frontend build passed.
+
+## 2026-11-24 — Partial Gemini 3.6 Flash dev evaluation
+
+Tool: Codex.
+
+Changed: Committed the actual Free-tier dev attempt, predictions, prompts/schema,
+provider metadata, scorer reports and cost arithmetic. Twenty calls yielded
+16 timeouts, three provider errors and one valid decision before HTTP 429.
+The other 27 semantic pairs were not called. Unknown usage/IDs remain null.
+
+Rejected: Presenting this as full model coverage, filling missing usage with zero,
+or enabling paid billing to continue. Free tariff is USD 0; invoice is unverified.
+
+Validation: Scorer exit 1: 0 wrongful, 43.24% recall, 45.10% unsure. All 645 tests
+and quality/build checks passed; artifact credential scan passed.
