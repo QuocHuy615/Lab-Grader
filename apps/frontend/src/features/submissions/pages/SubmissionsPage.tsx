@@ -131,7 +131,22 @@ function SubmissionForm({ token }: { token: string }) {
   const [trackingEpoch, setTrackingEpoch] = useState(0);
   const stopTracking = useRef<() => void>(() => {});
   const manualRead = useRef<AbortController | null>(null);
+  const receiptPanel = useRef<HTMLDivElement | null>(null);
   const bytes = new TextEncoder().encode(source).byteLength;
+
+  function revealReceipt() {
+    receiptPanel.current?.focus({ preventScroll: true });
+    receiptPanel.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  // Reveal a newly received/looked-up submission once. Poll updates must not
+  // keep pulling the student away from the editor or scrolling the page.
+  useEffect(() => {
+    if (receipt?.submissionId) revealReceipt();
+  }, [receipt?.submissionId]);
 
   useEffect(() => () => manualRead.current?.abort(), []);
   useEffect(() => {
@@ -447,13 +462,28 @@ function SubmissionForm({ token }: { token: string }) {
                 </>
               )}
             </button>
+            {receipt && (
+              <button
+                type="button"
+                className="btn btn-outline btn-block"
+                onClick={revealReceipt}
+              >
+                Xem biên nhận và kết quả
+              </button>
+            )}
           </form>
         </div>
 
         {/* Right column: Status & Lookup */}
         <div className="submission-sidebar">
           {receipt ? (
-            <div className="form-card receipt-card" role="status">
+            <div
+              className="form-card receipt-card"
+              role="status"
+              aria-label="Biên nhận bài nộp"
+              ref={receiptPanel}
+              tabIndex={-1}
+            >
               <div className="receipt-header">
                 <span className="receipt-badge">BIÊN NHẬN BÀI NỘP</span>
                 <span

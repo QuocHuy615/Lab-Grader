@@ -1,6 +1,9 @@
 .submission-workspace .submission-sidebar {
   min-width: 0;
 }
+.submission-workspace .receipt-card {
+  scroll-margin-top: 100px;
+}
 .submission-result {
   min-width: 0;
   margin-top: 20px;
