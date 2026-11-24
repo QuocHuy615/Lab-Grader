@@ -13,6 +13,7 @@
 
 - For Codex contributions in AI-LOG.md, write only `Tool: Codex.` in the Tool field.
 - Keep AI-LOG.md focused on technical contributions, corrections and validation. Omit Git workflow narratives, revision identifiers and entries solely about committing changes.
+- Do not log conversational Q&A, API-key checks or ad hoc live-model smoke requests in AI-LOG.md. Record implementation changes, fixes and their technical tests instead.
 - Commit each logical implementation part with its relevant tests as work progresses, rather than waiting for the entire task. Do not push or create submission tags unless requested.
 - Within an endpoint or worker feature, commit smaller completed parts (contract/tests, types/validation, repository, orchestration/wiring) as they are implemented; do not wait for every layer to be finished.
 - Follow the [endpoint contract](docs/contract/review-queue.md). Verify role and class ownership before returning review data.
