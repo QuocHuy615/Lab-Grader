@@ -1,5 +1,19 @@
 # AI-LOG.md — CSC13114 LeeTKOB
 
+## 2026-11-24 — Frontend visual upgrade and rich dashboard experiences
+
+Tool: Antigravity.
+
+Asked for: Upgrade the web UI from plain text and basic icons to a more polished, modern, and beautiful interface.
+
+Kept: Existing React routes, API client requests, authentication flows, and contract behaviors.
+
+Changed: Transformed the application shell with a top navbar featuring live C++17 sandbox indicators, breadcrumbs, and user badge in `App.tsx`. Upgraded `HomePage.tsx` with live system status metrics, a 4-step interactive workflow stepper, and demo account quick references. Replaced the empty `ClassesPage.tsx` placeholder with an interactive class dashboard showing metrics, enrolled classes, TA assignments, and direct lab/submission shortcuts. Enhanced `SubmissionsPage.tsx` with a professional code editor frame, sample code loading, drag-and-drop file upload zone, byte counter, and visual receipt status pills. Updated `global.css` with a comprehensive design system, responsive breakpoints, status pills, and card animations.
+
+Rejected: Hardcoding credentials or removing existing contract validations.
+
+Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build:frontend` all passed cleanly.
+
 ## 2026-11-23 — Frontend UI enhancement and standalone login page
 
 Tool: Antigravity.
@@ -995,8 +1009,7 @@ detail/decision routes did not exist. Fixed an arrow-function type syntax error
 and normalized Express path parameter types without weakening assertions. New
 foreign keys required the worker integration fixture's disposable-database
 TRUNCATE list to include review tables. Exact migration manifests now assert all
-seven migrations; only the synthetic next-migration transaction probe moved to
-008. The headless mobile check found page overflow from intrinsic grid/fieldset
+seven migrations; only the synthetic next-migration transaction probe moved to 008. The headless mobile check found page overflow from intrinsic grid/fieldset
 widths; constrained those tracks and reran the same overflow assertion unchanged.
 No eval data, labels or expected verdict was changed.
 

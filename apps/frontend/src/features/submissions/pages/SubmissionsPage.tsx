@@ -5,40 +5,108 @@ import { ApiError } from "../../../lib/api-client";
 import { getSubmission, submitCode } from "../api";
 import type { SubmissionReceipt } from "../types";
 
-const statuses = {
-  queued: "Đang chờ chấm",
-  running: "Đang xử lý",
-  completed: "Đã xử lý",
-  failed: "Xử lý thất bại",
+const statuses: Record<string, { label: string; class: string }> = {
+  queued: { label: "Đang chờ chấm", class: "status-queued" },
+  running: { label: "Đang biên dịch & chấm Sandbox", class: "status-running" },
+  completed: { label: "Đã xử lý xong", class: "status-completed" },
+  failed: { label: "Xử lý thất bại", class: "status-failed" },
 };
+
+const SAMPLE_CODE = `// LeeTKOB Solution C++17
+#include <iostream>
+#include <vector>
+#include <numeric>
+
+int main() {
+    std::ios_base::sync_with_stdio(false);
+    std::cin.tie(NULL);
+
+    int n;
+    if (!(std::cin >> n)) return 0;
+
+    std::vector<long long> a(n);
+    long long sum = 0;
+    for (int i = 0; i < n; ++i) {
+        std::cin >> a[i];
+        sum += a[i];
+    }
+
+    std::cout << sum << "\\n";
+    return 0;
+}
+`;
 
 export function SubmissionsPage() {
   const { session } = useAuth();
   const location = useLocation();
-  if (!session)
+
+  if (!session) {
     return (
-      <section className="form-card">
-        <h1>Nộp bài C++17</h1>
-        <p>Đăng nhập bằng tài khoản sinh viên để nộp bài.</p>
-        <Link
-          to="/login"
-          state={{ returnTo: location.pathname + location.search }}
-          className="btn btn-primary"
-        >
-          Đăng nhập
-        </Link>
-      </section>
+      <div className="submission-auth-guard">
+        <div className="auth-guard-card">
+          <div className="guard-icon">
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+            >
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" y1="12" x2="3" y2="12" />
+            </svg>
+          </div>
+          <h2>Yêu cầu đăng nhập Sinh viên</h2>
+          <p>
+            Bạn cần đăng nhập bằng tài khoản Sinh viên để nộp bài làm C++ và
+            nhận mã biên nhận.
+          </p>
+          <Link
+            to="/login"
+            state={{ returnTo: location.pathname + location.search }}
+            className="btn btn-primary btn-lg"
+          >
+            Đến trang đăng nhập →
+          </Link>
+        </div>
+      </div>
     );
-  if (session.user.role !== "student")
+  }
+
+  if (session.user.role !== "student") {
     return (
-      <section className="form-card">
-        <h1>Nộp bài C++17</h1>
-        <p>
-          Chức năng này dành cho sinh viên. TA chia sẻ mã lab hoặc liên kết nộp
-          bài sau khi tạo lab.
-        </p>
-      </section>
+      <div className="submission-auth-guard">
+        <div className="auth-guard-card">
+          <div className="guard-icon warning">
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <h2>Dành cho tài khoản Sinh viên</h2>
+          <p>
+            Tài khoản hiện tại của bạn là{" "}
+            <strong>{session.user.role.toUpperCase()}</strong>. Chức năng nộp
+            bài thi được cấu hình riêng cho sinh viên thực hành.
+          </p>
+          <Link to="/labs" className="btn btn-outline">
+            Quay lại trang quản lý lab
+          </Link>
+        </div>
+      </div>
     );
+  }
+
   return <SubmissionForm key={session.token} token={session.token} />;
 }
 
@@ -58,26 +126,28 @@ function SubmissionForm({ token }: { token: string }) {
       if (error.status === 401) auth.clear();
       const message =
         error.status === 409
-          ? "Lab chưa mở nhận bài hoặc đã hết hạn nộp."
+          ? "Bài lab chưa mở nhận bài hoặc đã quá hạn chót nộp bài (Deadline)."
           : error.status === 404
-            ? "Không tìm thấy lab hoặc bài nộp bạn được phép xem."
+            ? "Không tìm thấy mã lab hoặc bạn không có quyền xem bài nộp này."
             : error.status === 400 || error.status === 413
-              ? "Kiểm tra mã lab, mã bài và mã nguồn UTF-8 tối đa 64 KiB."
+              ? "Vui lòng kiểm tra mã lab, mã bài nộp và mã nguồn UTF-8 tối đa 64 KiB."
               : error.message;
       setError(message);
-    } else
+    } else {
       setError(
         submitting
-          ? "Chưa xác nhận được máy chủ đã nhận bài. Không tự động gửi lại; giữ nguyên code và kiểm tra kết nối trước khi quyết định nộp lại."
-          : "Không thể tải trạng thái. Vui lòng thử lại.",
+          ? "Chưa xác nhận được máy chủ đã nhận bài. Không tự động gửi lại; vui lòng kiểm tra kết nối mạng."
+          : "Không thể tải trạng thái bài nộp. Vui lòng thử lại.",
       );
+    }
   }
+
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
     setError("");
     if (file.size > 65_536) {
-      setError("File không được vượt quá 64 KiB.");
+      setError("Dung lượng file vượt quá giới hạn 64 KiB.");
       return;
     }
     setBusy(true);
@@ -89,16 +159,19 @@ function SubmissionForm({ token }: { token: string }) {
       if (text.includes("\0")) throw new Error("NUL");
       setSource(text);
     } catch {
-      setError("File phải là mã nguồn UTF-8 không chứa ký tự NUL.");
+      setError(
+        "File tải lên phải là mã nguồn UTF-8 hợp lệ và không chứa ký tự NUL.",
+      );
     } finally {
       setBusy(false);
     }
   }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     if (!/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId.trim())) {
-      setError("Mã lab không hợp lệ.");
+      setError("Mã bài lab không hợp lệ (định dạng đúng: lab-...).");
       return;
     }
     if (
@@ -107,9 +180,7 @@ function SubmissionForm({ token }: { token: string }) {
       /[\uD800-\uDFFF]/u.test(source) ||
       source.includes("\0")
     ) {
-      setError(
-        "Mã nguồn phải là UTF-8 không rỗng, tối đa 64 KiB và không chứa NUL.",
-      );
+      setError("Mã nguồn phải là chuỗi UTF-8 không rỗng, tối đa 64 KiB.");
       return;
     }
     setBusy(true);
@@ -123,11 +194,12 @@ function SubmissionForm({ token }: { token: string }) {
       setBusy(false);
     }
   }
+
   async function refresh(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     if (!/^sub-[a-f0-9]{32}$/.test(lookup.trim())) {
-      setError("Mã bài nộp không hợp lệ.");
+      setError("Mã bài nộp không đúng định dạng (định dạng đúng: sub-...).");
       return;
     }
     setBusy(true);
@@ -139,117 +211,270 @@ function SubmissionForm({ token }: { token: string }) {
       setBusy(false);
     }
   }
+
   return (
-    <div className="labs-container">
+    <div className="submission-workspace">
       <header className="page-header">
-        <span className="eyebrow">Sinh viên</span>
-        <h1>Nộp bài C++17</h1>
-        <p>
-          Dùng mã lab hoặc liên kết do TA cung cấp. Mỗi lần nộp thành công là
-          một bài nộp mới.
+        <span className="eyebrow">CỔNG NỘP BÀI THỰC HÀNH</span>
+        <h1>Nộp bài mã nguồn C++17</h1>
+        <p className="page-description">
+          Nhập mã lab do Trợ giảng cung cấp, dán code hoặc tải file{" "}
+          <code>.cpp</code> lên để chấm tự động qua Docker Sandbox.
         </p>
       </header>
-      <form className="form-card" onSubmit={submit}>
-        <div className="form-group">
-          <label htmlFor="submission-lab">Mã lab</label>
-          <input
-            id="submission-lab"
-            value={labId}
-            onChange={(event) => setLabId(event.target.value)}
-            placeholder="lab-…"
-            required
-            disabled={busy}
-          />
+
+      <div className="submission-grid">
+        {/* Left column: Submit code */}
+        <div className="submission-main">
+          <form className="form-card submission-card" onSubmit={submit}>
+            <div className="card-top-bar">
+              <div className="editor-file-badge">
+                <span className="file-icon">&lt;/&gt;</span>
+                <span className="file-title">main.cpp</span>
+                <span className="compiler-tag">g++ 12 • -std=c++17 -O2</span>
+              </div>
+              <button
+                type="button"
+                className="btn-link-action"
+                onClick={() => setSource(SAMPLE_CODE)}
+              >
+                + Tải code mẫu
+              </button>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="submission-lab">Mã bài Lab (Nhận từ TA)</label>
+              <input
+                id="submission-lab"
+                className="font-mono"
+                value={labId}
+                onChange={(event) => setLabId(event.target.value)}
+                placeholder="ví dụ: lab-example-01"
+                required
+                disabled={busy}
+              />
+            </div>
+
+            <div className="file-upload-zone">
+              <input
+                id="submission-file"
+                type="file"
+                accept=".cpp,.cc,.cxx,.txt"
+                onChange={upload}
+                disabled={busy}
+                className="hidden-file-input"
+              />
+              <label htmlFor="submission-file" className="file-upload-label">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>
+                  Kéo thả file C++ vào đây hoặc{" "}
+                  <strong>nhấn để chọn file</strong>
+                </span>
+                <span className="upload-hint">
+                  Hỗ trợ .cpp, .cc, .cxx (Tối đa 64 KiB)
+                </span>
+              </label>
+            </div>
+
+            <div className="form-group">
+              <div className="source-label-row">
+                <label htmlFor="submission-source">
+                  Trình soạn thảo mã nguồn
+                </label>
+                <span
+                  className={`byte-counter ${bytes > 65536 ? "byte-overflow" : ""}`}
+                >
+                  {bytes.toLocaleString("vi-VN")} / 65.536 byte UTF-8
+                </span>
+              </div>
+              <div className="editor-frame">
+                <textarea
+                  id="submission-source"
+                  className="code-editor-area"
+                  rows={15}
+                  spellCheck={false}
+                  placeholder="// Nhập hoặc dán toàn bộ mã nguồn bài giải C++ vào đây...&#10;#include <iostream>&#10;&#10;int main() {&#10;    std::cout << 42 << std::endl;&#10;    return 0;&#10;}"
+                  value={source}
+                  onChange={(event) => setSource(event.target.value)}
+                  disabled={busy}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="submission-notice-box">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <p>
+                Mã nguồn sẽ được biên dịch và chạy trong Docker Sandbox cô lập.
+                Hệ thống tự động loại bỏ thông tin cá nhân và chú thích trước
+                khi chuyển cho mô hình AI kiểm tra ràng buộc thuật toán.
+              </p>
+            </div>
+
+            {error && (
+              <div className="auth-alert error" role="alert">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              className="btn btn-primary btn-lg btn-block"
+              type="submit"
+              disabled={busy || !source.trim() || bytes > 65_536}
+            >
+              {busy ? (
+                <>
+                  <span className="spinner" />
+                  <span>Đang gửi mã nguồn lên hệ thống…</span>
+                </>
+              ) : (
+                <>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <polyline points="16 18 22 12 16 6" />
+                    <polyline points="8 6 2 12 8 18" />
+                  </svg>
+                  <span>Nộp bài chấm Sandbox</span>
+                </>
+              )}
+            </button>
+          </form>
         </div>
-        <div className="form-group">
-          <label htmlFor="submission-file">
-            Chọn file C++ UTF-8 (tùy chọn)
-          </label>
-          <input
-            id="submission-file"
-            type="file"
-            accept=".cpp,.cc,.cxx,.txt"
-            onChange={upload}
-            disabled={busy}
-          />
+
+        {/* Right column: Status & Lookup */}
+        <div className="submission-sidebar">
+          {receipt ? (
+            <div className="form-card receipt-card" role="status">
+              <div className="receipt-header">
+                <span className="receipt-badge">BIÊN NHẬN BÀI NỘP</span>
+                <span
+                  className={`status-pill ${statuses[receipt.status]?.class ?? ""}`}
+                >
+                  {statuses[receipt.status]?.label ?? receipt.status}
+                </span>
+              </div>
+
+              <div className="receipt-details">
+                <div className="receipt-item">
+                  <span className="receipt-label">Mã bài nộp:</span>
+                  <span className="receipt-value font-mono selectable">
+                    {receipt.submissionId}
+                  </span>
+                </div>
+                <div className="receipt-item">
+                  <span className="receipt-label">Mã bài lab:</span>
+                  <span className="receipt-value font-mono">
+                    {receipt.labId}
+                  </span>
+                </div>
+                <div className="receipt-item">
+                  <span className="receipt-label">Thời điểm nhận:</span>
+                  <span className="receipt-value">
+                    {new Date(receipt.submittedAt).toLocaleString("vi-VN")}
+                  </span>
+                </div>
+              </div>
+
+              <div className="receipt-tip">
+                <p>
+                  💡 Hãy lưu lại <strong>Mã bài nộp</strong> ở trên để tra cứu
+                  tiến trình chấm sau này.
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div className="form-card receipt-placeholder">
+              <div className="ph-icon">
+                <svg
+                  width="36"
+                  height="36"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                  <polyline points="10 9 9 9 8 9" />
+                </svg>
+              </div>
+              <h3>Biên nhận nộp bài</h3>
+              <p>
+                Sau khi nộp thành công, thông tin mã bài và trạng thái chấm sẽ
+                xuất hiện tại đây.
+              </p>
+            </div>
+          )}
+
+          {/* Lookup submission */}
+          <form className="form-card lookup-card" onSubmit={refresh}>
+            <h3>Tra cứu trạng thái bài nộp</h3>
+            <p className="lookup-desc">
+              Kiểm tra kết quả chạy của một bài nộp đã gửi trước đó.
+            </p>
+            <div className="form-group">
+              <input
+                id="submission-lookup"
+                className="font-mono"
+                value={lookup}
+                onChange={(event) => setLookup(event.target.value)}
+                placeholder="Nhập mã: sub-..."
+                required
+                disabled={busy}
+              />
+            </div>
+            <button
+              className="btn btn-outline btn-block"
+              type="submit"
+              disabled={busy || !lookup.trim()}
+            >
+              Tra cứu ngay
+            </button>
+          </form>
         </div>
-        <div className="form-group">
-          <label htmlFor="submission-source">Mã nguồn C++17</label>
-          <textarea
-            id="submission-source"
-            className="code-editor-area"
-            rows={16}
-            spellCheck={false}
-            value={source}
-            onChange={(event) => setSource(event.target.value)}
-            disabled={busy}
-            required
-          />
-          <span className="field-hint">
-            {bytes.toLocaleString("vi-VN")} / 65.536 byte UTF-8
-          </span>
-        </div>
-        <p className="field-hint">
-          Bài Accepted sẽ được soát ràng buộc bằng luật cứng và mô hình. Bình
-          luận và thông tin định danh được loại bỏ trước khi gửi mô hình. Khoản
-          trừ chỉ được công bố sau khi TA duyệt. Bài cuối cùng trước hạn được
-          tính, kể cả khi không Accepted.
-        </p>
-        <button
-          className="btn btn-primary"
-          type="submit"
-          disabled={busy || !source.trim() || bytes > 65_536}
-        >
-          {busy ? "Đang xử lý…" : "Nộp bài"}
-        </button>
-      </form>
-      {error && (
-        <div className="auth-alert error" role="alert">
-          {error}
-        </div>
-      )}
-      {receipt && (
-        <section
-          className="form-card"
-          role="status"
-          aria-label="Biên nhận bài nộp"
-        >
-          <h2>{statuses[receipt.status]}</h2>
-          <dl className="submission-receipt">
-            <dt>Mã bài nộp</dt>
-            <dd>{receipt.submissionId}</dd>
-            <dt>Mã lab</dt>
-            <dd>{receipt.labId}</dd>
-            <dt>Thời điểm nhận</dt>
-            <dd>{new Date(receipt.submittedAt).toLocaleString("vi-VN")}</dd>
-          </dl>
-          <p>
-            Giữ mã bài nộp để tra cứu lại. Trạng thái xử lý không phải kết quả
-            chấm hay điểm số.
-          </p>
-        </section>
-      )}
-      <form className="form-card" onSubmit={refresh}>
-        <h2>Tra cứu bài đã nộp</h2>
-        <div className="form-group">
-          <label htmlFor="submission-lookup">Mã bài nộp của bạn</label>
-          <input
-            id="submission-lookup"
-            value={lookup}
-            onChange={(event) => setLookup(event.target.value)}
-            placeholder="sub-…"
-            required
-            disabled={busy}
-          />
-        </div>
-        <button
-          className="btn btn-outline"
-          type="submit"
-          disabled={busy || !lookup.trim()}
-        >
-          Tải trạng thái
-        </button>
-      </form>
+      </div>
     </div>
   );
 }

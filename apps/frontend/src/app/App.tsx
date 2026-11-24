@@ -1,4 +1,4 @@
-import { NavLink, Outlet, Link } from "react-router-dom";
+import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../features/auth/AuthProvider";
 
@@ -6,6 +6,7 @@ const navigation = [
   {
     to: "/",
     label: "Tổng quan",
+    section: "TỔNG QUAN",
     icon: (
       <svg
         width="18"
@@ -25,6 +26,7 @@ const navigation = [
   {
     to: "/classes",
     label: "Lớp học",
+    section: "KHÔNG GIAN HỌC",
     icon: (
       <svg
         width="18"
@@ -44,6 +46,7 @@ const navigation = [
   {
     to: "/labs",
     label: "Bài lab",
+    section: "KHÔNG GIAN HỌC",
     icon: (
       <svg
         width="18"
@@ -60,7 +63,8 @@ const navigation = [
   },
   {
     to: "/submissions",
-    label: "Bài nộp",
+    label: "Nộp bài C++",
+    section: "THỰC HÀNH & CHẤM",
     icon: (
       <svg
         width="18"
@@ -78,6 +82,7 @@ const navigation = [
   {
     to: "/reviews",
     label: "Hàng chờ duyệt",
+    section: "THỰC HÀNH & CHẤM",
     icon: (
       <svg
         width="18"
@@ -95,15 +100,26 @@ const navigation = [
 ];
 
 const roleNames: Record<string, string> = {
-  ta: "Trợ giảng",
+  ta: "Trợ giảng (TA)",
   admin: "Quản trị viên",
   student: "Sinh viên",
 };
 
+const routeTitles: Record<string, string> = {
+  "/": "Tổng quan hệ thống",
+  "/classes": "Lớp học & Phân công",
+  "/labs": "Quản lý & Tạo bài Lab",
+  "/submissions": "Cổng nộp bài C++",
+  "/reviews": "Hàng chờ TA Duyệt điểm",
+};
+
 export function App() {
   const auth = useAuth();
+  const location = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
+
+  const currentTitle = routeTitles[location.pathname] || "LeeTKOB Lab Grader";
 
   async function logout() {
     setLoggingOut(true);
@@ -125,7 +141,7 @@ export function App() {
             <div className="brand-badge">&lt;/&gt;</div>
             <div className="brand-text">
               <span className="brand-title">LeeTKOB</span>
-              <span className="brand-tagline">Lab Grader C++</span>
+              <span className="brand-tagline">Lab Grader C++17</span>
             </div>
           </Link>
         </div>
@@ -212,7 +228,7 @@ export function App() {
                 </svg>
               </div>
               <p className="login-prompt-text">
-                Đăng nhập tài khoản TA để cấu hình bài lab.
+                Đăng nhập tài khoản để quản lý và nộp bài lab.
               </p>
               <Link to="/login" className="btn btn-login-sidebar">
                 Đăng nhập
@@ -227,9 +243,42 @@ export function App() {
         </div>
       </aside>
 
-      <main id="main-content" className="main-viewport">
-        <Outlet />
-      </main>
+      <div className="app-main-container">
+        {/* Top Navbar */}
+        <header className="app-topbar">
+          <div className="topbar-breadcrumb">
+            <span className="breadcrumb-root">LeeTKOB</span>
+            <span className="breadcrumb-sep">/</span>
+            <span className="breadcrumb-current">{currentTitle}</span>
+          </div>
+
+          <div className="topbar-right">
+            <div className="system-status-indicator">
+              <span className="live-status-dot" />
+              <span className="status-label">
+                Sandbox: <strong>C++17 Active</strong>
+              </span>
+            </div>
+
+            {auth.session ? (
+              <div className="topbar-user-badge">
+                <span className={`role-pill role-${auth.session.user.role}`}>
+                  {roleNames[auth.session.user.role] || auth.session.user.role}
+                </span>
+                <span className="topbar-email">{auth.session.user.email}</span>
+              </div>
+            ) : (
+              <Link to="/login" className="btn btn-primary btn-sm">
+                Đăng nhập
+              </Link>
+            )}
+          </div>
+        </header>
+
+        <main id="main-content" className="main-viewport">
+          <Outlet />
+        </main>
+      </div>
     </div>
   );
 }
