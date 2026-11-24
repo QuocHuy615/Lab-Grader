@@ -157,6 +157,9 @@ review-queue. Preserve PA2 contract behavior.
   specs contains only the two PDFs and FAQ. Locate official source or ask for
   missing dataset rather than fabricate it. Standalone eval checker/Dockerfile
   and committed real-model dev run remain major PA3 work to verify/complete.
+  On this continuation the user confirmed those are all currently supplied
+  materials. Official dataset layout/eval source is still unavailable; do not
+  repeatedly ask for the same missing files or invent an official schema.
 - Public deployment not verified from this chat. User rented Linux VPS (Ubuntu
   24.04, 4 vCPU, ~4GB RAM, 30GB disk), configured deploy/SSH and Docker earlier.
   No verified URL/IP available here. Do not claim local Docker is public hosting.
@@ -174,12 +177,18 @@ to launch frontend+backend+worker and stop them together on Ctrl+C. Existing
 `npm run dev` should retain its backend-only meaning. On VPS use an appropriate
 service manager/restart policy; no systemd/Compose application service was added.
 
-concurrently 10.0.7 is installed, its CLI version works, and current HEAD already
-declares it in devDependencies. Node requirement >=22 matches project runtime.
-The interrupted npm install finished successfully; no pending npm install was
-observed. `dev:all` has NOT been added or smoke-tested. Check current package.json
-and lockfile before changes. Check actual CLI flags/help, Windows quoting and
-process cleanup rather than writing a custom shell supervisor unnecessarily.
+Update later on 2026-11-24: `npm run dev:all` now uses installed concurrently
+10.0.7 to start dev:backend, dev:frontend and worker:dev with named output and
+--kill-others. `dev` remains backend-only. README documents prerequisites and
+stopping separately running processes first. An isolated Windows smoke used the
+exact npm script with three stub aliases and child processes: normal exit,
+failure and the installed CLI's SIGINT handler all stopped the six stub processes.
+This did not test a physical console Ctrl+C or start real application services.
+On Windows, tree-kill uses taskkill /T /F, so graceful worker/container cleanup
+is not guaranteed; lease recovery and scoped expiry cleanup still apply.
+Lint, format:check, typecheck, all 616 unit/HTTP tests and both builds passed on
+this continuation. DB/Docker suites were not rerun for this launcher-only change.
+The original interrupted npm install had finished successfully.
 Do not run npm audit fix or unrelated dependency upgrades automatically.
 
 Keep existing local servers/worker intact when validating a combined launcher;

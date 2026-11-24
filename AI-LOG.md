@@ -1279,3 +1279,28 @@ Changed:
 Rejected: Removing decorative form input icons.
 
 Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
+
+## 2026-11-24 — Combined local development launcher
+
+Tool: Codex.
+
+Changed: Added dev:all using concurrently 10.0.7 with named backend, frontend
+and worker commands and --kill-others. Existing dev remains backend-only.
+Documented database/image prerequisites, avoiding duplicate existing processes,
+group shutdown, and Windows forced process-tree termination. Updated the handoff
+with measured results rather than retaining its unfinished-launcher snapshot.
+
+Rejected: A custom shell supervisor and starting a second real worker for the
+smoke check. Inspection of installed tree-kill showed Windows uses taskkill /T /F;
+therefore did not claim graceful Docker cleanup from this launcher. Existing
+lease recovery and scoped expiry cleanup remain necessary after forced shutdown.
+
+Validation: On Node 22.23.2, an isolated temporary Windows npm project ran the
+exact dev:all script with three stub aliases, each spawning a child. A command
+failure and a normal command exit both stopped all six stub processes and returned
+exit 1. Invoking the installed CLI's SIGINT handler stopped all six and returned
+exit 0. This tested the handler, not physical console Ctrl+C or real worker/Docker
+shutdown. No real services were started or stopped by the smoke. Lint,
+format:check, workspace typechecks, both builds and all 616 unit/HTTP tests passed.
+DB/Docker suites were not rerun for this script/documentation change. No live
+model calls, screenshots, test/eval/label changes or VPS configuration were made.

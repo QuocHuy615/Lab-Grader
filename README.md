@@ -30,6 +30,22 @@ npm start
 
 Run the backend (`npm run dev` or `npm run dev:backend`) and frontend
 (`npm run dev:frontend`) in separate terminals from the repository root.
+Or, after database setup and `npm run judge:build`, start all three local
+processes (backend, frontend and worker) in one terminal:
+
+```sh
+npm run dev:all
+```
+
+Stop any separately running local backend, frontend and worker before using this
+command to avoid port conflicts or an extra worker consuming queued jobs.
+Ctrl+C stops the group; if any process exits, the other two are stopped too.
+On Windows, concurrently terminates child process trees forcibly. An active job
+can remain leased until recovery, and its sandbox can remain until scoped expiry
+cleanup on worker restart. This launcher does not guarantee graceful Docker
+cleanup on Windows. `npm run dev` continues to start only the backend.
+The launcher starts neither PostgreSQL nor Docker and configures no VPS service.
+
 The backend listens at `http://127.0.0.1:3000`; `PORT` overrides the port.
 The frontend uses `http://127.0.0.1:5173` and proxies `/api/` to the unchanged
 backend URLs. Login/logout and TA lab creation are connected to the API; the
@@ -130,7 +146,8 @@ the existing class_memberships table is reused.
 
 1. Start Docker and run `npm run db:up`, `npm run db:migrate`, then
    `npm run db:seed` if accounts have not been seeded.
-2. Start the backend and frontend in separate terminals. Restart an existing
+2. Run `npm run dev:all`, or start the backend, frontend and worker in separate
+   terminals. Restart an existing
    backend process to load the new submission router and database adapter.
 3. Sign in as TA1, create an open lab in class-pa3-a, and copy its displayed lab
    ID or submission link.
@@ -152,7 +169,8 @@ including FAQ references and deadline boundaries.
 
 Local submission processing needs three running processes: frontend, backend
 and a separate judge worker. The backend only queues jobs; Docker being up does
-not start the worker. If receipts stay queued, keep `npm run worker:dev` running
+not start the worker. `npm run dev:all` includes it; when starting processes
+separately, keep `npm run worker:dev` running
 in its own terminal. Do not resubmit to restart judging. After a new receipt is
 received, the page scrolls to it; **Xem biên nhận và kết quả** returns to that
 panel from the editor.
