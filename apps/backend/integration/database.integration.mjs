@@ -918,10 +918,10 @@ async function openRealAuthHttp(
   };
 }
 
-test("seed creates five real hashed accounts in two classes and reruns without password rotation", async () => {
+test("seed creates five real hashed accounts in three classes and reruns without password rotation", async () => {
   assert.deepEqual(await seedTestAccounts(app, authCredentials), {
     users: 5,
-    classes: 2,
+    classes: 3,
   });
   const before = await app.query(
     "SELECT email, role, password_hash FROM leetkob.users WHERE email = ANY($1::text[]) ORDER BY email",
@@ -942,13 +942,14 @@ test("seed creates five real hashed accounts in two classes and reruns without p
   assert.deepEqual(after.rows, before.rows);
   const memberships = await app.query(
     `SELECT u.email, m.class_id FROM leetkob.class_memberships m
-    JOIN leetkob.users u USING(user_id) WHERE u.email = ANY($1::text[]) ORDER BY u.email`,
+    JOIN leetkob.users u USING(user_id) WHERE u.email = ANY($1::text[]) ORDER BY u.email, m.class_id`,
     [authCredentials.map((entry) => entry.email)],
   );
   assert.deepEqual(memberships.rows, [
     { email: "student1@leetkob.test", class_id: "class-pa3-a" },
     { email: "student2@leetkob.test", class_id: "class-pa3-a" },
     { email: "ta1@leetkob.test", class_id: "class-pa3-a" },
+    { email: "ta1@leetkob.test", class_id: "class-pa3-c" },
     { email: "ta2@leetkob.test", class_id: "class-pa3-b" },
   ]);
   await assert.rejects(

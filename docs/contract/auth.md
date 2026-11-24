@@ -81,10 +81,17 @@ user foreign keys, creation/expiry/revocation times and indexes. Raw tokens are
 not persisted. Sessions survive API restarts; deleting a user removes its
 sessions. SQL uses parameters.
 
-React keeps the token in memory and clears it at expiry or successful logout.
-Refreshing/reopening the page requires logging in again. No localStorage,
-sessionStorage or cookies are used for tokens. UI role guards improve navigation;
-the backend independently enforces access. Use HTTPS for public deployment.
+React stores only the opaque token and its original expiry in per-tab
+`sessionStorage`, allowing reloads to restore the session. It calls `/auth/me`
+before rendering authenticated pages; roles/class membership are never restored
+from cached identity. Restore does not extend expiry or create a fresh login.
+Expired, malformed or server-rejected credentials are removed. Network/server
+failures show a retry screen and retain the credential until retry or explicit
+sign-in again. Restoration is cancellable and times out after ten seconds.
+Successful logout, explicit local clear and expiry clear the saved credential.
+No passwords, user profiles or tokens in localStorage/cookies are stored.
+If browser storage is blocked, login falls back to memory only. UI guards improve
+navigation; the backend independently enforces access. Use HTTPS in deployment.
 
 Registration, password reset/change, email verification and refresh tokens are
 outside this step. A future password-change flow must define session revocation.
@@ -93,7 +100,9 @@ Expired/revoked session rows remain until a future maintenance task removes them
 ## Test accounts and verification
 
 Run `npm run db:migrate`, then `npm run db:seed` at root. The seed creates five
-synthetic accounts and two classes. Generated passwords exist only in ignored
+synthetic accounts and three classes. TA1 belongs to class-pa3-a and class-pa3-c;
+TA2 belongs to class-pa3-b; both students remain in class-pa3-a.
+Generated passwords exist only in ignored
 `.secrets/test-accounts.json`. Reruns preserve passwords and abort on conflicting
 identities rather than reset them. There is no public registration endpoint.
 See [database setup](../database.md).
