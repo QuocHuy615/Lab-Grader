@@ -1421,3 +1421,16 @@ Rejected: Matching class names by text or weakening the failing assertion.
 Official data and labels remain unchanged.
 
 Validation: All 15 real AST cases passed after the fix; no model calls.
+
+## 2026-11-24 — Offline image startup repair
+
+Tool: Codex.
+
+Changed: Docker verification found an empty offline-mode marker. Replaced shell
+creation with a versioned file copy and a build-time content assertion.
+
+Rejected: Bypassing the runtime mode check or passing provider credentials into
+the checker image.
+
+Validation: Image rebuild and both real checker smoke tests passed, including
+all official ban pairs, host/image equivalence and five own Accepted cases.

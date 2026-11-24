@@ -15,8 +15,9 @@ RUN apt-get update \
     && groupadd --gid 65532 checker \
     && useradd --uid 65532 --gid 65532 --no-create-home \
         --home-dir /nonexistent --shell /usr/sbin/nologin checker \
-    && mkdir /work && chown 65532:65532 /work && chmod 0700 /work \
-    && printf 'v1\n' > /usr/local/lib/leetkob-offline-checker
+    && mkdir /work && chown 65532:65532 /work && chmod 0700 /work
+COPY docker/checker/offline-mode /usr/local/lib/leetkob-offline-checker
+RUN ["node", "-e", "if(require('node:fs').readFileSync('/usr/local/lib/leetkob-offline-checker','utf8').trim()!=='v1')process.exit(1)"]
 COPY docker/judge/analyze.py /usr/local/lib/leetkob-analyze.py
 COPY --from=build /app/apps/backend/dist /app/apps/backend/dist
 ENV MODEL_OFF=1 CHECKER_OFFLINE_IMAGE=1 LANG=C.UTF-8 TMPDIR=/work
