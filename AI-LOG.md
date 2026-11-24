@@ -1455,3 +1455,17 @@ the checker image.
 
 Validation: Image rebuild and both real checker smoke tests passed, including
 all official ban pairs, host/image equivalence and five own Accepted cases.
+
+## 2026-11-24 — Measured model-off dev-set evaluation
+
+Tool: Codex.
+
+Changed: Saved the network-disabled Docker run: 47 solutions, 102 predictions,
+zero missing pairs/calls, full scorer output, summary and runtime metadata. All
+55 ban pairs match labels; 47 semantic pairs remain unsure. Updated central docs.
+
+Rejected: Calling scorer exit 1 a passing accuracy gate, or presenting model-off
+artifacts as a real-provider run. Kept official data and concurrent UI edits intact.
+
+Validation: 641 unit/HTTP tests, 15 AST/4 stripping/2 checker Docker cases and all
+quality/build checks passed. Score: 0 wrongful, 40.54% recall, 46.08% unsure (exit 1).

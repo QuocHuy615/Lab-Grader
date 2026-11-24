@@ -232,8 +232,8 @@ evidence lines are accepted. No mark is published. See the
 The durable per-lab call allowance includes failed calls and survives restart.
 It is a request limit, not a monetary cap; check provider quotas/billing before
 live use. Token counts, provider response IDs and elapsed time are recorded when
-actually returned. No live Gemini run, measured cost per lab or dev-set score has
-been produced yet. A real dev-set run and monetary accounting remain required
+actually returned. No real-model dev-set run or measured cost per lab has
+been committed yet. A real dev-set run and monetary accounting remain required
 for the full milestone.
 
 ## Review real submissions as TA
@@ -340,6 +340,16 @@ the host adapter and acceptance of all five own cases. The checker-model-off CI
 job runs these checks, including on the pa3 tag. This job verifies the model-off
 contract; it is not the PA4 real-model accuracy gate. See
 [the checker contract](docs/contract/checker.md).
+
+The measured model-off run is committed under
+[eval/runs/model-off-2026-11-24](eval/runs/model-off-2026-11-24): 47 solutions,
+102 pairs, zero provider calls and zero missing predictions. The unchanged scorer
+reports 0 wrongful deductions, 15/37 violations caught (40.54% recall) and 47/102
+unsure (46.08%). All 55 ban-list pairs match their labels; the 47 semantic pairs
+remain unsure. Generation exits 0 and scoring exits 1 because the full recall and
+unsure thresholds are not met in model-off mode. Predictions, empty calls log,
+decision reasons, full scorer report/summary and exact Docker arguments are
+included. This is offline evidence, not a real-model dev-set run.
 
 ## Quality checks
 

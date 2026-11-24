@@ -158,14 +158,18 @@ review-queue. Preserve PA2 contract behavior.
   byte-for-byte in eval/official; rubric scorer/label hashes match. There are
   47 solutions and 102 pairs. Do not format/edit official data. Dataset reader,
   runner, CLI and model-off Dockerfile now exist, with unit tests and five own
-  labelled cases in eval/own. Docker verification is pending: Engine disconnected
-  during build and C: had only about 250 MiB free. No current model-off score or
-  real-model dev run is claimed. Resume with judge:build, checker:build,
-  test:hard-rules and test:checker after Engine/disk recovery. The first checker
-  image build completed, but subsequent adapter/AST changes still need rebuilding.
-  Latest lint/format/typecheck/build and 641 unit/HTTP tests passed (an earlier
-  unchanged startup test timed out, then isolated/full reruns passed). User will
-  investigate C: space later; do not reset Docker or delete unrelated data.
+  labelled cases in eval/own. Docker data has now moved to
+  `D:\Docker\data\DockerDesktopWSL`; Engine and the existing healthy PostgreSQL
+  container are available. Rebuilt images, all 15 real AST cases, four comment
+  preparation cases and both checker smoke tests passed. Fixed canonical type
+  aliases and an empty offline-image marker without changing labels/assertions.
+  The model-off run is in eval/runs/model-off-2026-11-24: 102 pairs, 0 wrongful,
+  15/37 caught (40.54%), 47/102 unsure (46.08%), no missing pairs or provider calls.
+  All 55 ban pairs match; semantic pairs stay unsure. Scorer exit 1 is recorded,
+  not bypassed. A committed real-model dev run/cost accounting is still missing.
+  Lint/format/typecheck/build and 641 unit/HTTP tests passed on this continuation.
+  Concurrent UI edits were preserved; an initial format failure cleared after
+  those files changed. Do not reset Docker or delete unrelated data.
 - Public deployment not verified from this chat. User rented Linux VPS (Ubuntu
   24.04, 4 vCPU, ~4GB RAM, 30GB disk), configured deploy/SSH and Docker earlier.
   No verified URL/IP available here. Do not claim local Docker is public hosting.
