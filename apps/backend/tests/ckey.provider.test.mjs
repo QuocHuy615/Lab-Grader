@@ -61,6 +61,11 @@ test("CKEY uses fixed HTTPS chat endpoint, Bearer auth and schema without tools 
     false,
   );
   assert.match(body.messages[0].content, /untrusted data/);
+  assert.match(
+    body.messages[0].content,
+    /Do not wrap it in Markdown or code fences/,
+  );
+  assert.match(body.messages[0].content, /"additionalProperties":false/);
   assert.deepEqual(JSON.parse(body.messages[1].content), input);
   assert(!sent.body.includes(options.key));
   assert.deepEqual(result.value, value);
@@ -185,6 +190,26 @@ test("CKEY forwards malformed decision JSON for local schema rejection", async (
           {
             finish_reason: "stop",
             message: { role: "assistant", content: "not JSON" },
+          },
+        ],
+      }),
+  });
+  assert.equal((await provider(input, signal())).value, undefined);
+});
+
+test("CKEY does not silently repair Markdown-fenced output", async () => {
+  const provider = createCkeyProvider({
+    ...options,
+    fetch: async () =>
+      Response.json({
+        ...response,
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              role: "assistant",
+              content: "```json\n" + JSON.stringify(value) + "\n```",
+            },
           },
         ],
       }),

@@ -17,7 +17,12 @@ export function createCkeyProvider(options: {
     const body = JSON.stringify({
       model: options.model,
       messages: [
-        { role: "system", content: modelInstructions },
+        {
+          role: "system",
+          // Some intermediary routes do not enforce response_format upstream.
+          // State the same schema in the prompt; local validation remains strict.
+          content: `${modelInstructions} Output exactly one raw JSON object, starting with { and ending with }. Do not wrap it in Markdown or code fences. Match this JSON schema: ${JSON.stringify(modelOutputSchema)}`,
+        },
         { role: "user", content: JSON.stringify(input) },
       ],
       stream: false,
