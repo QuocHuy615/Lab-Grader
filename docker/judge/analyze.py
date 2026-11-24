@@ -2,15 +2,21 @@
 import json
 import re
 import sys
+from ctypes import c_uint
 from clang import cindex
 
 SOURCE = "/work/submission.cpp"
+
+inline_namespace = cindex.conf.lib.clang_Cursor_isInlineNamespace
+inline_namespace.argtypes = [cindex.Cursor]
+inline_namespace.restype = c_uint
 
 
 def qualified(cursor):
     parts = []
     while cursor and cursor.kind != cindex.CursorKind.TRANSLATION_UNIT:
-        if cursor.spelling:
+        if cursor.spelling and not (
+                cursor.kind == cindex.CursorKind.NAMESPACE and inline_namespace(cursor)):
             parts.append(cursor.spelling)
         cursor = cursor.semantic_parent
     name = "::".join(reversed(parts))
@@ -60,6 +66,15 @@ def main():
         if cursor != tu.cursor and not own:
             continue
         if own:
+            keyword = {
+                cindex.CursorKind.FOR_STMT: "for",
+                cindex.CursorKind.CXX_FOR_RANGE_STMT: "for",
+                cindex.CursorKind.WHILE_STMT: "while",
+                cindex.CursorKind.DO_STMT: "do",
+                cindex.CursorKind.GOTO_STMT: "goto",
+            }.get(cursor.kind)
+            if keyword:
+                refs.add((keyword, loc.line, False))
             if cursor.kind == cindex.CursorKind.INCLUSION_DIRECTIVE:
                 includes.add((cursor.spelling, loc.line))
             ref = cursor.referenced

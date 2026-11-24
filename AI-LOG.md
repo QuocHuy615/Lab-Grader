@@ -1369,3 +1369,16 @@ Rejected: Overwriting outputs, reading labels, and preparing/calling a model in
 offline mode. Missing provider cost stays null rather than an invented amount.
 
 Validation: 16 checker tests and backend typecheck passed, using fake providers.
+
+## 2026-11-24 — Generic ban-list AST coverage
+
+Tool: Codex.
+
+Changed: Added AST statement facts for loop/goto bans, normalized inline
+namespaces, and matched unqualified banned names against resolved member names.
+Added unit and real-Docker cases independently of dataset solution identifiers.
+
+Rejected: Text searching for loop keywords or matching rules by problem name.
+
+Validation: 17 hard-rule tests, lint and backend typecheck passed. Docker build
+was interrupted when Engine disconnected; real AST checks remain pending.

@@ -12,6 +12,29 @@ const facts = {
   includes: [],
   uncertainCalls: false,
 };
+test("unqualified bans match resolved member names, qualified bans stay exact", () => {
+  const report = checkHardRules(
+    "auto it = text.rbegin();",
+    [{ constraintId: "C", text: "Do not use `rbegin`." }],
+    {
+      ...facts,
+      references: [{ name: "std::basic_string::rbegin", line: 1, call: true }],
+    },
+  );
+  assert.equal(report.decisions[0].verdict, "violation");
+});
+for (const keyword of ["for", "while", "do", "goto"])
+  test(`structural ${keyword} facts decide keyword bans`, () => {
+    const report = checkHardRules(
+      "statement",
+      [{ constraintId: "C", text: `Do not use \`${keyword}\`.` }],
+      {
+        ...facts,
+        references: [{ name: keyword, line: 1, call: false }],
+      },
+    );
+    assert.equal(report.decisions[0].verdict, "violation");
+  });
 test("ban decisions use resolved declarations and original evidence, semantic IDs stay separate", () => {
   assert.deepEqual(checkHardRules(source, constraints, facts), {
     decisions: [

@@ -4,6 +4,34 @@ import { createDockerSandboxDriver } from "../src/judge/docker.driver.ts";
 import { createHardRuleChecker } from "../src/checker/hard-rules.service.ts";
 const cases = [
   [
+    "loop statement",
+    "int main(){for(int i=0;i<2;++i){}}",
+    "violation",
+    1,
+    "Do not use `for`, `while`, `do`, `goto`.",
+  ],
+  [
+    "loop keyword in string",
+    'int main(){const char*s="for while goto";}',
+    "pass",
+    undefined,
+    "Do not use `for`, `while`, `do`, `goto`.",
+  ],
+  [
+    "inline namespace string type",
+    "#include <string>\nint main(){std::string s;}",
+    "violation",
+    2,
+    "Do not use `std::basic_string`.",
+  ],
+  [
+    "unqualified reverse iterator",
+    "#include <string>\nint main(){std::string s;auto p=s.rbegin();}",
+    "violation",
+    2,
+    "Do not use `rbegin`.",
+  ],
+  [
     "direct call",
     "#include <algorithm>\nint main(){int a[2]={};std::sort(a,a+2);}",
     "violation",
@@ -50,14 +78,20 @@ const cases = [
     3,
   ],
 ];
-for (const [name, source, verdict, line] of cases)
+for (const [
+  name,
+  source,
+  verdict,
+  line,
+  text = "Do not call `std::sort`.",
+] of cases)
   test(`real AST: ${name}`, async () => {
     const driver = createDockerSandboxDriver();
     try {
       const image = await driver.resolveImage("leetkob-judge:cpp17");
       const result = await createHardRuleChecker(driver, image)(
         source,
-        [{ constraintId: "C1", text: "Do not call `std::sort`." }],
+        [{ constraintId: "C1", text }],
         new AbortController().signal,
       );
       assert.equal(result.decisions[0].verdict, verdict);

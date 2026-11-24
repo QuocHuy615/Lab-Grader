@@ -108,7 +108,9 @@ export function checkHardRules(
         } else
           for (const entry of facts.references)
             if (
-              entry.name === name.replace(/^::/, "") &&
+              (entry.name === name.replace(/^::/, "") ||
+                (!name.includes("::") &&
+                  entry.name.split("::").at(-1) === name)) &&
               (!callsOnly || entry.call)
             )
               hit.add(entry.line);

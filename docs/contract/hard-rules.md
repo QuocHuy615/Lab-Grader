@@ -3,6 +3,9 @@
 Only an AC submission enters constraint checking. Ban-list text starts with
 `Do not use` or `Do not call` and contains banned C++ names in backticks. Names
 are qualified identifiers (optionally beginning with `::`) or `<header>` names.
+An unqualified banned name also matches the final component of a resolved name;
+qualified bans still match exactly. Loop/goto keywords refer to AST statement
+nodes, not text. Standard inline namespaces are omitted from resolved names.
 Other constraints remain semantic and are not decided by these rules. Unsupported
 ban syntax yields `unsure`, never a guessed pass or a model call.
 
@@ -40,5 +43,5 @@ Implementation reference: [libclang cursors and resolved declarations](https://c
 
 Tests include comment/string/header traps, own namespaces, aliases, using, macros,
 multiple bans, exact physical evidence lines, uncertainty and AC-only orchestration.
-The published dev set is not present in this checkout, so these synthetic cases
-are not a claimed dev-set evaluation.
+The official dev set is preserved separately in eval/official. Synthetic AST
+tests are distinct from the standalone checker's full dataset evaluation.
