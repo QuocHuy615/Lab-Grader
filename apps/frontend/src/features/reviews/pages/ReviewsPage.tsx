@@ -254,9 +254,6 @@ function ReviewWorkspace({ token }: { token: string }) {
                 <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
                   <tr>
                     <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
-                      Mã bài Lab
-                    </th>
-                    <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
                       Tiêu đề bài tập
                     </th>
                     <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
@@ -280,7 +277,7 @@ function ReviewWorkspace({ token }: { token: string }) {
                   {loadingLabs ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={5}
                         className="px-6 py-12 text-center text-slate-500"
                       >
                         <div className="flex flex-col items-center justify-center gap-2">
@@ -292,7 +289,7 @@ function ReviewWorkspace({ token }: { token: string }) {
                   ) : filteredLabs.length === 0 ? (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={5}
                         className="px-6 py-12 text-center text-slate-500"
                       >
                         {labSearch
@@ -307,11 +304,6 @@ function ReviewWorkspace({ token }: { token: string }) {
                         onClick={() => openLab(item.labId)}
                         className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
                       >
-                        <td className="px-6 py-4 font-mono font-semibold text-xs text-emerald-700 whitespace-nowrap">
-                          <span className="bg-emerald-50 px-2.5 py-1 rounded border border-emerald-100 whitespace-nowrap inline-block">
-                            {item.labId}
-                          </span>
-                        </td>
                         <td className="px-6 py-4">
                           <div className="font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
                             {item.title}

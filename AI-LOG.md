@@ -1302,6 +1302,23 @@ Rejected: Modifying backend review validation or creating custom CSS reset overr
 
 Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
 
+## 2026-11-24 — Remove lab ID column from TA review labs overview table
+
+Tool: Antigravity.
+
+Asked for: Remove the lab ID column from the TA review labs overview table to make the list cleaner and more user-focused.
+
+Changed:
+
+1. Labs Overview Table (`ReviewsPage.tsx`):
+   - Removed the "Mã bài Lab" column header and cells from the overview table, prioritizing human-readable exercise titles, class names, deadlines, statuses, and action buttons.
+   - Updated table empty and loading states to span 5 columns (`colSpan={5}`).
+   - Retained search filtering capability by lab ID so entering or pasting a `lab-...` identifier in the search input still immediately finds the corresponding lab.
+
+Rejected: None.
+
+Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
+
 ## 2026-11-24 — Combined local development launcher
 
 Tool: Codex.
