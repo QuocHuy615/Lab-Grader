@@ -5,7 +5,7 @@ const workflowSteps = [
   {
     step: "01",
     title: "Cấu hình Bài lab & Ràng buộc",
-    actor: "Trợ giảng (TA)",
+    actor: "Trợ giảng",
     desc: "Đặt đề bài, bộ test ẩn, giới hạn CPU/RAM và các luật cấm thư viện (như `std::sort`, đệ quy).",
     badge: "Input",
     icon: (
@@ -90,7 +90,7 @@ const features = [
   {
     to: "/classes",
     title: "Lớp học & Phân công",
-    text: "Quản lý danh sách lớp học và phân công trợ giảng (TA) phụ trách từng lớp.",
+    text: "Quản lý danh sách lớp học và phân công trợ giảng phụ trách từng lớp.",
     icon: (
       <svg
         width="24"
@@ -185,7 +185,7 @@ export function HomePage() {
           Kết hợp sức mạnh biên dịch của <strong>Docker Sandbox</strong> cô lập
           an toàn, phân tích ràng buộc thuật toán thông minh qua{" "}
           <strong>AI</strong>, và quyền kiểm soát tối thượng của{" "}
-          <strong>Trợ giảng (TA)</strong> trước khi công bố điểm.
+          <strong>Trợ giảng</strong> trước khi công bố điểm.
         </p>
 
         <div className="hero-actions">
@@ -354,68 +354,6 @@ export function HomePage() {
               </div>
             </Link>
           ))}
-        </div>
-      </section>
-
-      {/* Test Accounts Quick Reference */}
-      <section className="demo-reference-card">
-        <div className="demo-card-header">
-          <div className="demo-badge">TÀI KHOẢN MẪU KIỂM THỬ</div>
-          <h3>Thông tin đăng nhập tài khoản có sẵn trong hệ thống</h3>
-          <p>
-            Bạn có thể sử dụng các tài khoản sau tại trang Đăng nhập để trải
-            nghiệm đầy đủ quyền hạn các vai trò:
-          </p>
-        </div>
-
-        <div className="demo-accounts-grid">
-          <div className="account-card">
-            <span className="acc-role role-ta">Trợ giảng 1 (TA)</span>
-            <span className="acc-email font-mono">ta1@leetkob.test</span>
-            <span className="acc-scope">
-              Phụ trách: <strong>Lớp thực hành A</strong>
-            </span>
-            <span className="acc-desc">
-              Quyền: Tạo lab, cấu hình test, duyệt hàng chờ.
-            </span>
-          </div>
-
-          <div className="account-card">
-            <span className="acc-role role-ta">Trợ giảng 2 (TA)</span>
-            <span className="acc-email font-mono">ta2@leetkob.test</span>
-            <span className="acc-scope">
-              Phụ trách: <strong>Lớp thực hành B</strong>
-            </span>
-            <span className="acc-desc">
-              Quyền: Tạo lab, cấu hình test, duyệt hàng chờ.
-            </span>
-          </div>
-
-          <div className="account-card">
-            <span className="acc-role role-student">Sinh viên 1</span>
-            <span className="acc-email font-mono">student1@leetkob.test</span>
-            <span className="acc-scope">
-              Học lớp: <strong>Lớp thực hành A</strong>
-            </span>
-            <span className="acc-desc">
-              Quyền: Nộp code C++, tra cứu trạng thái bài nộp.
-            </span>
-          </div>
-
-          <div className="account-card">
-            <span className="acc-role role-admin">Quản trị viên</span>
-            <span className="acc-email font-mono">admin@leetkob.test</span>
-            <span className="acc-scope">Toàn quyền hệ thống</span>
-            <span className="acc-desc">
-              Quyền: Tạo lớp, phân công TA, xem toàn bộ dữ liệu.
-            </span>
-          </div>
-        </div>
-
-        <div className="demo-card-footer">
-          <Link to="/login" className="btn btn-outline btn-sm">
-            Đến trang đăng nhập thử nghiệm ngay →
-          </Link>
         </div>
       </section>
     </div>

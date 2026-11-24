@@ -107,10 +107,10 @@ export function LabsPage() {
             </svg>
           </div>
           <div className="notice-content">
-            <div className="notice-title">Yêu cầu quyền Trợ giảng (TA)</div>
+            <div className="notice-title">Yêu cầu quyền Trợ giảng</div>
             <p>
-              Bạn cần đăng nhập bằng tài khoản Trợ giảng (TA) để có quyền tạo và
-              cấu hình bài lab.
+              Bạn cần đăng nhập bằng tài khoản Trợ giảng để có quyền tạo và cấu
+              hình bài lab.
             </p>
             <div className="notice-action">
               <Link to="/login" className="btn btn-primary btn-sm">
@@ -145,7 +145,7 @@ export function LabsPage() {
             <div className="notice-title">Không đủ quyền hạn</div>
             <p>
               Chức năng tạo bài lab chỉ dành cho tài khoản có vai trò{" "}
-              <strong>Trợ giảng (TA)</strong>. Vai trò hiện tại của bạn là:{" "}
+              <strong>Trợ giảng</strong>. Vai trò hiện tại của bạn là:{" "}
               <span className="badge-pill">{session.user.role}</span>.
             </p>
           </div>

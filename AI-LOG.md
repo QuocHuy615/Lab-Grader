@@ -1319,6 +1319,27 @@ Rejected: None.
 
 Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
 
+## 2026-11-24 — Upgrade lab catalog cards, clean up role labels and remove test accounts
+
+Tool: Antigravity.
+
+Asked for: Upgrade the lab catalog cards UI for a modern aesthetic, remove the "(TA)" suffix from the "Trợ giảng" role label across the application, and remove the test accounts section from the homepage.
+
+Changed:
+
+1. Lab Catalog Cards & Layout (`CatalogUi.tsx`, `LabCatalogPage.tsx`):
+   - Redesigned `LabCards` using modern grid layout (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6`), rounded container cards with subtle borders, elevation transitions, and distinct status badges (pulsing dot for "Đang nhận bài", clock icon for "Đã hết hạn", calendar icon for "Chưa mở").
+   - Added user-creator badge ("Bạn tạo" with `UserCheck` icon), structured timeline boxes with date icons (`Calendar` and `Clock`), class tags (`GraduationCap`), and primary/secondary action buttons with directional arrows.
+   - Refined `LabCatalogPage` toolbar and loading/empty state presentation.
+2. Role Label Simplification (`App.tsx`, `HomePage.tsx`, `LoginPage.tsx`, `LabsPage.tsx`):
+   - Changed all user-facing instances of "Trợ giảng (TA)" to cleanly read "Trợ giảng".
+3. Homepage Cleanup (`HomePage.tsx`):
+   - Removed the entire "TÀI KHOẢN MẪU KIỂM THỬ" (`demo-reference-card`) section and its associated test account cards from the homepage.
+
+Rejected: None.
+
+Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
+
 ## 2026-11-24 — Combined local development launcher
 
 Tool: Codex.

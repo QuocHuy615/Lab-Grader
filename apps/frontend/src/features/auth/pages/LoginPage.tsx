@@ -53,7 +53,7 @@ export function LoginPage() {
   }
 
   const roleLabels: Record<string, string> = {
-    ta: "Trợ giảng (TA)",
+    ta: "Trợ giảng",
     admin: "Quản trị viên",
     student: "Sinh viên",
   };
