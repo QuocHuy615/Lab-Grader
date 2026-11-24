@@ -52,8 +52,9 @@ documentation is centralized here rather than in individual README files.
 Login/logout and TA lab creation now run end to end.
 Student intake persists source plus a job atomically. Worker queue claim/recovery
 and orchestration are implemented with the Docker judge and a standalone CLI.
-Gemini semantic checks are wired after AC and hard rules; TA queue integration,
-publishing and the standalone eval checker command remain to be built. The sandbox
+Gemini semantic checks are wired after AC and hard rules. The TA queue uses
+PostgreSQL snapshots, stable pass sampling and audited human decisions; publishing
+and the standalone eval checker command remain to be built. The sandbox
 policy/verdict/lifecycle core has fake-driver unit tests. Bounded CLI transport
 and owned Docker container creation/removal also have actual Docker checks.
 Compile/run transfer and resource/cleanup cases now execute real C++ in Docker;

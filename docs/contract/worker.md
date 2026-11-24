@@ -90,7 +90,8 @@ sanitized call logs and provider metadata atomically with completion, validating
 the current statement again. A persistent per-lab request allowance covers
 retries/restarts. API keys stay solely in the trusted worker. See
 [semantic checker contract](semantic-checker.md). This internal storage is not
-yet the TA review queue integration or a published grade.
+itself a published grade. The [TA queue](ta-review.md) now reads the stored reports
+without another model call and persists human decisions separately.
 
 ## Shutdown and operational errors
 

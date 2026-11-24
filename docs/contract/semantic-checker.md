@@ -47,4 +47,6 @@ attempts across worker restarts; it is not a monetary budget or a substitute for
 provider billing limits. Monetary accounting and a real dev-set evaluation remain
 separate work before claiming the full cost/eval requirements.
 
-No review/publish or student response contract is changed in this step.
+The subsequent [TA review feature](ta-review.md) now reads these stored proposals,
+allows audited human decisions and preserves student response privacy. Publish
+remains separate; neither this checker nor TA review writes a published mark.

@@ -943,3 +943,77 @@ Rejected: Calling this a successful model verdict, assuming key/quota validation
 from a 503 response, inventing provider request IDs or token/cost data, or treating
 the single smoke request as a dev-set evaluation. No source/test/label changed;
 only factual local evidence and this log were added.
+
+## 2026-11-24 — Persistent TA queue, human decisions and interface
+
+Tool: Codex.
+
+Asked for: Implement the real TA review queue from stored hard-rule and semantic
+reports, with evidence, class ownership and human decisions.
+
+Changed: Added the additive PA3 contract and HTTP tests before routes. Production
+TA sessions now read PostgreSQL while PA2 synthetic fixture behavior remains
+compatible. Added TA-only detail, all-counted-pairs and decision endpoints. The
+list excludes full source, student identity, private tests and provider logs;
+detail exposes original source only after role/class authorization. Current role
+and assignment are rechecked in the repository, including the write transaction.
+
+Migration 007 adds a durable random seed per judge result, separate human
+review decisions and append-only audit events. SQL first selects each student's
+latest submission by receipt time and submission number, then includes only AC.
+A newer queued/non-AC submission suppresses old reviews. All violation/unsure
+pairs enter the queue, plus ceil(10% of proposed pass pairs) selected by a stable
+random-seed rank. Reads do not mutate reports, resample or call a model. Already
+reviewed sampled passes stay in the sampling population to avoid replacement
+sampling. Missing/stale reports become system unsure for manual review. Existing
+reports work immediately after migration without rerunning the worker or model.
+
+Human decisions require explicit pass/violation, reason and exact original-line
+evidence for violation. No default approval or unsure decision is accepted.
+Revision and version checks fence stale/concurrent requests. Class/role and
+constraint locks, decision writes and audit insertion share a short transaction.
+Audit records actor, server time, previous verdict and the new decision; application
+permissions forbid editing/deleting audit events. Original proposals remain
+unchanged. Unsampled and completed pairs are accessible in a separate all-pairs
+view. No grade computation or publication was introduced.
+
+Added the TA interface with lab selection, pagination, reason labels, full code,
+proposed evidence, source-line checkboxes, explicit decision controls, detail
+refresh, all-pairs view and audit history. Added a link after lab creation. React
+renders source/evidence as text; credentials and raw provider responses are not
+exposed. Responses are authenticated and no-store. Added PostgreSQL review tests
+to the existing database CI command.
+
+Rejected: Returning the in-memory PA2 demo as real data, showing every historical
+AC, resampling on each GET, turning model proposals into marks, accepting unsure
+as a TA decision, trusting request-supplied actor/role, and replacing evidence with
+invented or normalized code. Snapshot/version conflicts do not silently overwrite
+another TA's decision.
+
+Corrections: The initial HTTP tests failed because production store wiring and
+detail/decision routes did not exist. Fixed an arrow-function type syntax error
+and normalized Express path parameter types without weakening assertions. New
+foreign keys required the worker integration fixture's disposable-database
+TRUNCATE list to include review tables. Exact migration manifests now assert all
+seven migrations; only the synthetic next-migration transaction probe moved to
+008. The headless mobile check found page overflow from intrinsic grid/fieldset
+widths; constrained those tracks and reran the same overflow assertion unchanged.
+No eval data, labels or expected verdict was changed.
+
+Validation: 521 unit/HTTP tests and 68 real PostgreSQL integration tests passed.
+The ten new PostgreSQL cases cover private projections, current permissions,
+latest-submission filtering, stable ceil sampling over 22 pass pairs, unsampled
+access, concurrent decisions, original evidence, audit immutability/rollback,
+real HTTP decision handling, stale revisions and legacy missing reports. Existing
+PA2 HTTP contracts pass unchanged. Headless Chrome with synthetic authentication
+and a disposable PostgreSQL database exercised login, queue/detail, required
+explicit decisions/evidence, an actual saved audit event, completed-pair access
+and 390px mobile layout without page overflow. Browser screenshots were inspected
+locally. The in-app browser tool failed initialization, so this independent
+headless check was used. No real model or student data was used in these checks.
+
+All six real Docker/PostgreSQL worker cases passed on the new schema. Lint,
+format:check, both workspace typechecks and both application builds passed.
+
+Applied migration 007 to the local configured database. Public deployment,
+student test-verdict delivery, checker/eval and publication remain separate work.

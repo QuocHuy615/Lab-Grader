@@ -37,7 +37,8 @@ student submission intake now commits source and a durable judge job together.
 The separate worker now claims queued jobs and judges C++17 in Docker, with lease
 recovery and bounded retries. Accepted submissions then run syntax-aware hard
 rules. Gemini semantic checking is implemented with schema/evidence/timeout
-guards and defaults to model-off. TA queue integration and deployment remain pending.
+guards and defaults to model-off. The TA queue now reads PostgreSQL proposals and
+stores audited human decisions. Public deployment remains pending.
 Backend `.env` loading resolves the root file independent of workspace cwd.
 Authentication uses PostgreSQL sessions when DATABASE_URL is configured. Run
 migrations and seed accounts below, then use the login page. To explore the old
@@ -122,8 +123,8 @@ this means judging finished, including WA or CE. Student APIs still expose no
 verdict, private test, constraint proposal or grade. Hard-rule proposals and exact
 source evidence are stored internally in `judge_results.hard_rules`; semantic
 constraint IDs enter the bounded Gemini step. Semantic proposals and sanitized
-call logs are stored in `judge_results.semantic_review`. TA review integration
-and publication are subsequent work. See [the worker contract](docs/contract/worker.md).
+call logs are stored in `judge_results.semantic_review`. The TA reviews them in
+the queue described below; publication is subsequent work. See [the worker contract](docs/contract/worker.md).
 Database and worker integration tests use random disposable databases.
 The screenshot in
 `docs/evidence/pa3-local-submission-queued.jpg` shows local intake, not deployment
@@ -161,8 +162,37 @@ The durable per-lab call allowance includes failed calls and survives restart.
 It is a request limit, not a monetary cap; check provider quotas/billing before
 live use. Token counts, provider response IDs and elapsed time are recorded when
 actually returned. No live Gemini run, measured cost per lab or dev-set score has
-been produced yet. A real dev-set run, monetary accounting and TA queue integration
-remain required for the full milestone.
+been produced yet. A real dev-set run and monetary accounting remain required
+for the full milestone.
+
+## Review real submissions as TA
+
+Run `npm run db:migrate` after updating this checkout, then restart the API and
+frontend. Sign in as the TA assigned to the lab's class. Open **Hàng chờ duyệt**,
+paste its lab ID and press **Mở lab**. A newly created lab also provides a link to
+this page. Review data survives API/worker restarts; no model call is triggered
+by opening the queue.
+
+The queue shows only each student's latest counted AC submission, with every
+violation/unsure and a stable random sample of ceil(10% of pass pairs). A newer
+pending or non-AC submission suppresses the student's old AC review. Missing or
+stale reports appear as unsure for manual review. The **Tất cả ràng buộc** tab
+also exposes unsampled passes and previously completed decisions to the assigned TA.
+
+Select an item to read original code, proposed evidence and the TA-set deduction.
+Explicitly choose **Đạt** or **Vi phạm**, enter a reason, and for a violation select
+at least one exact source line before saving. The server verifies role/class,
+current counted submission, proposal revision and decision version again. On a
+stale review, use **Tải lại chi tiết**. Each successful save appends actor/time,
+previous verdict and the decision to audit history; it leaves the original
+proposal intact. No student mark is calculated or published here.
+
+See [TA review API and sampling contract](docs/contract/ta-review.md).
+Migration 007 adds the durable random seed, review_decisions and append-only
+review_events. Existing judge reports become readable immediately, without
+rerunning Gemini. API/SQL tests use disposable local databases and synthetic
+reports; the headless browser check uses synthetic authentication with real
+PostgreSQL, not live student data or model calls.
 
 ## Quality checks
 

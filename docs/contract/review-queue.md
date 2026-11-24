@@ -1,5 +1,12 @@
 # Review queue API contract — version 1
 
+PA3 implementation note: real authenticated TA sessions now use the PostgreSQL
+adapter. The four required item fields, path, pagination, ordering and errors
+remain compatible. Production items add validated proposal/constraint/evidence
+fields; the complete source is available only on a separate TA-only detail path.
+See [persistent TA review](ta-review.md) for sampling, all-pair listing, decisions,
+audit history and current ownership checks. PA2 fixtures/tests remain supported.
+
 ## 1. Conventions
 
 - The endpoint path is `/labs/{labId}/review-queue`. Paths are case-sensitive and have no trailing slash.

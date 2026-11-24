@@ -147,6 +147,11 @@ the persistent model_lab_usage call counter. Concurrent reservations atomically
 enforce the configured per-lab request limit; the application role cannot delete
 the usage counter. Failed/uncertain calls consume their reservation. This is a
 call allowance, not yet monetary accounting. Provider keys are never stored here.
+Migration `007_ta_review.sql` adds a random seed to judge results and separate
+review_decisions/review_events tables. The queue projects latest counted AC
+reports without mutating them; completed human decisions disappear from pending
+queue only while their revision matches. Audit events are insert-only for the
+application role. No grade/publication column or model call is involved.
 The standalone Docker worker is available with `npm run worker:dev`, after
 `npm run judge:build`. It uses the configured database and runs separately from
 the API. Starting it can consume existing eligible jobs. Lease fencing still
