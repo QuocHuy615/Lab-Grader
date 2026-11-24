@@ -94,6 +94,81 @@ test("cancellation stops the run without a completed result", async () => {
     checkDataset([fixture()], { ...base(), signal: stop.signal }),
   );
 });
+test("pacing is global across problems and outside the model timeout", async () => {
+  const starts = [];
+  const progress = [];
+  const result = await checkDataset([fixture(), fixture("other/s01")], {
+    ...base(),
+    off: false,
+    timeoutMs: 10,
+    requestIntervalMs: 50,
+    prepare: async (source) => ({ code: source }),
+    provider: async () => {
+      starts.push(performance.now());
+      return {
+        value: {
+          constraintId: "S",
+          verdict: "pass",
+          evidence: [],
+          reason: "Verified",
+        },
+      };
+    },
+    onProgress: (p) => progress.push(p),
+  });
+  assert.equal(result.calls.length, 2);
+  assert(starts[1] - starts[0] >= 40);
+  assert(result.calls.every((c) => c.outcome === "model-decision"));
+  assert.deepEqual(progress.at(-1), { solutions: 2, pairs: 4, calls: 2 });
+});
+test("quota gate skips later model calls without fabricating call logs", async () => {
+  let allowed = true;
+  const result = await checkDataset([fixture(), fixture("other/s01")], {
+    ...base(),
+    off: false,
+    canCall: () => allowed,
+    prepare: async (source) => ({ code: source }),
+    provider: async () => {
+      allowed = false;
+      throw new Error("Synthetic provider quota");
+    },
+  });
+  assert.equal(result.calls.length, 1);
+  assert.equal(result.report.decisions[1].reason, "provider-error");
+  assert.equal(result.report.decisions[3].reason, "call-limit");
+});
+test("cancellation interrupts the pacing wait before a second call", async () => {
+  const stop = new AbortController();
+  let count = 0;
+  await assert.rejects(
+    checkDataset([fixture(), fixture("other/s01")], {
+      ...base(),
+      off: false,
+      requestIntervalMs: 300,
+      signal: stop.signal,
+      prepare: async (source) => ({ code: source }),
+      provider: async () => {
+        count++;
+        return {
+          value: {
+            constraintId: "S",
+            verdict: "pass",
+            evidence: [],
+            reason: "Verified",
+          },
+        };
+      },
+      onProgress: () => setTimeout(() => stop.abort(), 1),
+    }),
+  );
+  assert.equal(count, 1);
+});
+test("invalid pacing configuration fails before any model call", async () => {
+  for (const requestIntervalMs of [-1, 60001, NaN])
+    await assert.rejects(
+      checkDataset([fixture()], { ...base(), requestIntervalMs }),
+    );
+});
 test("CLI arguments reject duplicates, omissions and unknown flags", () => {
   assert.equal(checkerArgs(["--help"]), undefined);
   assert.deepEqual(

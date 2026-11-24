@@ -34,6 +34,11 @@ explicit MODEL_OFF=0 and Gemini settings in the invoking environment. Model call
 reuse schema, exact-evidence, privacy and timeout guards from the worker. The
 per-problem call allowance applies to this invocation only; production lab limits
 remain in PostgreSQL. CLI reruns are new runs, not a persistent billing cap.
+CHECKER_REQUEST_INTERVAL_MS (0 by default, maximum 60000) spaces model request
+starts globally, before the per-call timeout. Waiting is abortable. The live CLI
+closes its call allowance after a provider HTTP 429: that call is provider-error,
+later semantic pairs become unsure/call-limit without fabricated call records.
+CHECKER_PROGRESS=1 prints counts only, not source, credentials or provider bodies.
 
 The host CLI isolates analysis in the existing Docker judge image; it requires
 no database or worker. The standalone checker image instead runs the same trusted

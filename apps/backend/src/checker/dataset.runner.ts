@@ -3,6 +3,7 @@ import type { ConstraintText, HardRuleReport } from "./hard-rules.js";
 import { validateConstraintCheck } from "./hard-rules.validation.js";
 import { createSemanticChecker } from "./semantic.service.js";
 import type { ModelCallLog, ModelProvider } from "./semantic.types.js";
+import { setTimeout as delay } from "node:timers/promises";
 
 export interface Prediction {
   solution: string;
@@ -16,6 +17,13 @@ export async function checkDataset(
     off: boolean;
     timeoutMs: number;
     labCallLimit: number;
+    requestIntervalMs?: number;
+    canCall?: () => boolean;
+    onProgress?: (progress: {
+      solutions: number;
+      pairs: number;
+      calls: number;
+    }) => void;
     provider: ModelProvider;
     hardCheck: (
       source: string,
@@ -34,6 +42,11 @@ export async function checkDataset(
   const decisions: { solution: string; constraint: string; reason: string }[] =
     [];
   const usage = new Map<string, number>();
+  const interval = options.requestIntervalMs ?? 0;
+  let lastAttempt: number | undefined;
+  let completed = 0;
+  if (!Number.isInteger(interval) || interval < 0 || interval > 60000)
+    throw new Error("Invalid checker request interval.");
   if (!Number.isInteger(options.labCallLimit) || options.labCallLimit < 1)
     throw new Error("Invalid checker call limit.");
   for (const item of solutions) {
@@ -48,7 +61,17 @@ export async function checkDataset(
       ...options,
       reserve: async () => {
         const count = usage.get(problem) ?? 0;
-        if (count >= options.labCallLimit) return false;
+        if (count >= options.labCallLimit || options.canCall?.() === false)
+          return false;
+        // Reservation precedes the semantic service's per-call timeout. Pacing
+        // must not consume that timeout or open a connection when model-off.
+        const wait =
+          lastAttempt === undefined
+            ? 0
+            : interval - (performance.now() - lastAttempt);
+        if (wait > 0) await delay(wait, undefined, { signal: options.signal });
+        options.signal.throwIfAborted();
+        lastAttempt = performance.now();
         usage.set(problem, count + 1);
         return true;
       },
@@ -87,6 +110,12 @@ export async function checkDataset(
         costUsd: null,
       })),
     );
+    completed++;
+    options.onProgress?.({
+      solutions: completed,
+      pairs: predictions.length,
+      calls: calls.length,
+    });
   }
   options.signal.throwIfAborted();
   return {

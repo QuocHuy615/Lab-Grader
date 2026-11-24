@@ -1469,3 +1469,16 @@ artifacts as a real-provider run. Kept official data and concurrent UI edits int
 
 Validation: 641 unit/HTTP tests, 15 AST/4 stripping/2 checker Docker cases and all
 quality/build checks passed. Score: 0 wrongful, 40.54% recall, 46.08% unsure (exit 1).
+
+## 2026-11-24 — Live eval pacing and quota guard
+
+Tool: Codex.
+
+Changed: Added abortable, global request pacing outside model timeouts and
+count-only progress. A provider HTTP 429 closes the CLI call allowance; later
+semantic pairs become unsure without invented calls or provider metadata.
+
+Rejected: Consuming timeout while waiting, automatic retries after quota, and
+changing the configured model or provider billing.
+
+Validation: 24 checker tests and backend typecheck passed with fake providers.

@@ -45,11 +45,25 @@ async function main() {
   process.once("SIGTERM", onStop);
   const driver = offlineImage ? undefined : createDockerSandboxDriver();
   try {
+    let quotaExhausted = false;
     const provider: ModelProvider = config.off
       ? async () => {
           throw new Error("Model is off.");
         }
-      : createGeminiProvider({ key: config.key!, model: config.model! });
+      : createGeminiProvider({
+          key: config.key!,
+          model: config.model!,
+          fetch: async (url, init) => {
+            const response = await fetch(url, init);
+            if (response.status === 429) {
+              quotaExhausted = true;
+              console.log(
+                "Checker provider quota reached (HTTP 429); later semantic pairs will remain unsure/call-limit.",
+              );
+            }
+            return response;
+          },
+        });
     const imageId = driver
       ? await driver.resolveImage(
           process.env.JUDGE_IMAGE ?? "leetkob-judge:cpp17",
@@ -57,6 +71,15 @@ async function main() {
       : undefined;
     const result = await checkDataset(solutions, {
       ...config,
+      requestIntervalMs: Number(process.env.CHECKER_REQUEST_INTERVAL_MS ?? 0),
+      canCall: () => !quotaExhausted,
+      onProgress:
+        process.env.CHECKER_PROGRESS === "1"
+          ? (progress) =>
+              console.log(
+                `Checker progress: ${progress.solutions}/${solutions.length} solutions, ${progress.pairs} pairs, ${progress.calls} model calls.`,
+              )
+          : undefined,
       signal: stop.signal,
       provider,
       hardCheck: driver
