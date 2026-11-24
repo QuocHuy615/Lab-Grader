@@ -77,3 +77,17 @@ test("official exported scorer and labels retain the rubric hashes", async () =>
     102,
   );
 });
+test("every official dataset file retains its upstream byte hash", async () => {
+  const root = new URL("../../../eval/official/", import.meta.url);
+  const manifest = JSON.parse(
+    await readFile(new URL("../official.sha256.json", root), "utf8"),
+  );
+  for (const [name, hash] of Object.entries(manifest))
+    assert.equal(
+      createHash("sha256")
+        .update(await readFile(new URL(name, root)))
+        .digest("hex"),
+      hash,
+      name,
+    );
+});

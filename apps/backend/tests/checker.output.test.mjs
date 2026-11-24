@@ -60,8 +60,14 @@ test("existing sidecar or predictions are preserved and partial output removed",
 test("output cannot modify the dataset and cancellation publishes nothing", async (t) => {
   const { data, paths } = await setup(t);
   await assert.rejects(outputPaths(data, join(data, "labels.jsonl")));
+  await assert.rejects(outputPaths(data, join(data, "..still-inside.jsonl")));
   const stop = new AbortController();
   stop.abort();
   await assert.rejects(writeDatasetOutput(paths, result, stop.signal));
   for (const path of paths) await assert.rejects(readFile(path));
+});
+test("preflight rejects existing output before checking can spend calls", async (t) => {
+  const { data, paths } = await setup(t);
+  await writeFile(paths[1], "existing-call-log");
+  await assert.rejects(outputPaths(data, paths[0]), /already exists/);
 });

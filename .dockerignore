@@ -1,0 +1,19 @@
+# Whitelist build inputs so local credentials never enter the build context.
+**
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!apps/
+!apps/backend/
+!apps/backend/package.json
+!apps/backend/tsconfig.json
+!apps/backend/src/
+!apps/backend/src/**
+!apps/frontend/
+!apps/frontend/package.json
+!docker/
+!docker/checker/
+!docker/checker/Dockerfile
+!docker/judge/
+!docker/judge/analyze.py
+!docker/judge/limit-run.c

@@ -41,7 +41,7 @@ export async function loadDataset(folder: string): Promise<DatasetSolution[]> {
     const result: DatasetSolution[] = [];
     let pairs = 0;
     for (const problem of (await readdir(solutions)).sort()) {
-      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(problem)) invalid();
+      if (!/^[a-z0-9-]+$/.test(problem)) invalid();
       const sources = join(solutions, problem);
       const assignment = join(problems, problem);
       await regular(sources, true);
@@ -59,7 +59,8 @@ export async function loadDataset(folder: string): Promise<DatasetSolution[]> {
         const c = entry as Record<string, unknown>;
         if (
           typeof c.id !== "string" ||
-          !/^[A-Za-z0-9_-]{1,100}$/.test(c.id) ||
+          !c.id.trim() ||
+          c.id.length > 100 ||
           seen.has(c.id) ||
           typeof c.text !== "string" ||
           !c.text.trim() ||

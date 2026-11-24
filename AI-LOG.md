@@ -1334,15 +1334,10 @@ smoke check. Inspection of installed tree-kill showed Windows uses taskkill /T /
 therefore did not claim graceful Docker cleanup from this launcher. Existing
 lease recovery and scoped expiry cleanup remain necessary after forced shutdown.
 
-Validation: On Node 22.23.2, an isolated temporary Windows npm project ran the
-exact dev:all script with three stub aliases, each spawning a child. A command
-failure and a normal command exit both stopped all six stub processes and returned
-exit 1. Invoking the installed CLI's SIGINT handler stopped all six and returned
-exit 0. This tested the handler, not physical console Ctrl+C or real worker/Docker
-shutdown. No real services were started or stopped by the smoke. Lint,
-format:check, workspace typechecks, both builds and all 616 unit/HTTP tests passed.
-DB/Docker suites were not rerun for this script/documentation change. No live
-model calls, screenshots, test/eval/label changes or VPS configuration were made.
+Validation: Windows stub-process checks passed for normal exit, failure and the
+CLI SIGINT handler (not physical Ctrl+C or real Docker cleanup). Lint, formatting,
+typechecks, builds and 616 tests passed; DB/Docker suites were not rerun. No real
+services, model calls or VPS settings were changed by this check.
 
 ## 2026-11-24 — Official eval fixture and dataset reader
 
@@ -1382,3 +1377,19 @@ Rejected: Text searching for loop keywords or matching rules by problem name.
 
 Validation: 17 hard-rule tests, lint and backend typecheck passed. Docker build
 was interrupted when Engine disconnected; real AST checks remain pending.
+
+## 2026-11-24 — Standalone checker CLI and offline image
+
+Tool: Codex.
+
+Changed: Added the host CLI, default model-off mode, sanitized failures and
+sidecars. Added a credential-free offline Docker extractor with bounded parsing,
+non-root runtime and an allowlisted build context. Verified all 128 official file
+hashes and retained provider-backed mode through the isolated host adapter.
+
+Rejected: Loading local credentials automatically, Docker socket mounts inside
+the checker image, and claiming null cost or an offline run as live-model evidence.
+
+Validation: 641 unit/HTTP tests passed; an initial startup timeout passed on
+unchanged isolated/full reruns. Lint, format, typecheck and builds passed. Final
+Docker rebuild/smoke is pending Engine recovery and free disk space on C:.

@@ -1,0 +1,95 @@
+import { readFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { checkerArgs, checkerUsage } from "./dataset.args.js";
+import { loadDataset } from "./dataset.js";
+import { checkDataset } from "./dataset.runner.js";
+import { outputPaths, writeDatasetOutput } from "./dataset.output.js";
+import { modelConfig } from "./model.config.js";
+import { createGeminiProvider } from "./gemini.provider.js";
+import { createHardRuleChecker } from "./hard-rules.service.js";
+import { createSourcePreparer } from "./source-preparation.js";
+import { checkHardRules, isBanConstraint } from "./hard-rules.js";
+import { createDockerSandboxDriver } from "../judge/docker.driver.js";
+import { analyzeOffline } from "./offline.analyzer.js";
+import type { ModelProvider } from "./semantic.types.js";
+
+async function main() {
+  const args = checkerArgs(process.argv.slice(2));
+  if (!args) {
+    console.log(checkerUsage);
+    return;
+  }
+  const config = modelConfig(process.env);
+  const marker = "/usr/local/lib/leetkob-offline-checker";
+  const offlineImage = process.platform === "linux" && existsSync(marker);
+  if (process.env.CHECKER_OFFLINE_IMAGE === "1" && !offlineImage)
+    throw new Error("Offline image unavailable.");
+  if (offlineImage) {
+    if (!config.off || process.platform !== "linux")
+      throw new Error("Offline image requires MODEL_OFF=1.");
+    if ((await readFile(marker, "utf8")).trim() !== "v1")
+      throw new Error("Offline image unavailable.");
+    // Even unused credentials must not enter the analysis container.
+    if (
+      process.env.GEMINI_API_KEY ||
+      process.env.MODEL_API_KEY ||
+      process.env.DATABASE_URL
+    )
+      throw new Error("Offline image must not receive credentials.");
+  }
+  const paths = await outputPaths(args.data, args.predictions);
+  const solutions = await loadDataset(args.data);
+  const stop = new AbortController();
+  const onStop = () => stop.abort();
+  process.once("SIGINT", onStop);
+  process.once("SIGTERM", onStop);
+  const driver = offlineImage ? undefined : createDockerSandboxDriver();
+  try {
+    const provider: ModelProvider = config.off
+      ? async () => {
+          throw new Error("Model is off.");
+        }
+      : createGeminiProvider({ key: config.key!, model: config.model! });
+    const imageId = driver
+      ? await driver.resolveImage(
+          process.env.JUDGE_IMAGE ?? "leetkob-judge:cpp17",
+        )
+      : undefined;
+    const result = await checkDataset(solutions, {
+      ...config,
+      signal: stop.signal,
+      provider,
+      hardCheck: driver
+        ? createHardRuleChecker(driver, imageId!)
+        : async (source, constraints, signal) =>
+            checkHardRules(
+              source,
+              constraints,
+              constraints.some((c) => isBanConstraint(c.text))
+                ? await analyzeOffline(source, signal)
+                : undefined,
+            ),
+      prepare: driver
+        ? createSourcePreparer(driver, imageId!)
+        : async () => {
+            throw new Error("Model preparation disabled.");
+          },
+    });
+    // Fail before publishing if sandbox cleanup failed.
+    await driver?.close();
+    await writeDatasetOutput(paths, result, stop.signal);
+    console.log(
+      `Checker completed: ${result.report.solutions} solutions, ${result.report.pairs} pairs, ${result.report.calls} model calls.`,
+    );
+  } finally {
+    await driver?.close();
+    process.off("SIGINT", onStop);
+    process.off("SIGTERM", onStop);
+  }
+}
+void main().catch(() => {
+  console.error(
+    `Checker failed. Check dataset, new output paths, Docker/image and explicit model settings. ${checkerUsage}`,
+  );
+  process.exitCode = 2;
+});
