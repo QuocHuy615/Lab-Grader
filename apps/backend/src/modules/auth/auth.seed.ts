@@ -15,6 +15,12 @@ export interface SeedCredential {
   password: string;
 }
 
+const seedClasses = [
+  ["class-pa3-a", "PA3 - Class A"],
+  ["class-pa3-b", "PA3 - Class B"],
+  ["class-pa3-c", "PA3 - Class C"],
+] as const;
+
 export async function seedTestAccounts(
   pool: Pool,
   credentials: readonly SeedCredential[],
@@ -72,10 +78,7 @@ export async function seedTestAccounts(
       }
     }
     const admin = users.get("admin@leetkob.test")!;
-    for (const [id, name] of [
-      ["class-pa3-a", "PA3 - Class A"],
-      ["class-pa3-b", "PA3 - Class B"],
-    ]) {
+    for (const [id, name] of seedClasses) {
       await client.query(
         "INSERT INTO leetkob.classes (class_id, name, created_by) VALUES ($1, $2, $3) ON CONFLICT (class_id) DO NOTHING",
         [id, name, admin],
@@ -89,6 +92,7 @@ export async function seedTestAccounts(
     }
     for (const [email, classId] of [
       ["ta1@leetkob.test", "class-pa3-a"],
+      ["ta1@leetkob.test", "class-pa3-c"],
       ["ta2@leetkob.test", "class-pa3-b"],
       ["student1@leetkob.test", "class-pa3-a"],
       ["student2@leetkob.test", "class-pa3-a"],
@@ -97,6 +101,6 @@ export async function seedTestAccounts(
         "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
         [classId, users.get(email)],
       );
-    return { users: users.size, classes: 2 };
+    return { users: users.size, classes: seedClasses.length };
   });
 }

@@ -989,6 +989,32 @@ test("real login permits only the assigned TA to create labs and stores session 
       assert.notEqual(stored.rows[0].token_hash, token);
       const me = await http.request("/auth/me", { token });
       assert.equal(me.response.status, 200);
+      if (account.email === "ta1@leetkob.test") {
+        assert.deepEqual(me.body.classIds, ["class-pa3-a", "class-pa3-c"]);
+        assert.equal(
+          (
+            await http.request("/classes/class-pa3-c/labs", {
+              method: "POST",
+              token,
+              body,
+            })
+          ).response.status,
+          201,
+        );
+      }
+      if (account.email === "ta2@leetkob.test") {
+        assert.deepEqual(me.body.classIds, ["class-pa3-b"]);
+        assert.equal(
+          (
+            await http.request("/classes/class-pa3-c/labs", {
+              method: "POST",
+              token,
+              body,
+            })
+          ).response.status,
+          403,
+        );
+      }
       assert.equal(Object.hasOwn(me.body, "passwordHash"), false);
       const ownClass =
         account.email === "ta2@leetkob.test" ? "class-pa3-b" : "class-pa3-a";
@@ -1107,7 +1133,7 @@ test("active sessions read fresh database role/membership instead of stale login
         [userId],
       );
       await app.query(
-        "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ('class-pa3-a', $1) ON CONFLICT DO NOTHING",
+        "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ('class-pa3-a', $1), ('class-pa3-c', $1) ON CONFLICT DO NOTHING",
         [userId],
       );
     }
