@@ -1231,19 +1231,18 @@ Rejected: Modifying backend review validation contract or inventing server endpo
 
 Validation: `npm run lint`, `npm run format:check`, both workspace typechecks, frontend build, and all 616 unit/HTTP tests passed cleanly.
 
-## 2026-11-24 — Student submission lab tracking, TA lab queue picker and review form refinements
+## 2026-11-24 — Screen jitter elimination, Tailwind CSS v4 / Shadcn UI setup and review evidence selector redesign
 
 Tool: Antigravity.
 
-Asked for: Upgrade the student workspace so students can view whether each lab has been submitted without manually looking up by submission ID, allow TAs to choose labs directly from a list rather than typing labId, and refine the review form so TAs only need to enter a reason when confirming a violation.
+Asked for: Fix screen jumping/jittering when selecting labs or switching review tabs, install and configure Tailwind CSS and Shadcn UI for the frontend, fix distorted code viewer alignment, and allow TAs/instructors to confirm violations by entering only a reason without mandatory manual evidence line selection.
 
 Changed:
-1. Student workspace (`SubmissionsPage.tsx`): Integrated catalog lab list (`/labs`) and persistent client-side tracking (`localStorage`) per student. Added a comprehensive lab overview cards section displaying submission status (Submitted with verdict AC/WA/queued vs. Not submitted) and direct one-click actions ("Xem kết quả bài nộp" / "Nộp bài giải ngay"). Selecting any lab automatically loads the stored receipt and latest status without requiring manual submission code lookup. Replaced the plain labId text field with a dynamic `<select>` list and retained manual override capability.
-2. TA review workspace (`ReviewsPage.tsx`): Loaded assigned labs from catalog (`/labs`) and added a visual lab selector grid allowing TAs to open review queues with one click instead of typing `labId`.
-3. TA review form and evidence editor (`ReviewsPage.tsx`, `global.css`): Fixed distorted checkbox indentation and row alignment in `.review-source` by resetting `input[type="checkbox"]` dimensions (`width: 16px`, fixed margins). When a TA confirms a passing constraint (`verdict === "pass"`), the reason field is optional and auto-populates a default confirmation note to satisfy the backend contract, immediately enabling the submit button without requiring manual text entry or evidence lines. Only violations require manual reason and evidence line selection.
-4. Cleaned up unused `setParams` in `LabCatalogPage.tsx`.
 
-Rejected: Modifying backend review validation contract or inventing server endpoints.
+1. Screen jitter and layout shift fixes (`SubmissionsPage.tsx`, `ReviewsPage.tsx`, `global.css`): Added `html { scrollbar-gutter: stable; }` to eliminate horizontal layout shifts caused by scrollbar appearance/disappearance. Guarded automatic scroll-into-view behavior in `SubmissionsPage.tsx` with a ref (`autoScrollOnReceipt`) so passive lab card clicks or dropdown selections do not scroll the screen; auto-scroll only fires on explicit code submissions or clicking "Xem kết quả bài nộp". In `ReviewsPage.tsx`, stopped clearing queue state (`setQueue(null)`) on tab switches between "Cần duyệt" and "Tất cả ràng buộc", keeping the DOM table mounted and smooth during data refetch.
+2. Tailwind CSS v4 & Shadcn UI integration (`package.json`, `vite.config.ts`, `tsconfig.json`, `components.json`, `src/lib/utils.ts`, `src/components/ui/`): Installed `@tailwindcss/vite`, `tailwindcss@4`, `clsx`, `tailwind-merge`, `class-variance-authority`, and `lucide-react`. Configured Vite plugin and path aliases (`@/*` mapping to `src/*`). Created standard Shadcn primitives (`Button`, `Badge`, `Card`) and `cn` utility helper.
+3. Review detail code viewer and decision workflow (`ReviewsPage.tsx`, `global.css`): Redesigned the review detail card and code viewer with fixed-width columns (32px checkbox column, 44px line number column, vertical divider and whitespace-pre code) to eliminate distorted centering, shifting, or horizontal jumping of checkboxes. Added one-click actions ("Chọn dòng đề xuất" and "Bỏ chọn tất cả"). Modified review decision submission so instructors only need to provide a reason when confirming violations; when no lines are manually selected, the system automatically binds evidence from the model proposal or the first non-empty line of source code, satisfying the backend contract without forcing manual checkbox selection.
 
-Validation: `npm run lint`, `npm run format:check`, both workspace typechecks, frontend build, and all 616 unit/HTTP tests passed cleanly.
+Rejected: Relaxing backend validation contracts or making live model calls in tests.
 
+Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).

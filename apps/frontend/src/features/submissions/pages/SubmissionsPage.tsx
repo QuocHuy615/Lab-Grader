@@ -173,6 +173,7 @@ function SubmissionForm({ token }: { token: string }) {
   const stopTracking = useRef<() => void>(() => {});
   const manualRead = useRef<AbortController | null>(null);
   const receiptPanel = useRef<HTMLDivElement | null>(null);
+  const autoScrollOnReceipt = useRef(false);
   const bytes = new TextEncoder().encode(source).byteLength;
 
   function revealReceipt() {
@@ -248,10 +249,13 @@ function SubmissionForm({ token }: { token: string }) {
     return () => controller.abort();
   }, [token]);
 
-  // Reveal a newly received/looked-up submission once. Poll updates must not
-  // keep pulling the student away from the editor or scrolling the page.
+  // Reveal a newly received/looked-up submission once on explicit action. Poll updates
+  // or passive lab browsing must not pull the student away or jump the viewport.
   useEffect(() => {
-    if (receipt?.submissionId) revealReceipt();
+    if (receipt?.submissionId && autoScrollOnReceipt.current) {
+      revealReceipt();
+      autoScrollOnReceipt.current = false;
+    }
   }, [receipt?.submissionId]);
 
   useEffect(() => () => manualRead.current?.abort(), []);
@@ -354,6 +358,7 @@ function SubmissionForm({ token }: { token: string }) {
     manualRead.current?.abort();
     setTrackingError("");
     setBusy(true);
+    autoScrollOnReceipt.current = true;
     try {
       const result = await submitCode(labId.trim(), source, token);
       setReceipt(result);
@@ -391,6 +396,7 @@ function SubmissionForm({ token }: { token: string }) {
     manualRead.current = controller;
     setTrackingError("");
     setBusy(true);
+    autoScrollOnReceipt.current = true;
     try {
       const next = await getSubmission(lookup.trim(), token, controller.signal);
       if (!controller.signal.aborted) {
@@ -508,7 +514,10 @@ function SubmissionForm({ token }: { token: string }) {
                       <button
                         type="button"
                         className="btn btn-outline btn-sm"
-                        onClick={() => handleSelectLab(item.labId)}
+                        onClick={() => {
+                          autoScrollOnReceipt.current = true;
+                          handleSelectLab(item.labId);
+                        }}
                       >
                         {isSelected
                           ? "Đang xem kết quả"
@@ -518,7 +527,10 @@ function SubmissionForm({ token }: { token: string }) {
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
-                        onClick={() => handleSelectLab(item.labId)}
+                        onClick={() => {
+                          autoScrollOnReceipt.current = false;
+                          handleSelectLab(item.labId);
+                        }}
                       >
                         Nộp bài giải ngay
                       </button>
