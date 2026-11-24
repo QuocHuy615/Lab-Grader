@@ -3,6 +3,11 @@
 export function validGeminiKey(key: string) {
   return /^[A-Za-z0-9._-]{8,512}$/.test(key);
 }
+export function validCkeyModel(model: string) {
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(
+    model,
+  );
+}
 export function modelConfig(env: NodeJS.ProcessEnv) {
   const off = env.MODEL_OFF ?? "1";
   if (off !== "0" && off !== "1") throw new Error("MODEL_OFF must be 0 or 1.");
@@ -17,15 +22,24 @@ export function modelConfig(env: NodeJS.ProcessEnv) {
     labCallLimit > 10000
   )
     throw new Error("Invalid model limits.");
-  const key = env.GEMINI_API_KEY;
-  const model = env.GEMINI_MODEL;
+  const provider = env.MODEL_PROVIDER ?? "gemini";
+  if (provider !== "gemini" && provider !== "ckey")
+    throw new Error("MODEL_PROVIDER must be gemini or ckey.");
+  const key = provider === "ckey" ? env.CKEY_API_KEY : env.GEMINI_API_KEY;
+  const model = provider === "ckey" ? env.CKEY_MODEL : env.GEMINI_MODEL;
   if (
     off === "0" &&
     (!key ||
       !validGeminiKey(key) ||
       !model ||
-      !/^gemini-[A-Za-z0-9._-]{1,100}$/.test(model))
+      !(provider === "ckey"
+        ? validCkeyModel(model)
+        : /^gemini-[A-Za-z0-9._-]{1,100}$/.test(model)))
   )
-    throw new Error("Gemini key and model are required in live mode.");
-  return { off: off === "1", timeoutMs, labCallLimit, key, model };
+    throw new Error(
+      provider === "ckey"
+        ? "CKEY key and owner/model ID are required in live mode."
+        : "Gemini key and model are required in live mode.",
+    );
+  return { off: off === "1", provider, timeoutMs, labCallLimit, key, model };
 }
