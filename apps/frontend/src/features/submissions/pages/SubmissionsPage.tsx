@@ -1,14 +1,22 @@
-import { useState, type FormEvent, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ChangeEvent,
+} from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import { ApiError } from "../../../lib/api-client";
 import { getSubmission, submitCode } from "../api";
 import type { SubmissionReceipt } from "../types";
+import { watchSubmission } from "../submission.polling";
+import { SubmissionResult } from "../SubmissionResult";
 
 const statuses: Record<string, { label: string; class: string }> = {
   queued: { label: "Đang chờ chấm", class: "status-queued" },
   running: { label: "Đang biên dịch & chấm Sandbox", class: "status-running" },
-  completed: { label: "Đã xử lý xong", class: "status-completed" },
+  completed: { label: "Đã có kết quả chấm test", class: "status-completed" },
   failed: { label: "Xử lý thất bại", class: "status-failed" },
 };
 
@@ -119,7 +127,36 @@ function SubmissionForm({ token }: { token: string }) {
   const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [trackingError, setTrackingError] = useState("");
+  const [trackingEpoch, setTrackingEpoch] = useState(0);
+  const stopTracking = useRef<() => void>(() => {});
+  const manualRead = useRef<AbortController | null>(null);
   const bytes = new TextEncoder().encode(source).byteLength;
+
+  useEffect(() => () => manualRead.current?.abort(), []);
+  useEffect(() => {
+    if (!receipt) return;
+    const stop = watchSubmission({
+      initial: receipt,
+      load: (id, signal) => getSubmission(id, token, signal),
+      onUpdate: (next) => {
+        setReceipt(next);
+        setTrackingError("");
+      },
+      onError: (failure) => {
+        if (failure instanceof ApiError) {
+          if (failure.status === 401) auth.clear();
+          if (failure.status === 403 || failure.status === 404)
+            setReceipt(null);
+        }
+        setTrackingError(
+          "Tự động cập nhật đã dừng. Hãy nhấn Tra cứu ngay để tải lại kết quả.",
+        );
+      },
+    });
+    stopTracking.current = stop;
+    return stop;
+  }, [receipt?.submissionId, token, trackingEpoch]);
 
   function report(error: unknown, submitting = false) {
     if (error instanceof ApiError) {
@@ -183,13 +220,21 @@ function SubmissionForm({ token }: { token: string }) {
       setError("Mã nguồn phải là chuỗi UTF-8 không rỗng, tối đa 64 KiB.");
       return;
     }
+    stopTracking.current();
+    manualRead.current?.abort();
+    setTrackingError("");
     setBusy(true);
     try {
       const result = await submitCode(labId.trim(), source, token);
       setReceipt(result);
       setLookup(result.submissionId);
+      setTrackingEpoch((value) => value + 1);
     } catch (error) {
       report(error, true);
+      if (receipt)
+        setTrackingError(
+          "Tự động cập nhật đã dừng. Bạn có thể tra cứu lại mã bài đã nhận.",
+        );
     } finally {
       setBusy(false);
     }
@@ -202,13 +247,32 @@ function SubmissionForm({ token }: { token: string }) {
       setError("Mã bài nộp không đúng định dạng (định dạng đúng: sub-...).");
       return;
     }
+    stopTracking.current();
+    manualRead.current?.abort();
+    const controller = new AbortController();
+    manualRead.current = controller;
+    setTrackingError("");
     setBusy(true);
     try {
-      setReceipt(await getSubmission(lookup.trim(), token));
+      const next = await getSubmission(lookup.trim(), token, controller.signal);
+      if (!controller.signal.aborted) {
+        setReceipt(next);
+        setTrackingEpoch((value) => value + 1);
+      }
     } catch (error) {
-      report(error);
+      if (!controller.signal.aborted) {
+        report(error);
+        setTrackingError(
+          "Không tải được kết quả. Nhấn Tra cứu ngay để thử lại.",
+        );
+        if (
+          error instanceof ApiError &&
+          (error.status === 403 || error.status === 404)
+        )
+          setReceipt(null);
+      }
     } finally {
-      setBusy(false);
+      if (!controller.signal.aborted) setBusy(false);
     }
   }
 
@@ -421,6 +485,19 @@ function SubmissionForm({ token }: { token: string }) {
                   tiến trình chấm sau này.
                 </p>
               </div>
+              {receipt.result && <SubmissionResult result={receipt.result} />}
+              {(receipt.status === "queued" || receipt.status === "running") &&
+                !trackingError && (
+                  <p className="submission-tracking">
+                    Tự động cập nhật mỗi 2 giây. Không cần nộp lại bài.
+                  </p>
+                )}
+              {receipt.status === "failed" && (
+                <p className="submission-failure">
+                  Quá trình chấm gặp lỗi hệ thống. Đây không phải verdict bài
+                  làm. Hãy liên hệ TA và cung cấp mã bài nộp.
+                </p>
+              )}
             </div>
           ) : (
             <div className="form-card receipt-placeholder">
@@ -449,12 +526,18 @@ function SubmissionForm({ token }: { token: string }) {
           )}
 
           {/* Lookup submission */}
+          {trackingError && (
+            <p className="submission-tracking-error" role="alert">
+              {trackingError}
+            </p>
+          )}
           <form className="form-card lookup-card" onSubmit={refresh}>
             <h3>Tra cứu trạng thái bài nộp</h3>
             <p className="lookup-desc">
               Kiểm tra kết quả chạy của một bài nộp đã gửi trước đó.
             </p>
             <div className="form-group">
+              <label htmlFor="submission-lookup">Mã bài nộp cần xem</label>
               <input
                 id="submission-lookup"
                 className="font-mono"
