@@ -6,6 +6,8 @@ are qualified identifiers (optionally beginning with `::`) or `<header>` names.
 An unqualified banned name also matches the final component of a resolved name;
 qualified bans still match exactly. Loop/goto keywords refer to AST statement
 nodes, not text. Standard inline namespaces are omitted from resolved names.
+Canonical class/struct/enum declarations are recorded alongside alias references,
+so constructing std::string also counts as using its std::basic_string type.
 Other constraints remain semantic and are not decided by these rules. Unsupported
 ban syntax yields `unsure`, never a guessed pass or a model call.
 

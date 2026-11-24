@@ -77,6 +77,18 @@ def main():
                 refs.add((keyword, loc.line, False))
             if cursor.kind == cindex.CursorKind.INCLUSION_DIRECTIVE:
                 includes.add((cursor.spelling, loc.line))
+            # Typedefs such as std::string retain their alias spelling in
+            # TYPE_REF. Also record the canonical type declaration at this
+            # source location so a ban on the underlying class cannot be
+            # bypassed by a typedef or using alias.
+            declaration = (cursor.type.get_canonical().get_declaration()
+                if cursor.type.kind != cindex.TypeKind.INVALID else None)
+            if declaration and declaration.kind in (cindex.CursorKind.CLASS_DECL,
+                    cindex.CursorKind.STRUCT_DECL, cindex.CursorKind.ENUM_DECL,
+                    cindex.CursorKind.CLASS_TEMPLATE):
+                name = qualified(declaration)
+                if name and len(name) <= 512:
+                    refs.add((name, loc.line, False))
             ref = cursor.referenced
             call = cursor.kind == cindex.CursorKind.CALL_EXPR
             if ref and cursor.kind in (cindex.CursorKind.DECL_REF_EXPR,

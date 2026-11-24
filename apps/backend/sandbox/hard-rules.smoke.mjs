@@ -25,6 +25,20 @@ const cases = [
     "Do not use `std::basic_string`.",
   ],
   [
+    "own type with same leaf name",
+    "namespace mine {struct basic_string{};}\nint main(){mine::basic_string s;}",
+    "pass",
+    undefined,
+    "Do not use `std::basic_string`.",
+  ],
+  [
+    "unused standard string header",
+    "#include <string>\nint main(){}",
+    "pass",
+    undefined,
+    "Do not use `std::basic_string`.",
+  ],
+  [
     "unqualified reverse iterator",
     "#include <string>\nint main(){std::string s;auto p=s.rbegin();}",
     "violation",

@@ -1408,3 +1408,16 @@ assertions. Preserved the official dataset and recorded the Docker blocker.
 
 Validation: 641 unit/HTTP tests and local quality/build checks passed. Real AST,
 Docker checker, own-case AC checks and eval scoring await Engine/disk recovery.
+
+## 2026-11-24 — Canonical type aliases in AST bans
+
+Tool: Codex.
+
+Changed: Real Docker testing exposed a missed std::basic_string ban through
+std::string. Added canonical type-declaration facts at original source locations,
+with own-type and unused-header traps.
+
+Rejected: Matching class names by text or weakening the failing assertion.
+Official data and labels remain unchanged.
+
+Validation: All 15 real AST cases passed after the fix; no model calls.
