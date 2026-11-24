@@ -14,7 +14,7 @@ deduction from 0 to 10; deductions are validated but not sent to the model.
 Problem and solution discovery is sorted and independent of labels. Symlinks,
 invalid UTF-8, malformed or empty datasets, duplicate constraints and source over
 64 KiB are rejected. Limits: 100 constraints/problem, 1000 solutions/run,
-64 MiB aggregate source/statement input and 128 KiB per statement.
+10000 pairs, 64 MiB aggregate input and 128 KiB per statement.
 
 Exactly one JSONL prediction is written per discovered solution/constraint:
 solution (problem/stem), constraint, verdict (pass/violation/unsure) and evidence

@@ -1356,3 +1356,16 @@ Rejected: Reading labels to discover predictions. Corrected git archive's CRLF
 conversion after the integrity test failed; direct blobs match rubric hashes.
 
 Validation: 8 dataset/integrity tests and backend typecheck passed; no model calls.
+
+## 2026-11-24 — Dataset checker orchestration and output
+
+Tool: Codex.
+
+Changed: Reused hard/semantic validation for dataset predictions, per-problem
+call allowances and sanitized sidecars. Added strict CLI arguments and exclusive
+output publication outside the dataset, with cleanup on failure/cancellation.
+
+Rejected: Overwriting outputs, reading labels, and preparing/calling a model in
+offline mode. Missing provider cost stays null rather than an invented amount.
+
+Validation: 16 checker tests and backend typecheck passed, using fake providers.

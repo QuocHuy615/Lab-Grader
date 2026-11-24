@@ -39,6 +39,7 @@ export async function loadDataset(folder: string): Promise<DatasetSolution[]> {
     await regular(problems, true);
     await regular(solutions, true);
     const result: DatasetSolution[] = [];
+    let pairs = 0;
     for (const problem of (await readdir(solutions)).sort()) {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(problem)) invalid();
       const sources = join(solutions, problem);
@@ -84,6 +85,7 @@ export async function loadDataset(folder: string): Promise<DatasetSolution[]> {
           source,
           constraints,
         });
+        if ((pairs += constraints.length) > 10000) invalid();
       }
     }
     if (!result.length) invalid();
