@@ -588,82 +588,116 @@ function ReviewWorkspace({ token }: { token: string }) {
                       </td>
                     </tr>
                   ) : (
-                    filteredItems.map((item) => (
-                      <tr
-                        key={item.reviewId}
-                        onClick={() => selectReview(item.reviewId)}
-                        className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
-                      >
-                        <td className="px-5 py-3.5 font-mono text-xs whitespace-nowrap">
-                          <span
-                            className="bg-slate-100 px-2 py-1 rounded text-slate-700 font-semibold"
-                            title={item.submissionId}
-                          >
-                            …{item.submissionId.slice(-8)}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">
-                          {new Date(item.submittedAt).toLocaleString("vi-VN")}
-                        </td>
-                        <td className="px-5 py-3.5">
-                          <div className="font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
-                            {item.constraintId ?? "Ràng buộc"}
-                          </div>
-                          <div className="text-xs text-slate-500 line-clamp-1 max-w-xs">
-                            {item.constraintText ?? "Kiểm tra ràng buộc"}
-                          </div>
-                        </td>
-                        <td className="px-5 py-3.5 whitespace-nowrap">
-                          {item.verdict === "violation" ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
-                              <AlertTriangle className="w-3 h-3" />
-                              Vi phạm
+                    filteredItems.map((item) => {
+                      const effectiveVerdict =
+                        item.status === "completed" && item.decisionVerdict
+                          ? item.decisionVerdict
+                          : item.verdict;
+                      return (
+                        <tr
+                          key={item.reviewId}
+                          onClick={() => selectReview(item.reviewId)}
+                          className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
+                        >
+                          <td className="px-5 py-3.5 font-mono text-xs whitespace-nowrap">
+                            <span
+                              className="bg-slate-100 px-2 py-1 rounded text-slate-700 font-semibold"
+                              title={item.submissionId}
+                            >
+                              …{item.submissionId.slice(-8)}
                             </span>
-                          ) : item.verdict === "pass" ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Đạt
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
-                              <Clock className="w-3 h-3" />
-                              Cần kiểm tra
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3.5 font-semibold text-xs whitespace-nowrap text-rose-600">
-                          {item.deduction ? `-${item.deduction} đ` : "0 đ"}
-                        </td>
-                        <td className="px-5 py-3.5 whitespace-nowrap">
-                          {item.status === "completed" ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 whitespace-nowrap">
-                              ✓ Đã duyệt
-                            </span>
-                          ) : item.sampledPass ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 whitespace-nowrap">
-                              🔍 Mẫu kiểm tra
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 whitespace-nowrap">
-                              ⏳ Chờ duyệt
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              selectReview(item.reviewId);
-                            }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer whitespace-nowrap"
-                          >
-                            <Eye className="w-3.5 h-3.5" />
-                            <span>Thẩm định</span>
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                          </td>
+                          <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">
+                            {new Date(item.submittedAt).toLocaleString("vi-VN")}
+                          </td>
+                          <td className="px-5 py-3.5">
+                            <div className="font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                              {item.constraintId ?? "Ràng buộc"}
+                            </div>
+                            <div className="text-xs text-slate-500 line-clamp-1 max-w-xs">
+                              {item.constraintText ?? "Kiểm tra ràng buộc"}
+                            </div>
+                          </td>
+                          <td className="px-5 py-3.5 whitespace-nowrap">
+                            {item.verdict === "violation" ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+                                <AlertTriangle className="w-3 h-3" />
+                                Vi phạm
+                              </span>
+                            ) : item.verdict === "pass" ? (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Đạt
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+                                <Clock className="w-3 h-3" />
+                                Cần kiểm tra
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 text-xs whitespace-nowrap">
+                            {effectiveVerdict === "violation" ? (
+                              <span className="font-semibold text-rose-600">
+                                -{item.deduction ?? 0} đ
+                              </span>
+                            ) : effectiveVerdict === "pass" ? (
+                              <span className="font-medium text-slate-700">
+                                0 đ
+                                {item.deduction ? (
+                                  <span
+                                    className="text-[11px] text-slate-400 font-normal ml-1.5"
+                                    title={`Mức phạt quy định nếu vi phạm: -${item.deduction} đ`}
+                                  >
+                                    (quy định: -{item.deduction}đ)
+                                  </span>
+                                ) : null}
+                              </span>
+                            ) : (
+                              <span className="font-medium text-amber-700">
+                                0 đ
+                                {item.deduction ? (
+                                  <span
+                                    className="text-[11px] text-amber-600/80 font-normal ml-1.5"
+                                    title={`Mức phạt nếu vi phạm: -${item.deduction} đ`}
+                                  >
+                                    (nếu vi phạm: -{item.deduction}đ)
+                                  </span>
+                                ) : null}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 whitespace-nowrap">
+                            {item.status === "completed" ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 whitespace-nowrap">
+                                ✓ Đã duyệt
+                              </span>
+                            ) : item.sampledPass ? (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 whitespace-nowrap">
+                                🔍 Mẫu kiểm tra
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 whitespace-nowrap">
+                                ⏳ Chờ duyệt
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                selectReview(item.reviewId);
+                              }}
+                              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer whitespace-nowrap"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Thẩm định</span>
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -891,7 +925,7 @@ function ReviewEditor({
               </div>
               <div className="text-right shrink-0">
                 <span className="text-xs text-slate-500 block">
-                  Mức trừ quy định
+                  Mức phạt nếu vi phạm
                 </span>
                 <span className="text-lg font-bold text-rose-600">
                   -{detail.deduction}
@@ -936,9 +970,22 @@ function ReviewEditor({
 
             {detail.decision && (
               <div className="mt-3 p-3 rounded-lg bg-emerald-50/70 border border-emerald-200 text-xs">
-                <strong className="text-emerald-800 block mb-0.5">
-                  Quyết định hiện tại: {verdictName[detail.decision.verdict]}
-                </strong>
+                <div className="flex items-center justify-between mb-1">
+                  <strong className="text-emerald-800 block">
+                    Quyết định hiện tại: {verdictName[detail.decision.verdict]}
+                  </strong>
+                  <span
+                    className={`font-semibold ${
+                      detail.decision.verdict === "violation"
+                        ? "text-rose-600"
+                        : "text-emerald-700"
+                    }`}
+                  >
+                    {detail.decision.verdict === "violation"
+                      ? `Trừ -${detail.deduction} điểm`
+                      : "Trừ 0 điểm (Hợp lệ)"}
+                  </span>
+                </div>
                 <p className="text-slate-700 m-0">{detail.decision.reason}</p>
               </div>
             )}

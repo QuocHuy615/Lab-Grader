@@ -4,7 +4,7 @@ export interface ReviewQueue {
   items: {
     reviewId: string;
     submissionId: string;
-    status: "pending" | "in_review";
+    status: "pending" | "in_review" | "completed";
     submittedAt: string;
     constraintId?: string;
     constraintText?: string;
@@ -15,6 +15,7 @@ export interface ReviewQueue {
     explanation?: string;
     origin?: "hard" | "model" | "system";
     sampledPass?: boolean;
+    decisionVerdict?: "pass" | "violation" | null;
   }[];
   pagination: {
     page: number;

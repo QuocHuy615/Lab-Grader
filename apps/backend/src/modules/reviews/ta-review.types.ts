@@ -50,7 +50,10 @@ export interface TaReviewStore {
     query: ReviewQueueQuery,
   ): Promise<{
     labId: string;
-    items: (ReviewProposal & { status: "pending" | "completed" })[];
+    items: (ReviewProposal & {
+      status: "pending" | "completed";
+      decisionVerdict?: "pass" | "violation" | null;
+    })[];
     pagination: ReviewQueue["pagination"];
   }>;
   assertAccess(labId: string, actorId: string): Promise<void>;

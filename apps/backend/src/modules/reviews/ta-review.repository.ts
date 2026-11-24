@@ -161,7 +161,7 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
         );
         const rows = await client.query<Row>(
           reviewCandidates +
-            `SELECT review_id,submission_id,submitted_at,constraint_id,constraint_text,deduction_units,verdict,proposal,origin,selected,decided
+            `SELECT review_id,submission_id,submitted_at,constraint_id,constraint_text,deduction_units,verdict,proposal,origin,selected,decided,decision_verdict
           FROM active ORDER BY submitted_at,review_id COLLATE "C" LIMIT $2 OFFSET $3`,
           [labId, pageSize, (page - 1) * pageSize],
         );
@@ -171,6 +171,9 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
           items: rows.rows.map((row) => ({
             ...proposal(row),
             status: row.decided ? ("completed" as const) : ("pending" as const),
+            decisionVerdict: row.decided
+              ? (row.decision_verdict ?? null)
+              : null,
           })),
           pagination: {
             page,

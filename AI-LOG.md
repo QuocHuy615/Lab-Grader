@@ -1482,3 +1482,20 @@ Rejected: Consuming timeout while waiting, automatic retries after quota, and
 changing the configured model or provider billing.
 
 Validation: 24 checker tests and backend typecheck passed with fake providers.
+
+## 2026-11-24 — Clarify review deduction display for passing submissions
+
+Tool: Codex.
+
+Changed: In the TA review table and inspection drawer, clarified the distinction
+between a constraint's configured penalty rule and the submission's actual applied
+deduction. Passing submissions display 0 đ applied deduction alongside the rule
+amount (quy định: -Xđ), while violations display the active deduction in red.
+Propagated optional decisionVerdict from listAll so reviewed items reflect their
+confirmed outcome.
+
+Rejected: Hardcoding penalty amounts regardless of verdict or altering existing
+review-queue contract item schemas.
+
+Validation: All 645 tests passed. Format check, lint, workspaces typecheck and
+frontend build passed.
