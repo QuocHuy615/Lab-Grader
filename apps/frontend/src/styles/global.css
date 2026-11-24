@@ -995,9 +995,10 @@ input[type="radio"] {
   justify-content: center;
 }
 
-.input-with-icon input {
-  padding-left: 44px;
-  padding-right: 44px;
+.input-with-icon input,
+.input-with-icon input:not([type="checkbox"]):not([type="radio"]) {
+  padding-left: 44px !important;
+  padding-right: 44px !important;
 }
 
 .password-toggle-btn {

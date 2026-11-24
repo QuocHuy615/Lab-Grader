@@ -217,6 +217,7 @@ export function LoginPage() {
                     maxLength={254}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
+                    style={{ paddingLeft: "44px", paddingRight: "44px" }}
                   />
                 </div>
               </div>
@@ -245,6 +246,7 @@ export function LoginPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    style={{ paddingLeft: "44px", paddingRight: "44px" }}
                   />
                   <button
                     type="button"

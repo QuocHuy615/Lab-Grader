@@ -1265,3 +1265,17 @@ Changed:
 Rejected: Bypassing server pagination or mutating review contract endpoints.
 
 Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
+
+## 2026-11-24 — Fix login input text overlap with leading icons
+
+Tool: Antigravity.
+
+Asked for: Fix login form inputs where email and password text collided with the leading input icons.
+
+Changed:
+
+1. Input padding specificity fix (`global.css`, `LoginPage.tsx`): Resolved CSS specificity issue where `input:not([type="checkbox"]):not([type="radio"])` (specificity 0,2,1) was overriding `.input-with-icon input` (specificity 0,1,1) with `padding: 12px 14px`, causing text to overlap the absolute-positioned icons at `left: 14px`. Added `.input-with-icon input:not([type="checkbox"]):not([type="radio"])` with `padding-left: 44px !important` and `padding-right: 44px !important`, and added inline padding safety to email and password inputs in `LoginPage.tsx`.
+
+Rejected: Removing decorative form input icons.
+
+Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
