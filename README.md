@@ -106,9 +106,25 @@ Lists read PostgreSQL rather than demonstration data, paginate with **Xem thêm*
 and enforce current database roles/memberships. Public detail responses never
 include private test inputs/outputs or constraint-review proposals. No migration
 is required. Restart the backend and frontend to load these routes. Account
-creation, class assignment and enrollment management remain separate features;
-these pages browse classes to which the user already belongs. See
+creation and admin class assignment remain separate features. Assigned TAs can
+manage enrollment from their class details as described below. See
 [the catalog contract](docs/contract/catalog.md).
+
+## Add an existing student to a class
+
+Sign in as the assigned TA → **Lớp học** → **Vào lớp** → **Danh sách sinh viên**.
+Enter the email of an existing student account and click **Thêm sinh viên**.
+The roster and class count refresh after success. An already-enrolled account is
+reported without a duplicate; missing accounts and TA/admin accounts cannot be
+added. Example: TA1 can open class-pa3-c and add student1@leetkob.test. This adds
+class membership, giving the student access to that class's opened labs.
+
+Only the currently assigned TA may read or modify this roster. Students do not
+see other members' identities or the enrollment form. Lists paginate with
+**Xem thêm**. Backend authorization, bounded input and transaction/role locks are
+specified in [the class-student contract](docs/contract/class-students.md).
+Restart the backend to load the new roster store/router. No migration is needed;
+the existing class_memberships table is reused.
 
 ## Try student submission locally
 

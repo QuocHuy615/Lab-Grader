@@ -1209,3 +1209,52 @@ reload without another login or expiry extension, current server identity despit
 fake cached role data, retry after simulated 503/timeout, real server revocation,
 logout cleanup and reload after logout. No screenshots or live model calls were
 used; the public deployment was not changed.
+
+## 2026-11-24 — TA-managed class student enrollment
+
+Tool: Codex.
+
+Added GET/POST /classes/{classId}/students with a documented contract and tests
+before implementation. Only a currently assigned TA may list students or enroll
+an existing student account by normalized email. Students/admins, actors without
+a database identity, foreign TAs and revoked memberships are denied. The list
+returns only student ID, email and join timestamp, with exclusive email cursors
+and 50-row pages. Public projections omit password/hash/session fields.
+Authorization precedes bounded JSON parsing and target-account lookup. Invalid
+bodies, unknown fields, unsupported methods/media and oversized requests fail
+without writes. Missing accounts and nonstudent accounts share the same 404.
+
+Enrollment rechecks and locks class, current TA role/membership and target student
+role in one transaction. New membership returns 201; duplicates return 200 with
+added=false and the original timestamp. Concurrent requests insert once, and
+insert failures roll back. Added real-database checks for permission revocation,
+locking against concurrent TA removal, target-role changes, transaction rollback,
+SQL-looking input, pagination and immediate student class/lab access. Existing
+membership/user indexes and tables are reused; no migration is needed.
+
+Added a TA-only student roster and email form to class details, with explicit
+submission, added/already-enrolled feedback, errors/retry, empty/loading states
+and pagination. Success reloads roster from the first page and refreshes the
+class count while retaining the form's feedback. Requests abort on unmount and
+late responses are ignored; there is no automatic POST retry. Revoked access
+hides roster data and the form. Student pages render neither roster nor form.
+Updated local usage instructions with the TA1/class-C example. No real account
+was enrolled by the browser checks; they used disposable fixture databases.
+
+Corrections: All 37 new contract tests initially failed before routing existed.
+The first database test sorted actual keys but listed the exact expected key set
+in a different order; sorted the same expected set without removing assertions.
+ESLint rejected a control-character regex; replaced it with explicit code-point
+validation and retained invalid-control/surrogate tests. Fixed a temporary browser
+harness's leftover test-hook delimiters, then reran the real database/UI flow.
+Normalized repository formatting after the format check reported a wrapped map
+expression. No existing contract assertions, eval data or labels were weakened.
+
+Validation: All 616 unit/HTTP tests and 97 PostgreSQL integration tests passed,
+including 12 new enrollment database cases. Lint, format:check, both typechecks
+and both builds passed. Headless Chrome with synthetic login profiles and real
+HTTP/repositories on a disposable PostgreSQL database verified missing-account
+errors, add/duplicate feedback, updated count/roster, pagination over 54 students,
+resetting pagination after refresh, newly enrolled student lab access, roster
+privacy, foreign-TA denial and 320/390/768/1440px widths without page overflow.
+No screenshots or live model calls were used. Public deployment was not changed.
