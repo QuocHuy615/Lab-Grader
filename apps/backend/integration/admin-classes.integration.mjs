@@ -270,3 +270,96 @@ test("class listing uses bounded exclusive ID pagination", async () => {
     );
   }
 });
+
+for (const [label, userId, newRole] of [
+  ["admin", actor, "student"],
+  ["target TA", ta, "student"],
+])
+  test(`assignment holds the ${label} role lock until commit`, async () => {
+    let enter, release;
+    const entered = new Promise((resolve) => {
+      enter = resolve;
+    });
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const wrapped = {
+      connect: async () => {
+        const client = await app.connect();
+        return {
+          query: async (...args) => {
+            if (
+              typeof args[0] === "string" &&
+              args[0].startsWith("INSERT INTO leetkob.class_memberships")
+            ) {
+              enter();
+              await gate;
+            }
+            return client.query(...args);
+          },
+          release: (discard) => client.release(discard),
+        };
+      },
+    };
+    const assignment = createPostgresAdminClassStore(wrapped).assignTa(
+      actor,
+      "class-a",
+      "ta@example.test",
+    );
+    await entered;
+    const editor = await admin.connect();
+    try {
+      await editor.query("BEGIN");
+      await editor.query("SET LOCAL lock_timeout='100ms'");
+      await assert.rejects(
+        editor.query("UPDATE leetkob.users SET role=$1 WHERE user_id=$2", [
+          newRole,
+          userId,
+        ]),
+        (error) => error.code === "55P03",
+      );
+      await editor.query("ROLLBACK");
+    } finally {
+      release();
+      editor.release();
+      await assignment;
+      await clear();
+    }
+  });
+
+test("TA roster pagination returns every TA exactly once", async () => {
+  const ids = [];
+  try {
+    for (let i = 0; i < 51; i++) {
+      const id = randomUUID();
+      ids.push(id);
+      await app.query(
+        "INSERT INTO leetkob.users(user_id,email,password_hash,role) VALUES($1,$2,'unusable:test','ta')",
+        [id, `paging${String(i).padStart(3, "0")}@example.test`],
+      );
+      await app.query(
+        "INSERT INTO leetkob.class_memberships(class_id,user_id) VALUES('class-b',$1)",
+        [id],
+      );
+    }
+    const first = await store.listTas(actor, "class-b");
+    assert.equal(first.items.length, 50);
+    assert(first.nextCursor);
+    const second = await store.listTas(actor, "class-b", first.nextCursor);
+    assert.equal(second.items.length, 1);
+    assert.equal(second.nextCursor, null);
+    assert.equal(
+      new Set([...first.items, ...second.items].map((t) => t.userId)).size,
+      51,
+    );
+    assert.equal((await get("/admin/classes/class-b")).body.taCount, 51);
+  } finally {
+    await app.query(
+      "DELETE FROM leetkob.class_memberships WHERE user_id=ANY($1::uuid[])",
+      [ids],
+    );
+    await app.query("DELETE FROM leetkob.users WHERE user_id=ANY($1::uuid[])", [
+      ids,
+    ]);
+  }
+});

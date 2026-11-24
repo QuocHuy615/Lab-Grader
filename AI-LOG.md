@@ -1610,3 +1610,26 @@ the blind-grading contract requirement.
 
 Validation: 655 unit/HTTP tests passed. Prettier check, ESLint, backend and
 frontend typecheck, and Vite production build all succeeded with zero errors.
+
+## 2026-11-24 — Admin class TA assignment
+
+Tool: Codex.
+
+Asked for: Add an admin page to assign existing TAs to classes.
+
+Changed: Added admin-only class lists/details, paginated TA rosters and
+transactional email assignment using existing memberships. Added the admin
+interface, navigation and safe login return paths. Duplicate assignments preserve
+the original timestamp; current admin and target TA roles are locked through
+commit. No migration or account creation is needed.
+
+Rejected: Trusting client roles/class IDs, changing account roles during
+assignment and automatic POST retries. Fixed empty-query probes to use raw HTTP
+because fetch strips the trailing question mark, keeping the same 400 assertions.
+The UI smoke initially waited for an empty form's disabled submit button; fixed
+the harness to fill the input before waiting for submission availability.
+
+Validation: 736 unit/HTTP tests and 110 PostgreSQL tests passed, including 13
+admin database cases. Lint, format, typechecks and both builds passed. Isolated
+Chrome UI checks passed with a synthetic API at 390px; no screenshots or live
+model calls. Concurrent frontend/log changes were preserved.

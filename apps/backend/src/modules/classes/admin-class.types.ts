@@ -18,6 +18,7 @@ export interface TaAssignment {
   added: boolean;
 }
 export interface AdminClassStore {
+  getClass(actorId: string, classId: string): Promise<AdminClassSummary>;
   assertCanManage(actorId: string, classId?: string): Promise<void>;
   listClasses(
     actorId: string,

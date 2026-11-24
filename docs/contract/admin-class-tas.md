@@ -14,6 +14,8 @@ They never create accounts, change roles/passwords or expose student submissions
   exactly {userId, email, assignedAt}, ordered by normalized email using C
   collation. Optional exclusive `after` email cursor, 50 items/page. Only current
   TA accounts assigned to this class are included.
+- GET /admin/classes/{classId}: returns exactly {classId, name, taCount}. No
+  query parameters; the same admin/current-class checks apply.
 - POST /admin/classes/{classId}/tas: body exactly {email}, an existing TA's
   normalized email. New assignment returns 201, {classId, ta, added:true}.
   Duplicate assignment returns 200, added:false and the original assignedAt.

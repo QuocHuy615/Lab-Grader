@@ -61,6 +61,7 @@ export function createAdminClassRouter(dependencies: AppDependencies) {
       req.originalUrl,
       req.method,
       req.params.classId as string | undefined,
+      req.route.path === "/admin/classes/:classId",
     );
     await store().assertCanManage(
       res.locals.actorId,
@@ -69,7 +70,7 @@ export function createAdminClassRouter(dependencies: AppDependencies) {
     next();
   });
   for (const [path, methods] of [
-    [/^\/admin\/classes$/, ["GET"]],
+    [/^\/admin\/classes(?:\/[^/]+)?$/, ["GET"]],
     [/^\/admin\/classes\/[^/]+\/tas$/, ["GET", "POST"]],
   ] as const) {
     router.all(
@@ -91,6 +92,17 @@ export function createAdminClassRouter(dependencies: AppDependencies) {
       authenticate,
     );
   }
+  router.get(
+    "/admin/classes/:classId",
+    authorize,
+    handler(async (req, res) => {
+      const c = await store().getClass(
+        res.locals.actorId,
+        req.params.classId as string,
+      );
+      res.json({ classId: c.classId, name: c.name, taCount: c.taCount });
+    }),
+  );
   router.get(
     "/admin/classes",
     authorize,
@@ -134,13 +146,11 @@ export function createAdminClassRouter(dependencies: AppDependencies) {
         req.params.classId as string,
         taAssignmentInput(req.body),
       );
-      res
-        .status(result.added ? 201 : 200)
-        .json({
-          classId: result.classId,
-          ta: publicTa(result.ta),
-          added: result.added,
-        });
+      res.status(result.added ? 201 : 200).json({
+        classId: result.classId,
+        ta: publicTa(result.ta),
+        added: result.added,
+      });
     }),
   );
   return router;

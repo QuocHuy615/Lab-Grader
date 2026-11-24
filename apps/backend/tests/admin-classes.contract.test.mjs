@@ -34,6 +34,12 @@ async function call({
         : undefined,
     adminClassStore: available
       ? {
+          getClass: async () => ({
+            classId: "class-a",
+            name: "Class A",
+            taCount: 1,
+            passwordHash: "PRIVATE",
+          }),
           assertCanManage: async (...args) => {
             calls.push(["authorize", ...args]);
             if (denied) {
@@ -140,6 +146,25 @@ test("admin lists all classes through a public projection", async () => {
   assert.equal(r.headers.get("cache-control"), "no-store");
   assert.deepEqual(r.calls[1], ["classes", "actor", "class-a"]);
 });
+
+test("admin class detail has a public projection and rejects cursors", async () => {
+  const detail = await call({ path: "/admin/classes/class-a" });
+  assert.equal(detail.status, 200);
+  assert.deepEqual(detail.body, {
+    classId: "class-a",
+    name: "Class A",
+    taCount: 1,
+  });
+  assert.equal(
+    (await call({ path: "/admin/classes/class-a?after=x%40example.test" }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await call({ path: "/admin/classes/class-a", token: "ta" })).status,
+    403,
+  );
+});
 test("admin lists assigned TAs without credentials and forwards normalized email cursor", async () => {
   const r = await call({
     path: "/admin/classes/class-a/tas?after=a%40example.test",
@@ -212,6 +237,18 @@ test("revoked admin is denied before malformed request parsing", async () => {
 });
 test("admin store unavailable returns 503", async () => {
   assert.equal((await call({ available: false })).status, 503);
+});
+
+test("admin paths remain strict and malformed encoding returns 400", async () => {
+  for (const path of [
+    "/admin/classes/",
+    "/admin/classes/class-a/tas/",
+    "/Admin/classes",
+  ])
+    assert.equal((await call({ path })).status, 404);
+  const invalid = await call({ path: "/admin/classes/%ZZ/tas" });
+  assert.equal(invalid.status, 400);
+  assert.match(invalid.body.detail, /classId/);
 });
 for (const [options, status] of [
   [{ method: "POST", raw: "{invalid" }, 400],

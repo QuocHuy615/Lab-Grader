@@ -12,6 +12,11 @@ import type { Session } from "../features/auth/types";
 
 const navigation = [
   {
+    to: "/admin/classes",
+    label: "Phân công trợ giảng",
+    icon: <Users className="w-4 h-4 shrink-0" />,
+  },
+  {
     to: "/",
     label: "Tổng quan",
     section: "TỔNG QUAN",
@@ -116,6 +121,7 @@ const roleNames: Record<string, string> = {
 const routeTitles: Record<string, string> = {
   "/": "Tổng quan hệ thống",
   "/classes": "Lớp học của bạn",
+  "/admin/classes": "Phân công trợ giảng",
   "/labs": "Danh sách bài lab",
   "/labs/new": "Tạo bài lab",
   "/submissions": "Cổng nộp bài C++",
@@ -256,6 +262,10 @@ function UserHeaderMenu({
 
 export function App() {
   const auth = useAuth();
+  const visibleNavigation = navigation.filter(
+    (item) =>
+      item.to !== "/admin/classes" || auth.session?.user.role === "admin",
+  );
   const location = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -289,7 +299,7 @@ export function App() {
 
         <nav className="sidebar-nav" aria-label="Điều hướng chính">
           <span className="nav-group-label">HỆ THỐNG</span>
-          {navigation.map(({ to, label, icon }) => (
+          {visibleNavigation.map(({ to, label, icon }) => (
             <NavLink
               key={to}
               to={to}

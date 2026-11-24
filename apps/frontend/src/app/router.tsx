@@ -12,6 +12,10 @@ import { LabDetailPage } from "../features/labs/pages/LabDetailPage";
 import { SubmissionsPage } from "../features/submissions/pages/SubmissionsPage";
 import { ReviewsPage } from "../features/reviews/pages/ReviewsPage";
 import { FeaturePage } from "../components/FeaturePage";
+import {
+  AdminClassesPage,
+  AdminClassTasPage,
+} from "../features/classes/pages/AdminClassesPage";
 
 export const router = createBrowserRouter([
   {
@@ -23,6 +27,8 @@ export const router = createBrowserRouter([
     element: <App />,
     children: [
       { index: true, element: <HomePage /> },
+      { path: "admin/classes", element: <AdminClassesPage /> },
+      { path: "admin/classes/:classId", element: <AdminClassTasPage /> },
       { path: "classes", element: <ClassesPage /> },
       { path: "classes/:classId", element: <ClassDetailPage /> },
       { path: "labs", element: <LabCatalogPage /> },

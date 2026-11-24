@@ -44,6 +44,17 @@ export function createPostgresAdminClassStore(pool: Pool): AdminClassStore {
       return operation(db);
     });
   return {
+    getClass: (actorId, classId) =>
+      read(actorId, classId, async (db) => {
+        const result = await db.query<AdminClassSummary>(
+          `SELECT c.class_id AS "classId",c.name,
+        (SELECT count(*)::int FROM leetkob.class_memberships m JOIN leetkob.users u USING(user_id)
+         WHERE m.class_id=c.class_id AND u.role='ta') AS "taCount"
+        FROM leetkob.classes c WHERE c.class_id=$1`,
+          [classId],
+        );
+        return result.rows[0]!;
+      }),
     assertCanManage: (actorId, classId) =>
       read(actorId, classId, async () => {}),
     listClasses: (actorId, after) =>

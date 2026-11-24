@@ -16,7 +16,8 @@ export const handleError: ErrorRequestHandler = (
       response,
       request.path,
       "invalid-request",
-      request.path.startsWith("/classes/")
+      request.path.startsWith("/classes/") ||
+        request.path.startsWith("/admin/classes/")
         ? "classId must be a valid encoded identifier."
         : "labId must be a valid encoded identifier.",
     );

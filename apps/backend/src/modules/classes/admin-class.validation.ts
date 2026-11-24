@@ -6,6 +6,7 @@ export function adminClassQuery(
   rawUrl: string,
   method: string,
   classId?: string,
+  detail = false,
 ) {
   if (classId !== undefined && !validCatalogId(classId, "class"))
     throw new AdminClassValidationError("Invalid class identifier.");
@@ -13,7 +14,12 @@ export function adminClassQuery(
   if (rawUrl.includes("?") && !query.size)
     throw new AdminClassValidationError("Empty query is not allowed.");
   for (const key of query.keys())
-    if (method !== "GET" || key !== "after" || query.getAll(key).length !== 1)
+    if (
+      detail ||
+      method !== "GET" ||
+      key !== "after" ||
+      query.getAll(key).length !== 1
+    )
       throw new AdminClassValidationError("Invalid query parameter.");
   const after = query.get("after");
   if (

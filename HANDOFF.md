@@ -122,6 +122,15 @@ Exclude local secrets/credentials from packaging.
 
 ## Implemented baseline (verify latest code)
 
+- Admin TA assignment: /admin/classes lists all existing classes; class details
+  show paginated assigned TAs and assign an existing TA account by email.
+  Separate /admin/classes APIs recheck the current admin role, lock admin/target
+  roles through commit and handle duplicates/concurrency without changing roles.
+  No migration; creating classes/accounts remains separate. Added 42 HTTP cases,
+  13 disposable-PostgreSQL cases and an optional screenshot-free Chrome UI smoke.
+  Last local checks: 736 unit/HTTP tests, 110 PostgreSQL tests, lint/format,
+  typechecks and both builds passed. Concurrent frontend/log edits were preserved
+  outside these feature commits. Restart the existing backend to load the router.
 - Real PostgreSQL auth, opaque one-hour hashed server sessions. Frontend stores
   token+original expiry in per-tab sessionStorage and calls /auth/me on reload;
   never restores roles from cached identity. Retry UI for network errors/timeouts;

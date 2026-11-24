@@ -122,7 +122,7 @@ Lists read PostgreSQL rather than demonstration data, paginate with **Xem thêm*
 and enforce current database roles/memberships. Public detail responses never
 include private test inputs/outputs or constraint-review proposals. No migration
 is required. Restart the backend and frontend to load these routes. Account
-creation and admin class assignment remain separate features. Assigned TAs can
+creation remains separate. Admin TA assignment is described below. Assigned TAs can
 manage enrollment from their class details as described below. See
 [the catalog contract](docs/contract/catalog.md).
 
@@ -141,6 +141,30 @@ see other members' identities or the enrollment form. Lists paginate with
 specified in [the class-student contract](docs/contract/class-students.md).
 Restart the backend to load the new roster store/router. No migration is needed;
 the existing class_memberships table is reused.
+
+## Assign an existing TA to a class (admin)
+
+Sign in as admin → **Phân công trợ giảng** → choose a class with
+**Quản lý trợ giảng**. Enter an existing TA account's email and click
+**Thêm trợ giảng**. The assigned-TA roster and count refresh after success;
+repeating the assignment reports that the TA is already assigned. A class may
+have multiple TAs, and a TA may be assigned to multiple classes. Accounts with a
+student/admin role and missing accounts are rejected; assigning does not change
+roles or create accounts. Creating new classes is separate from this feature.
+
+The page is at `/admin/classes`; class details use `/admin/classes/{classId}`.
+Only admins see its navigation entry. Backend endpoints independently verify
+the current database role, including stale sessions, and lock both admin/TA
+roles during the transaction. The existing TA/student catalog permissions are
+unchanged. See [the admin assignment contract](docs/contract/admin-class-tas.md).
+Restart the backend to load the new store/router; no migration is needed.
+
+`npm run test:db` includes real PostgreSQL assignment, rollback, pagination and
+concurrency checks on disposable databases. Optional `npm run test:admin-ui`
+launches isolated Vite and headless Chrome against a synthetic loopback API;
+it checks admin/role gates, assignment, duplicates, errors and mobile layout
+without screenshots or live model calls. Set CHROME_PATH if Chrome is installed
+outside the usual Windows/Linux paths. It does not use existing app services.
 
 ## Try student submission locally
 

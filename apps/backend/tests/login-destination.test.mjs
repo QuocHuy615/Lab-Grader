@@ -37,3 +37,17 @@ test("login rejects external or malformed redirects and role-only pages", () => 
   assert.equal(loginDestination("student", "/reviews"), "/classes");
   assert.equal(loginDestination("admin", "/classes"), "/");
 });
+
+test("admin login returns only to permitted class-management pages", () => {
+  for (const path of ["/admin/classes", "/admin/classes/class-a"])
+    assert.equal(loginDestination("admin", path), path);
+  for (const path of [
+    "/admin/classes?role=admin",
+    "//evil.test",
+    "/admin/classes/../labs",
+    "/admin/classes/class-a#x",
+  ])
+    assert.equal(loginDestination("admin", path), "/");
+  for (const role of ["ta", "student"])
+    assert.notEqual(loginDestination(role, "/admin/classes"), "/admin/classes");
+});
