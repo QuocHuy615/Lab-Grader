@@ -5,8 +5,9 @@ export class ModelProviderError extends Error {
   constructor(
     public readonly metadata?: Partial<ModelMetadata>,
     public readonly status?: number,
+    provider: "Gemini" | "CKEY" = "Gemini",
   ) {
-    super("Gemini response failed.");
+    super(`${provider} response failed.`);
     this.name = "ModelProviderError";
   }
 }
