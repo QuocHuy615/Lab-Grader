@@ -8,5 +8,5 @@ export const login = (email: string, password: string) =>
   });
 export const logout = (token: string) =>
   requestJson<void>("/auth/logout", { method: "POST", token });
-export const currentUser = (token: string) =>
-  requestJson<SessionUser>("/auth/me", { token });
+export const currentUser = (token: string, signal?: AbortSignal) =>
+  requestJson<SessionUser>("/auth/me", { token, signal });
