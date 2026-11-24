@@ -1007,6 +1007,9 @@ student test-verdict delivery, checker/eval and publication remain separate work
 
 Tool: Codex.
 
+Asked for: Show students their submission test results and update the interface
+automatically as queued work completes.
+
 Implemented an additive completed-submission result projection with overall
 AC/WA/TLE/MLE/RE/CE and ordered per-test verdicts. Intake and nonterminal receipts
 retain their existing fields. The repository checks current role, class membership
@@ -1046,6 +1049,9 @@ Lint, format:check, both workspace typechecks and both builds passed.
 ## 2026-11-24 — Class and lab browsing
 
 Tool: Codex.
+
+Asked for: Replace demonstration class/lab lists with real data and provide
+role-appropriate navigation to lab details, submission and review.
 
 Replaced the class page's hard-coded demonstration classes and counters with
 PostgreSQL reads. Added authenticated class lists/details and lab lists/details
@@ -1094,6 +1100,9 @@ passed. Public deployment was not changed.
 
 Tool: Codex.
 
+Asked for: Keep login sessions usable after reload and add another class
+assigned to the first TA.
+
 Changed browser authentication from memory-only to per-tab sessionStorage
 containing only the opaque token and original expiry. Reload calls /auth/me
 before showing authenticated pages, so current role/class membership comes from
@@ -1135,6 +1144,9 @@ used; the public deployment was not changed.
 ## 2026-11-24 — TA-managed class student enrollment
 
 Tool: Codex.
+
+Asked for: Let TAs list and add existing student accounts to their assigned
+classes, with ownership checks and a usable roster interface.
 
 Added GET/POST /classes/{classId}/students with a documented contract and tests
 before implementation. Only a currently assigned TA may list students or enroll
@@ -1184,6 +1196,9 @@ No screenshots or live model calls were used. Public deployment was not changed.
 ## 2026-11-24 — Missing submission result diagnosis and visible receipts
 
 Tool: Codex.
+
+Asked for: Investigate why submitted work has no visible result and make the
+submission receipt and result easier to find.
 
 Diagnosed four local submissions queued with zero attempts and no running worker.
 Docker and the existing judge image were available. Started the separate local
@@ -1344,6 +1359,9 @@ Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --wor
 
 Tool: Codex.
 
+Asked for: Add npm run dev:all to start frontend, backend and worker together
+and stop the group on Ctrl+C, preserving the existing npm run dev behavior.
+
 Changed: Added dev:all using concurrently 10.0.7 with named backend, frontend
 and worker commands and --kill-others. Existing dev remains backend-only.
 Documented database/image prerequisites, avoiding duplicate existing processes,
@@ -1364,6 +1382,9 @@ services, model calls or VPS settings were changed by this check.
 
 Tool: Codex.
 
+Asked for: Continue the PA3 checker using the supplied official evaluation
+dataset, preserving its original files and reading inputs independently of labels.
+
 Changed: Preserved the official dataset as Git blobs and added a bounded,
 label-independent dataset reader with contract and tests. Fixture bytes are
 excluded from formatting and line-ending conversion.
@@ -1376,6 +1397,9 @@ Validation: 8 dataset/integrity tests and backend typecheck passed; no model cal
 ## 2026-11-24 — Dataset checker orchestration and output
 
 Tool: Codex.
+
+Asked for: Implement dataset predictions using the existing hard-rule and
+semantic services, with bounded calls and separate prediction/report files.
 
 Changed: Reused hard/semantic validation for dataset predictions, per-problem
 call allowances and sanitized sidecars. Added strict CLI arguments and exclusive
@@ -1390,6 +1414,9 @@ Validation: 16 checker tests and backend typecheck passed, using fake providers.
 
 Tool: Codex.
 
+Asked for: Complete syntax-aware hard-rule coverage for the official
+constraints without adding problem-specific rules.
+
 Changed: Added AST statement facts for loop/goto bans, normalized inline
 namespaces, and matched unqualified banned names against resolved member names.
 Added unit and real-Docker cases independently of dataset solution identifiers.
@@ -1402,6 +1429,9 @@ was interrupted when Engine disconnected; real AST checks remain pending.
 ## 2026-11-24 — Standalone checker CLI and offline image
 
 Tool: Codex.
+
+Asked for: Provide the required dataset checker command and Docker image,
+including a credential-free, network-disabled model-off mode.
 
 Changed: Added the host CLI, default model-off mode, sanitized failures and
 sidecars. Added a credential-free offline Docker extractor with bounded parsing,
@@ -1419,6 +1449,9 @@ Docker rebuild/smoke is pending Engine recovery and free disk space on C:.
 
 Tool: Codex.
 
+Asked for: Add at least five own labelled cases, including traps and
+injection, and verify/document the checker commands and Docker behavior.
+
 Changed: Added five separately labelled sum cases, including namespace/string
 traps and injection. Added a Docker/host equivalence and scorer-format check,
 all-ban-pair assertions, sandbox acceptance checks and a model-off CI job.
@@ -1434,6 +1467,9 @@ Docker checker, own-case AC checks and eval scoring await Engine/disk recovery.
 
 Tool: Codex.
 
+Asked for: Verify and repair hard-rule behavior with real Docker checks
+while keeping the official dataset and expected labels unchanged.
+
 Changed: Real Docker testing exposed a missed std::basic_string ban through
 std::string. Added canonical type-declaration facts at original source locations,
 with own-type and unused-header traps.
@@ -1446,6 +1482,9 @@ Validation: All 15 real AST cases passed after the fix; no model calls.
 ## 2026-11-24 — Offline image startup repair
 
 Tool: Codex.
+
+Asked for: Verify and repair the standalone offline checker image after
+Docker became available.
 
 Changed: Docker verification found an empty offline-mode marker. Replaced shell
 creation with a versioned file copy and a build-time content assertion.
@@ -1460,6 +1499,9 @@ all official ban pairs, host/image equivalence and five own Accepted cases.
 
 Tool: Codex.
 
+Asked for: Run the official dataset with the model off and retain the actual
+predictions, scorer output and runtime evidence.
+
 Changed: Saved the network-disabled Docker run: 47 solutions, 102 predictions,
 zero missing pairs/calls, full scorer output, summary and runtime metadata. All
 55 ban pairs match labels; 47 semantic pairs remain unsure. Updated central docs.
@@ -1473,6 +1515,9 @@ quality/build checks passed. Score: 0 wrongful, 40.54% recall, 46.08% unsure (ex
 ## 2026-11-24 — Live eval pacing and quota guard
 
 Tool: Codex.
+
+Asked for: Support the authorized real-model evaluation within the existing
+quota, with request pacing and safe handling when quota is exhausted.
 
 Changed: Added abortable, global request pacing outside model timeouts and
 count-only progress. A provider HTTP 429 closes the CLI call allowance; later
@@ -1549,6 +1594,9 @@ passed. Manual commands parse without execution; artifact credential scan passed
 ## 2026-11-24 — UI header avatar dropdown and lab card contrast upgrade
 
 Tool: Codex.
+
+Asked for: Improve the header account menu, lab action-button contrast and
+submission identifiers in the review interface.
 
 Changed: Moved user profile display from sidebar footer into the topbar as a
 circular avatar button with an interactive popover dropdown showing email, role
