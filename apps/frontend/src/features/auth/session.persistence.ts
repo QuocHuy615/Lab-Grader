@@ -59,6 +59,7 @@ export function saveSessionCredential(
     );
   } catch {
     /* Login remains usable in memory when storage is blocked. */
+    clearSessionCredential(storage);
   }
 }
 export async function restoreSession(

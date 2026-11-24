@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const storage = browserSessionStorage();
     const saved = loadSessionCredential(storage);
     if (!saved) {
+      setRestoreError("");
       setRestoring(false);
       return;
     }

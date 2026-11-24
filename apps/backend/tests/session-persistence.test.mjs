@@ -68,6 +68,18 @@ test("blocked browser storage preserves the memory-only fallback without throwin
   assert.doesNotThrow(() => saveSessionCredential(blocked, credential()));
   assert.doesNotThrow(() => clearSessionCredential(blocked));
 });
+test("failed persistence cannot leave a previous account credential behind", () => {
+  const base = storage();
+  saveSessionCredential(base, credential());
+  const quotaLimited = {
+    ...base,
+    setItem() {
+      throw Error("quota");
+    },
+  };
+  saveSessionCredential(quotaLimited, credential());
+  assert.equal(base.getItem(sessionStorageKey), null);
+});
 test("restore gets identity from server and does not extend original expiry", async () => {
   const saved = credential(),
     signal = new AbortController().signal;
