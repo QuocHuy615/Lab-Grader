@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
 import { ApiError } from "../../../lib/api-client";
 import { createLab } from "../api";
@@ -13,7 +13,8 @@ function localTime(date: Date) {
 
 export function LabsPage() {
   const auth = useAuth();
-  const [classId, setClassId] = useState("");
+  const [params] = useSearchParams();
+  const [classId, setClassId] = useState(params.get("classId") ?? "");
   const [title, setTitle] = useState("");
   const [statement, setStatement] = useState("");
   const [opensAt, setOpensAt] = useState(() => localTime(new Date()));
@@ -246,10 +247,8 @@ export function LabsPage() {
 
           <p>
             Chia sẻ liên kết này cho sinh viên trong lớp:{" "}
-            <Link
-              to={`/submissions?labId=${encodeURIComponent(created.labId)}`}
-            >
-              /submissions?labId={created.labId}
+            <Link to={`/labs/${encodeURIComponent(created.labId)}`}>
+              Xem đề bài và thông tin lab
             </Link>
           </p>
           <div className="success-footer-note">

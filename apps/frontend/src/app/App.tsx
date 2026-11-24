@@ -107,8 +107,9 @@ const roleNames: Record<string, string> = {
 
 const routeTitles: Record<string, string> = {
   "/": "Tổng quan hệ thống",
-  "/classes": "Lớp học & Phân công",
-  "/labs": "Quản lý & Tạo bài Lab",
+  "/classes": "Lớp học của bạn",
+  "/labs": "Danh sách bài lab",
+  "/labs/new": "Tạo bài lab",
   "/submissions": "Cổng nộp bài C++",
   "/reviews": "Hàng chờ TA Duyệt điểm",
 };

@@ -308,6 +308,11 @@ function SubmissionForm({ token }: { token: string }) {
 
             <div className="form-group">
               <label htmlFor="submission-lab">Mã bài Lab (Nhận từ TA)</label>
+              {/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId.trim()) && (
+                <Link to={`/labs/${encodeURIComponent(labId.trim())}`}>
+                  Xem đề bài và ràng buộc
+                </Link>
+              )}
               <input
                 id="submission-lab"
                 className="font-mono"

@@ -2,8 +2,13 @@ import { createBrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { HomePage } from "./HomePage";
 import { LoginPage } from "../features/auth/pages/LoginPage";
-import { ClassesPage } from "../features/classes/pages/ClassesPage";
+import {
+  ClassesPage,
+  ClassDetailPage,
+} from "../features/classes/pages/ClassesPage";
 import { LabsPage } from "../features/labs/pages/LabsPage";
+import { LabCatalogPage } from "../features/labs/pages/LabCatalogPage";
+import { LabDetailPage } from "../features/labs/pages/LabDetailPage";
 import { SubmissionsPage } from "../features/submissions/pages/SubmissionsPage";
 import { ReviewsPage } from "../features/reviews/pages/ReviewsPage";
 import { FeaturePage } from "../components/FeaturePage";
@@ -19,7 +24,10 @@ export const router = createBrowserRouter([
     children: [
       { index: true, element: <HomePage /> },
       { path: "classes", element: <ClassesPage /> },
-      { path: "labs", element: <LabsPage /> },
+      { path: "classes/:classId", element: <ClassDetailPage /> },
+      { path: "labs", element: <LabCatalogPage /> },
+      { path: "labs/new", element: <LabsPage /> },
+      { path: "labs/:labId", element: <LabDetailPage /> },
       { path: "submissions", element: <SubmissionsPage /> },
       { path: "reviews", element: <ReviewsPage /> },
       {
