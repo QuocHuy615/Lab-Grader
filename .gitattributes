@@ -1,2 +1,3 @@
 db/migrations/*.sql text eol=lf
 docker/*.sh text eol=lf
+eval/official/** -text

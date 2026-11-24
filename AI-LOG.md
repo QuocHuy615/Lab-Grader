@@ -1343,3 +1343,16 @@ shutdown. No real services were started or stopped by the smoke. Lint,
 format:check, workspace typechecks, both builds and all 616 unit/HTTP tests passed.
 DB/Docker suites were not rerun for this script/documentation change. No live
 model calls, screenshots, test/eval/label changes or VPS configuration were made.
+
+## 2026-11-24 — Official eval fixture and dataset reader
+
+Tool: Codex.
+
+Changed: Preserved the official dataset as Git blobs and added a bounded,
+label-independent dataset reader with contract and tests. Fixture bytes are
+excluded from formatting and line-ending conversion.
+
+Rejected: Reading labels to discover predictions. Corrected git archive's CRLF
+conversion after the integrity test failed; direct blobs match rubric hashes.
+
+Validation: 8 dataset/integrity tests and backend typecheck passed; no model calls.
