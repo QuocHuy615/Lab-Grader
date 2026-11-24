@@ -1,5 +1,12 @@
 # Assistant rules
 
+## Resuming in a new chat
+
+- Read [HANDOFF.md](HANDOFF.md), then the original brief, PA3 rubric and full FAQ referenced there. The handoff is a dated snapshot, not a replacement for the specifications or current code.
+- Never use `codex` in branch names. Preserve the current checkout and unrelated working changes.
+- Do not create screenshots or evidence images unless the user explicitly requests them.
+- Do not create per-module README files; keep documentation in the existing central docs.
+
 ## Stack
 
 - Use Node.js 22, TypeScript, Express 5 and the Node test runner. PA2 covers the TA review queue endpoint.
