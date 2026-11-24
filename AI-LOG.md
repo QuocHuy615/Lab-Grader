@@ -943,3 +943,21 @@ Rejected: Calling this a successful model verdict, assuming key/quota validation
 from a 503 response, inventing provider request IDs or token/cost data, or treating
 the single smoke request as a dev-set evaluation. No source/test/label changed;
 only factual local evidence and this log were added.
+
+## 2026-11-24 — Authorized single Gemini retry
+
+Tool: Codex.
+
+Asked for: Retry the real Gemini request once after the metadata/key check.
+
+Observed: Sent one request through the production provider and semantic checker,
+using only the same synthetic iterative C++ sum program and recursion constraint.
+The configured gemini-3.8-flash endpoint again returned HTTP 503, this time after
+about 1.5 seconds. The safe outcome was unsure/provider-error with empty evidence
+and null provider model/request/token metadata. No retry loop or model switch
+was used, and no student data, queue job or database write was involved.
+
+Saved the sanitized request and actual outcome in
+`docs/evidence/gemini-live-retry-2026-11-24T02-00-46-708Z.json`.
+No key value was printed or saved. This is unsuccessful live-provider evidence,
+not a successful generation, cost measurement or dev-set evaluation.
