@@ -17,9 +17,11 @@ adapter. It supplies no student identity, database connection or model key.
 The Docker adapter sends only source, executable bytes and testcase stdin into
 containers; expected output and database/model credentials stay outside.
 
-The intake endpoint and student receipt schema remain unchanged. Judge results
-are stored internally; Gemini semantic proposals now follow hard rules but never
-publish marks or expose tests/results via student APIs. Follow [FAQ-02/03/08](../../specs/FAQ.md).
+The intake endpoint and nonterminal student receipts remain unchanged. Completed
+student reads expose only validated overall and per-test verdicts as specified in
+[the submission contract](submissions.md). Full judge reports stay internal;
+Gemini semantic proposals follow hard rules and never publish marks or expose
+private test data or constraint reviews via student APIs. Follow [FAQ-02/03/08](../../specs/FAQ.md).
 Delayed judging remains valid after the submission deadline; workers do not
 reapply the submission window or count attempts by completion time.
 
@@ -142,4 +144,5 @@ standalone CLI and Docker. It proves queued-before-start processing, one result
 after restart, recovery after kill, graceful active shutdown and startup failure
 before claiming. Recovery explicitly expires the test job lease and advances the
 test-scope reaper clock; it does not wait for the natural two-minute expiry.
-Student receipt fields and private-result boundaries remain unchanged.
+Completed student reads add only the validated test-verdict projection described
+in [the submission contract](submissions.md); private constraint reports stay internal.

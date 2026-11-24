@@ -95,13 +95,16 @@ See [the create-lab contract](docs/contract/create-lab.md) for request/response.
 4. Sign out, sign in as student1 or student2, then open **Bài nộp** (or follow the
    shared link). Paste the lab ID and C++17 source, or select a UTF-8 file, at most
    64 KiB. Submit once and keep the returned submission ID.
-5. Use **Tải trạng thái** to read your receipt again. Another student's receipt
-   is not accessible. Refresh requires login again; paste the saved submission ID
-   in the lookup form afterward.
+5. The page checks status every two seconds until judging finishes or a request
+   fails. A completed submission shows AC/WA/TLE/MLE/RE/CE and each test verdict
+   (CE runs no tests). Use **Tra cứu ngay** with the saved submission ID to
+   reload results or resume after a connection error. Another student's result
+   is not accessible. Refresh requires login again.
 
 POST `/labs/{labId}/submissions` returns 202 only after the original source and
 unique `judge_jobs` row commit together. GET `/submissions/{submissionId}` returns
-only the submitting student's safe processing receipt. See
+only the submitting student's safe receipt and, once completed, validated overall
+and per-test verdicts. Private test data and constraint reviews are excluded. See
 [the submission contract](docs/contract/submissions.md) for the complete policy,
 including FAQ references and deadline boundaries.
 
@@ -119,8 +122,9 @@ trusted image; startup validates it before claiming jobs. Ctrl+C stops claiming
 and removes active containers. Restarting recovers expired leases.
 
 The worker stores internal judge results and the receipt can become `completed`;
-this means judging finished, including WA or CE. Student APIs still expose no
-verdict, private test, constraint proposal or grade. Hard-rule proposals and exact
+this means judging finished, including WA or CE. Student APIs expose only test
+verdicts, never private test input/output, diagnostics, constraint proposals or
+grades. Constraint feedback still requires TA review and publication. Hard-rule proposals and exact
 source evidence are stored internally in `judge_results.hard_rules`; semantic
 constraint IDs enter the bounded Gemini step. Semantic proposals and sanitized
 call logs are stored in `judge_results.semantic_review`. The TA reviews them in

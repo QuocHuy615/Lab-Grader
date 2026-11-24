@@ -1080,3 +1080,43 @@ Changed: Restored missing stylesheet rules in `apps/frontend/src/styles/global.c
 Rejected: Modifying existing backend endpoints or altering `LabsPage.tsx` component hierarchy.
 
 Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build:frontend`, and all 521 unit/HTTP tests passed cleanly.
+
+## 2026-11-24 — Student test-result delivery
+
+Tool: Codex.
+
+Implemented an additive completed-submission result projection with overall
+AC/WA/TLE/MLE/RE/CE and ordered per-test verdicts. Intake and nonterminal receipts
+retain their existing fields. The repository checks current role, class membership
+and submission ownership in the same read as the result. Public responses
+explicitly enumerate fields, validate stored reports, and fail closed when a
+completed result is missing or malformed. Private stdin, expected/actual output,
+compiler diagnostics, source, hard-rule/semantic proposals and grades stay hidden.
+No database migration is needed.
+
+Added student result rendering, per-test pass counts, a distinct infrastructure
+failure message and serial two-second polling. Polling stops on terminal status
+or errors, aborts stale reads on selection changes/unmount/logout, and never
+retries POST. Manual lookup resumes after a connection error. Constraint feedback
+still requires TA review and publication. Updated the local usage documentation.
+
+Corrections: New HTTP contract and polling tests first failed before their
+implementations existed. A synthetic integration fixture initially tried to store
+constraint reports for non-AC outcomes and correctly hit the database constraint;
+limited those fixture reports to AC without changing the constraint or verdict
+assertions. Existing completed-response key assertions now include the intentional
+result extension and exact verdict/test assertions. Headless mobile checks found
+account-header overflow; added wrapping and reran the same width assertions.
+The logout browser probe initially used the mobile layout where the existing
+sidebar footer is hidden; exercised the desktop logout control instead.
+No tests, eval examples or labels were changed merely to pass checks.
+
+Validation: 542 unit/HTTP tests, 75 PostgreSQL integration tests and all six real
+Docker/PostgreSQL worker cases passed. New coverage includes all six verdicts,
+private-field exclusion, current permissions, missing/invalid stored reports,
+stale nonterminal reports, serial polling, cancellation and failure recovery.
+Headless Chrome with synthetic API responses checked one POST, queued/running/
+completed updates, all verdicts, CE without a test table, terminal/error polling
+stop, manual recovery, logout cancellation and 320/390/768/1440px layouts without
+page overflow. No screenshots, live model calls or student data were used.
+Lint, format:check, both workspace typechecks and both builds passed.
