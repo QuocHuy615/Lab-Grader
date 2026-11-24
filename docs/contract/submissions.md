@@ -1,8 +1,9 @@
 # Student submissions API — version 1 (PA3)
 
 Status: implemented with HTTP contract and PostgreSQL integration tests.
-Worker/sandbox execution is
-a separate milestone; this endpoint never compiles, runs code or calls a model.
+Worker/sandbox execution runs separately; these endpoints never compile, run
+code or call a model. GET now exposes safe completed test verdicts (FAQ-02),
+while intake and nonterminal receipt fields remain unchanged.
 
 ## Policy and boundaries
 
@@ -67,13 +68,53 @@ of judge verdicts; those require the future worker/sandbox tests.
 
 Submission IDs match `^sub-[a-f0-9]{32}$`. No query/trailing slash. Return **200**
 with the same five receipt fields, reading status from the durable job. The
-allowed lifecycle is `queued`, `running`, `completed`, `failed`; this milestone
-only creates `queued`. `completed` is processing state, never the judge verdict AC.
+allowed lifecycle is `queued`, `running`, `completed`, `failed`.
+`completed` is processing state, never an alias for the judge verdict AC.
 Only the submitting student, still a member of the class, may read this receipt.
 Another student's ID returns 404; a removed member returns 403. TA/admin roles
 cannot use this student endpoint. No source, test input/output, logs, job IDs,
 constraint verdicts, evidence, model output, deductions or marks are returned.
-Future judge-result fields need a separate contract change and tests.
+
+### Completed result — additive PA3 extension
+
+Only when status is completed, GET adds a required `result` object with exactly
+`verdict` and `tests`. Overall verdict is AC, WA, TLE, MLE, RE or CE; each test has
+exactly `position` (1-based) and `verdict` (AC/WA/TLE/MLE/RE), in test order.
+CE has an empty tests array because compilation failed before tests could run.
+Other verdicts have exactly one entry per lab test; the first non-AC test decides
+the overall result, or AC if all pass. Completed without a valid stored result
+is an internal error, never an inferred AC. Nonterminal and failed receipts omit
+result even if stale/inconsistent internal result data exists.
+
+```json
+{
+  "submissionId": "sub-0123456789abcdef0123456789abcdef",
+  "labId": "lab-example",
+  "language": "cpp17",
+  "status": "completed",
+  "submittedAt": "2026-11-23T10:00:00.000Z",
+  "result": {
+    "verdict": "WA",
+    "tests": [
+      { "position": 1, "verdict": "AC" },
+      { "position": 2, "verdict": "WA" }
+    ]
+  }
+}
+```
+
+The database query selects judge verdict/test positions only, not private input,
+expected/actual output, diagnostics, raw logs, hard-rule/semantic reports, TA
+decisions, deductions or marks. Reconstruct the public shape at the HTTP boundary
+as well as validating stored judge data. Access to every own attempt remains
+available; viewing does not change which attempt is counted or trigger judging.
+
+The browser polls GET serially every two seconds only while the selected receipt
+is queued/running. Stop on completed/failed, logout/unmount, a different selected
+submission or a request error. Do not automatically retry POST. A polling error
+keeps the last known receipt and offers manual refresh; stop rather than hammering
+an unavailable API. Requests are abortable and stale responses cannot replace a
+newer selection. Token changes reset receipt state. No new migration is required.
 
 ## Errors and precedence
 
