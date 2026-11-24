@@ -26,6 +26,7 @@
     "worker": "node apps/backend/dist/worker/index.js",
     "checker": "node --import tsx apps/backend/src/checker/dataset.cli.ts",
     "checker:build": "docker build -f docker/checker/Dockerfile -t leetkob-checker:pa3 .",
+    "test:checker": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/checker.smoke.mjs",
     "test:worker-docker": "node --import tsx --test apps/backend/integration/worker.docker.mjs",
     "db:init": "node scripts/init-db.mjs",
     "db:up": "docker compose --env-file .env.database up -d --wait db",

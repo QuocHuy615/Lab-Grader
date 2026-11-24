@@ -265,6 +265,82 @@ rerunning Gemini. API/SQL tests use disposable local databases and synthetic
 reports; the headless browser check uses synthetic authentication with real
 PostgreSQL, not live student data or model calls.
 
+## Standalone checker and eval
+
+The same hard-rule and semantic services used by the worker can read any dataset
+with the official layout. This is an offline evaluation entry point; normal
+student submissions continue to come from PostgreSQL. The checker never reads
+labels or test outputs. The unchanged official dataset is in `eval/official`,
+exported from revision `552c811`; five own labelled cases (including traps and
+injection) are separate in `eval/own`.
+
+From the repository root, with Docker running and the judge image built:
+
+```powershell
+npm run judge:build
+New-Item -ItemType Directory -Force output/checker
+$env:MODEL_OFF = "1"
+npm run checker -- --data eval/official --predictions output/checker/dev-off.jsonl
+node eval/official/eval.mjs --data eval/official --predictions output/checker/dev-off.jsonl --json output/checker/dev-off.eval.json
+```
+
+Use a new output filename for each run. Generation exits 0 when complete; the
+separate scorer exits 0 for thresholds met, 1 for thresholds missed, or 2 for
+invalid input. Model-off deliberately returns unsure on semantic constraints, so
+an accuracy exit of 1 is expected and is not an invalid predictions file. PA3
+requires honest reporting; the full accuracy gate belongs to PA4.
+
+Build the standalone model-off image without needing a Docker socket inside it:
+
+```sh
+docker build -f docker/checker/Dockerfile -t leetkob-checker:pa3 .
+```
+
+PowerShell example (use a new output filename):
+
+```powershell
+$dataset = (Resolve-Path eval/official).Path
+$output = (Resolve-Path output/checker).Path
+docker run --rm --network none --memory 512m --memory-swap 512m --pids-limit 32 --cpus 1 --read-only --cap-drop ALL --security-opt no-new-privileges=true --tmpfs /work:rw,nosuid,nodev,noexec,size=64m,mode=0700,uid=65532,gid=65532 --mount "type=bind,source=$dataset,target=/data,readonly" --mount "type=bind,source=$output,target=/output" -e MODEL_OFF=1 leetkob-checker:pa3 --data /data --predictions /output/docker-off.jsonl
+```
+
+On Linux, make output writable by your current non-root user and run as that user
+so the mode-0600 output files remain readable on the host:
+
+```sh
+mkdir -p output/checker
+timeout 10m docker run --rm --network none --memory 512m --memory-swap 512m \
+  --pids-limit 32 --cpus 1 --read-only --cap-drop ALL \
+  --security-opt no-new-privileges=true --user "$(id -u):$(id -g)" \
+  --tmpfs "/work:rw,nosuid,nodev,noexec,size=64m,mode=0700,uid=$(id -u),gid=$(id -g)" \
+  --mount "type=bind,source=$(pwd)/eval/official,target=/data,readonly" \
+  --mount "type=bind,source=$(pwd)/output/checker,target=/output" \
+  -e MODEL_OFF=1 leetkob-checker:pa3 \
+  --data /data --predictions /output/docker-off.jsonl
+```
+
+The checker image parses C++ without executing it and accepts only model-off
+mode. Do not pass credentials into it. A live evaluation uses the host CLI and
+separate Docker sandboxes: explicitly configure MODEL_OFF=0, GEMINI_API_KEY,
+GEMINI_MODEL and model limits in the invoking environment (or use Node's explicit
+--env-file option). The CLI does not automatically load .env or database settings.
+No live evaluation is performed by tests. The per-problem CLI call allowance is
+per invocation; rerunning consumes a new allowance. Provider billing limits are
+still separate.
+
+Each run also writes `.calls.jsonl` and `.report.json` sidecars alongside the
+prediction filename. Model-off has zero calls. Live call logs contain sanitized
+inputs, returned provider IDs/model/tokens and timings; cost is null until measured
+separately, not an estimate. Generated local outputs under `output/checker` are
+ignored; explicitly reviewed evidence can later be committed under `eval/runs`.
+
+`npm run checker:build` builds the same image. `npm run test:checker` checks real
+network-disabled Docker output against the unmodified scorer, hard-rule pairs,
+the host adapter and acceptance of all five own cases. The checker-model-off CI
+job runs these checks, including on the pa3 tag. This job verifies the model-off
+contract; it is not the PA4 real-model accuracy gate. See
+[the checker contract](docs/contract/checker.md).
+
 ## Quality checks
 
 The C++17 compiler image is available as the first sandbox step. Build with

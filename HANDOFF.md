@@ -153,13 +153,19 @@ review-queue. Preserve PA2 contract behavior.
 
 - At snapshot PA3.md is absent; SELF_ASSESSMENT_REPORT.md is an unassessed PA3
   template. Do not reuse previous PA scores/evidence as PA3 completion.
-- No official dev dataset/eval.mjs/prediction artifacts found in current files;
-  specs contains only the two PDFs and FAQ. Locate official source or ask for
-  missing dataset rather than fabricate it. Standalone eval checker/Dockerfile
-  and committed real-model dev run remain major PA3 work to verify/complete.
-  On this continuation the user confirmed those are all currently supplied
-  materials. Official dataset layout/eval source is still unavailable; do not
-  repeatedly ask for the same missing files or invent an official schema.
+- Update later on 2026-11-24: user cloned the official dataset at
+  `D:\WebAdvance\awad-leetkob-eval` (552c811). All 128 Git blobs are vendored
+  byte-for-byte in eval/official; rubric scorer/label hashes match. There are
+  47 solutions and 102 pairs. Do not format/edit official data. Dataset reader,
+  runner, CLI and model-off Dockerfile now exist, with unit tests and five own
+  labelled cases in eval/own. Docker verification is pending: Engine disconnected
+  during build and C: had only about 250 MiB free. No current model-off score or
+  real-model dev run is claimed. Resume with judge:build, checker:build,
+  test:hard-rules and test:checker after Engine/disk recovery. The first checker
+  image build completed, but subsequent adapter/AST changes still need rebuilding.
+  Latest lint/format/typecheck/build and 641 unit/HTTP tests passed (an earlier
+  unchanged startup test timed out, then isolated/full reruns passed). User will
+  investigate C: space later; do not reset Docker or delete unrelated data.
 - Public deployment not verified from this chat. User rented Linux VPS (Ubuntu
   24.04, 4 vCPU, ~4GB RAM, 30GB disk), configured deploy/SSH and Docker earlier.
   No verified URL/IP available here. Do not claim local Docker is public hosting.

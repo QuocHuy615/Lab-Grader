@@ -1393,3 +1393,18 @@ the checker image, and claiming null cost or an offline run as live-model eviden
 Validation: 641 unit/HTTP tests passed; an initial startup timeout passed on
 unchanged isolated/full reruns. Lint, format, typecheck and builds passed. Final
 Docker rebuild/smoke is pending Engine recovery and free disk space on C:.
+
+## 2026-11-24 — Own checker cases, Docker checks and usage
+
+Tool: Codex.
+
+Changed: Added five separately labelled sum cases, including namespace/string
+traps and injection. Added a Docker/host equivalence and scorer-format check,
+all-ban-pair assertions, sandbox acceptance checks and a model-off CI job.
+Documented CLI/Docker/scoring commands and current validation limits centrally.
+
+Rejected: Treating model-off as a real-model eval or weakening labels/accuracy
+assertions. Preserved the official dataset and recorded the Docker blocker.
+
+Validation: 641 unit/HTTP tests and local quality/build checks passed. Real AST,
+Docker checker, own-case AC checks and eval scoring await Engine/disk recovery.
