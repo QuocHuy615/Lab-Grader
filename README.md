@@ -455,6 +455,15 @@ Progress shows validated outcome counts and the number of provider response IDs.
 Repeated timeout/provider-error with zero response IDs is not success. A blocked
 status is also in predictions.jsonl.report.json; fix the selected model, access,
 request settings or quota before another run. Do not blindly repeat HTTP 404/429.
+The report's providerDiagnostics separates HTTP status from allowlisted network
+codes (for example UND_ERR_CONNECT_TIMEOUT). Inspect it without printing the key:
+
+```powershell
+$report = Get-Content "$runDir/predictions.jsonl.report.json" -Raw | ConvertFrom-Json
+$report.providerDiagnostics | Format-Table
+```
+
+HTTP 200 alone does not establish a valid model decision; check outcomes too.
 Model-off keeps semantic unsure without opening a provider connection. A scorer
 exit of 1 records missed accuracy thresholds; never edit labels or predictions
 to change that result. Successful generation and passing accuracy are separate.

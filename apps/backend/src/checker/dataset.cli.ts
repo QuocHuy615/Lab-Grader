@@ -99,7 +99,13 @@ async function main() {
     const blockedStatus = live?.blockedStatus() ?? null;
     const output = {
       ...result,
-      report: { ...result.report, providerBlockedStatus: blockedStatus },
+      report: {
+        ...result.report,
+        provider: config.provider,
+        model: config.off ? null : config.model,
+        providerBlockedStatus: blockedStatus,
+        providerDiagnostics: live?.diagnostics() ?? [],
+      },
     };
     await writeDatasetOutput(paths, output, stop.signal);
     console.log(

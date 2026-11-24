@@ -49,6 +49,18 @@ counts, not source, IDs, credentials or provider bodies. Metadata from a parsed
 but rejected response (such as MAX_TOKENS) is retained through an explicitly typed
 provider error; the decision still fails closed. Unknown usage stays null.
 
+The report also records the selected provider/model and providerDiagnostics:
+one numeric request index, HTTP status (or null) and allowlisted transport code
+(or null) per fetch that resolves or fails before cancellation. For example,
+UND_ERR_CONNECT_TIMEOUT identifies a connection failure; an HTTP 503 identifies
+an upstream HTTP rejection. HTTP 200 with provider-error means failure after
+headers (body read, parsing or response envelope); it is not a valid decision.
+Unknown transport codes become OTHER_TRANSPORT_ERROR. No arbitrary error
+messages, addresses, URLs, headers or response bodies enter these diagnostics.
+Cancellation uses the existing timeout/shutdown path. Diagnostics do not retry
+requests, change verdicts or infer missing provider IDs/usage. Model-off has an
+empty diagnostics list. Existing run artifacts are never rewritten.
+
 The host CLI isolates analysis in the existing Docker judge image; it requires
 no database or worker. The standalone checker image instead runs the same trusted
 Clang extractor inside the outer restricted container, without Docker access.

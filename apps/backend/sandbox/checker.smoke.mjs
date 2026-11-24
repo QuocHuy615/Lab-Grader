@@ -289,6 +289,10 @@ for (const provider of ["gemini", "ckey"])
         await readFile(`${predictions}.report.json`, "utf8"),
       );
       assert.equal(report.providerBlockedStatus, 404);
+      assert.equal(report.provider, provider);
+      assert.deepEqual(report.providerDiagnostics, [
+        { request: 1, httpStatus: 404, transportCode: null },
+      ]);
       assert.equal(report.calls, 1);
       assert.equal(
         report.decisions.filter((d) => d.reason === "call-limit").length,
