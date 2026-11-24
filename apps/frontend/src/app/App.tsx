@@ -282,3 +282,4 @@ export function App() {
     </div>
   );
 }
+import "./shell.css";
