@@ -5,7 +5,10 @@ function emailAddress(value: unknown): string | undefined {
   const email = value.trim().toLowerCase();
   if (
     email.length > 254 ||
-    /[\u0000-\u001f\u007f\uD800-\uDFFF]/u.test(email) ||
+    [...email].some((character) => {
+      const code = character.codePointAt(0)!;
+      return code < 32 || code === 127 || (code >= 0xd800 && code <= 0xdfff);
+    }) ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
   )
     return;
