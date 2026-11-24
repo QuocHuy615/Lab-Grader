@@ -424,7 +424,7 @@ p {
   margin-top: 6px;
 }
 
-input,
+input:not([type="checkbox"]):not([type="radio"]),
 textarea,
 select {
   width: 100%;
@@ -440,11 +440,22 @@ select {
   box-sizing: border-box;
 }
 
-input:focus,
+input:not([type="checkbox"]):not([type="radio"]):focus,
 textarea:focus,
 select:focus {
   border-color: var(--color-primary);
   box-shadow: 0 0 0 3px rgba(21, 69, 56, 0.12);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--color-primary);
+  cursor: pointer;
+  flex-shrink: 0;
 }
 
 /* ==========================================================================
@@ -2474,20 +2485,24 @@ select:focus {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   overflow-x: auto;
-  max-height: 480px;
+  max-height: 520px;
   background-color: #fafbfc;
+  padding: 6px 0;
 }
 
 .review-line {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 2px 12px;
+  gap: 12px;
+  padding: 3px 14px;
   font-size: 0.8125rem;
   font-family: var(--font-mono);
   user-select: none;
   cursor: pointer;
   transition: background var(--transition-fast);
+  min-width: max-content;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .review-line:hover {
@@ -2496,26 +2511,40 @@ select:focus {
 
 .review-line.proposed {
   background-color: #fef9c3;
-  border-left: 3px solid #eab308;
+  border-left: 4px solid #eab308;
+}
+
+.review-line input[type="checkbox"] {
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  flex-shrink: 0;
+  cursor: pointer;
 }
 
 .review-line-number {
   color: var(--color-text-light);
-  width: 32px;
+  width: 38px;
   text-align: right;
   flex-shrink: 0;
+  font-weight: 600;
+  font-size: 0.75rem;
 }
 
 .review-line code {
   color: var(--color-text-main);
   white-space: pre;
+  flex: 1;
+  font-size: 0.8125rem;
+  line-height: 1.5;
 }
 
 .review-decision {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 20px;
+  padding: 24px;
   background-color: var(--color-bg-app);
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
@@ -2532,9 +2561,221 @@ select:focus {
 .review-decision fieldset label {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-weight: 600;
   cursor: pointer;
+  padding: 8px 16px;
+  background: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.review-decision fieldset label:hover {
+  border-color: var(--color-primary);
+}
+
+.review-decision fieldset label.active {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+/* TA Review Lab Picker */
+.review-lab-selector-card {
+  background-color: #ffffff;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-xs);
+}
+
+.review-lab-selector-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.review-lab-selector-header h2 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.lab-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.lab-chip-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 14px 16px;
+  background-color: #fafbfc;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  gap: 4px;
+}
+
+.lab-chip-btn:hover {
+  border-color: var(--color-primary);
+  background-color: #ffffff;
+  box-shadow: var(--shadow-xs);
+}
+
+.lab-chip-btn.active {
+  border-color: var(--color-primary);
+  background-color: var(--color-primary-light);
+}
+
+.lab-chip-title {
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--color-text-main);
+  line-height: 1.3;
+}
+
+.lab-chip-btn.active .lab-chip-title {
+  color: var(--color-primary);
+}
+
+.lab-chip-meta {
+  font-size: 0.75rem;
+  color: var(--color-text-light);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Student Labs Overview & Status */
+.student-labs-section {
+  margin-bottom: 32px;
+}
+
+.student-labs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.student-lab-card {
+  background-color: #ffffff;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  transition: all var(--transition-fast);
+}
+
+.student-lab-card:hover {
+  border-color: var(--color-primary);
+  box-shadow: var(--shadow-md);
+}
+
+.student-lab-card.selected {
+  border-color: var(--color-primary);
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    var(--color-primary-subtle) 100%
+  );
+}
+
+.student-lab-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.student-lab-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-main);
+  margin: 0 0 6px;
+}
+
+.student-lab-meta {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.submission-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.submission-status-pill.submitted {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+.submission-status-pill.unsubmitted {
+  background-color: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #e2e8f0;
+}
+
+.submission-status-pill.queued {
+  background-color: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+}
+
+.submission-status-pill.verdict-ac {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.submission-status-pill.verdict-wa {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.student-lab-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: 0.8125rem;
+}
+
+.submission-history-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--color-primary-light);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  padding: 12px 18px;
+  margin-bottom: 20px;
+  font-size: 0.875rem;
+  color: var(--color-primary);
 }
 
 /* ==========================================================================

@@ -7,11 +7,46 @@ import {
 } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
-import { ApiError } from "../../../lib/api-client";
+import { ApiError, requestJson } from "../../../lib/api-client";
 import { getSubmission, submitCode } from "../api";
 import type { SubmissionReceipt } from "../types";
+import type { CatalogPage, LabSummary } from "../../catalog/types";
 import { watchSubmission } from "../submission.polling";
 import { SubmissionResult } from "../SubmissionResult";
+
+interface StoredSubmission {
+  submissionId: string;
+  labId: string;
+  submittedAt: string;
+  status: string;
+  verdict?: string;
+}
+
+function getStoredSubmissions(
+  userId?: string,
+): Record<string, StoredSubmission> {
+  try {
+    const key = `leetkob_submissions_${userId || "student"}`;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredSubmission(
+  userId: string | undefined,
+  sub: StoredSubmission,
+) {
+  try {
+    const key = `leetkob_submissions_${userId || "student"}`;
+    const all = getStoredSubmissions(userId);
+    all[sub.labId] = sub;
+    localStorage.setItem(key, JSON.stringify(all));
+  } catch {
+    // ignore
+  }
+}
 
 const statuses: Record<string, { label: string; class: string }> = {
   queued: { label: "Đang chờ chấm", class: "status-queued" },
@@ -120,7 +155,7 @@ export function SubmissionsPage() {
 
 function SubmissionForm({ token }: { token: string }) {
   const auth = useAuth();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const [labId, setLabId] = useState(params.get("labId") ?? "");
   const [source, setSource] = useState("");
   const [lookup, setLookup] = useState("");
@@ -129,6 +164,12 @@ function SubmissionForm({ token }: { token: string }) {
   const [error, setError] = useState("");
   const [trackingError, setTrackingError] = useState("");
   const [trackingEpoch, setTrackingEpoch] = useState(0);
+  const [labs, setLabs] = useState<LabSummary[]>([]);
+  const [loadingLabs, setLoadingLabs] = useState(true);
+  const [manualLabInput, setManualLabInput] = useState(false);
+  const [savedSubmissions, setSavedSubmissions] = useState<
+    Record<string, StoredSubmission>
+  >(() => getStoredSubmissions(auth.session?.user.userId));
   const stopTracking = useRef<() => void>(() => {});
   const manualRead = useRef<AbortController | null>(null);
   const receiptPanel = useRef<HTMLDivElement | null>(null);
@@ -141,6 +182,71 @@ function SubmissionForm({ token }: { token: string }) {
       block: "start",
     });
   }
+
+  function handleSelectLab(selectedId: string) {
+    setLabId(selectedId);
+    setParams({ labId: selectedId });
+    setError("");
+    const stored = savedSubmissions[selectedId];
+    if (stored) {
+      setLookup(stored.submissionId);
+      setBusy(true);
+      getSubmission(stored.submissionId, token)
+        .then((latest) => {
+          setReceipt(latest);
+          const updated: StoredSubmission = {
+            submissionId: latest.submissionId,
+            labId: latest.labId,
+            submittedAt: latest.submittedAt,
+            status: latest.status,
+            verdict: latest.result?.verdict,
+          };
+          saveStoredSubmission(auth.session?.user.userId, updated);
+          setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
+          setTrackingEpoch((v) => v + 1);
+        })
+        .catch(() => {
+          setReceipt({
+            submissionId: stored.submissionId,
+            labId: stored.labId,
+            language: "cpp17",
+            status: stored.status as SubmissionReceipt["status"],
+            submittedAt: stored.submittedAt,
+          });
+        })
+        .finally(() => setBusy(false));
+    } else {
+      setReceipt(null);
+      setLookup("");
+    }
+  }
+
+  // Load student's enrolled labs
+  useEffect(() => {
+    const controller = new AbortController();
+    requestJson<CatalogPage<LabSummary>>("/labs", {
+      token,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setLabs(data.items);
+          setLoadingLabs(false);
+          const initialLab =
+            params.get("labId") ||
+            (data.items.length > 0 ? data.items[0].labId : "");
+          if (initialLab && !labId) {
+            handleSelectLab(initialLab);
+          } else if (labId && !receipt) {
+            handleSelectLab(labId);
+          }
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadingLabs(false);
+      });
+    return () => controller.abort();
+  }, [token]);
 
   // Reveal a newly received/looked-up submission once. Poll updates must not
   // keep pulling the student away from the editor or scrolling the page.
@@ -157,6 +263,15 @@ function SubmissionForm({ token }: { token: string }) {
       onUpdate: (next) => {
         setReceipt(next);
         setTrackingError("");
+        const updated: StoredSubmission = {
+          submissionId: next.submissionId,
+          labId: next.labId,
+          submittedAt: next.submittedAt,
+          status: next.status,
+          verdict: next.result?.verdict,
+        };
+        saveStoredSubmission(auth.session?.user.userId, updated);
+        setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
       },
       onError: (failure) => {
         if (failure instanceof ApiError) {
@@ -243,6 +358,14 @@ function SubmissionForm({ token }: { token: string }) {
       const result = await submitCode(labId.trim(), source, token);
       setReceipt(result);
       setLookup(result.submissionId);
+      const newStored: StoredSubmission = {
+        submissionId: result.submissionId,
+        labId: result.labId,
+        submittedAt: result.submittedAt,
+        status: result.status,
+      };
+      saveStoredSubmission(auth.session?.user.userId, newStored);
+      setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
       setTrackingEpoch((value) => value + 1);
     } catch (error) {
       report(error, true);
@@ -272,6 +395,15 @@ function SubmissionForm({ token }: { token: string }) {
       const next = await getSubmission(lookup.trim(), token, controller.signal);
       if (!controller.signal.aborted) {
         setReceipt(next);
+        const updated: StoredSubmission = {
+          submissionId: next.submissionId,
+          labId: next.labId,
+          submittedAt: next.submittedAt,
+          status: next.status,
+          verdict: next.result?.verdict,
+        };
+        saveStoredSubmission(auth.session?.user.userId, updated);
+        setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
         setTrackingEpoch((value) => value + 1);
       }
     } catch (error) {
@@ -302,10 +434,136 @@ function SubmissionForm({ token }: { token: string }) {
         </p>
       </header>
 
+      {/* Student Labs Overview */}
+      <section className="form-card student-labs-section">
+        <div className="card-top-bar">
+          <div>
+            <h2>Danh sách Bài Lab của bạn</h2>
+            <p className="page-description">
+              Theo dõi tình trạng nộp bài và xem kết quả trực tiếp không cần
+              nhập mã tra cứu.
+            </p>
+          </div>
+          {loadingLabs && (
+            <span className="review-muted">Đang tải danh sách bài lab…</span>
+          )}
+        </div>
+
+        {labs.length > 0 ? (
+          <div className="student-labs-grid">
+            {labs.map((item) => {
+              const sub = savedSubmissions[item.labId];
+              const isSelected = labId === item.labId;
+              return (
+                <div
+                  key={item.labId}
+                  className={`student-lab-card ${isSelected ? "selected" : ""}`}
+                >
+                  <div className="student-lab-header">
+                    <div>
+                      <h3 className="student-lab-title">{item.title}</h3>
+                      <div className="student-lab-meta">
+                        <span>
+                          Lớp: <strong>{item.className}</strong>
+                        </span>
+                        <span>
+                          Mã lab:{" "}
+                          <code className="font-mono">{item.labId}</code>
+                        </span>
+                        <span>
+                          Hạn nộp:{" "}
+                          {new Date(item.deadline).toLocaleString("vi-VN")}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      {sub ? (
+                        <span
+                          className={`submission-status-pill ${
+                            sub.verdict === "AC"
+                              ? "verdict-ac"
+                              : sub.verdict === "WA" || sub.verdict === "CE"
+                                ? "verdict-wa"
+                                : sub.status === "completed"
+                                  ? "submitted"
+                                  : "queued"
+                          }`}
+                        >
+                          {sub.verdict
+                            ? `Đã nộp • ${sub.verdict}`
+                            : sub.status === "completed"
+                              ? "Đã nộp • Xong"
+                              : "Đã nộp • Đang chấm"}
+                        </span>
+                      ) : (
+                        <span className="submission-status-pill unsubmitted">
+                          Chưa nộp bài
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="student-lab-footer">
+                    {sub ? (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => handleSelectLab(item.labId)}
+                      >
+                        {isSelected
+                          ? "Đang xem kết quả"
+                          : "Xem kết quả bài nộp"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => handleSelectLab(item.labId)}
+                      >
+                        Nộp bài giải ngay
+                      </button>
+                    )}
+                    <Link
+                      to={`/labs/${encodeURIComponent(item.labId)}`}
+                      className="catalog-muted"
+                    >
+                      Xem chi tiết đề →
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : !loadingLabs ? (
+          <p className="review-muted">
+            Hiện chưa có bài lab nào đang mở trong các lớp bạn tham gia.
+          </p>
+        ) : null}
+      </section>
+
       <div className="submission-grid">
         {/* Left column: Submit code */}
         <div className="submission-main">
           <form className="form-card submission-card" onSubmit={submit}>
+            {savedSubmissions[labId] && (
+              <div className="submission-history-banner">
+                <div>
+                  <strong>Bạn đã nộp bài cho lab này</strong> (
+                  {new Date(savedSubmissions[labId].submittedAt).toLocaleString(
+                    "vi-VN",
+                  )}
+                  ).
+                  <br />
+                  Mã bài nộp:{" "}
+                  <code className="font-mono">
+                    {savedSubmissions[labId].submissionId}
+                  </code>
+                  . Kết quả chấm tự động hiển thị bên cạnh.
+                </div>
+                <span className="badge-pill">Đã lưu tự động</span>
+              </div>
+            )}
+
             <div className="card-top-bar">
               <div className="editor-file-badge">
                 <span className="file-icon">&lt;/&gt;</span>
@@ -322,21 +580,60 @@ function SubmissionForm({ token }: { token: string }) {
             </div>
 
             <div className="form-group">
-              <label htmlFor="submission-lab">Mã bài Lab (Nhận từ TA)</label>
-              {/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId.trim()) && (
-                <Link to={`/labs/${encodeURIComponent(labId.trim())}`}>
-                  Xem đề bài và ràng buộc
-                </Link>
+              <label htmlFor="submission-lab">Bài thực hành (Lab)</label>
+              {labs.length > 0 && !manualLabInput ? (
+                <select
+                  id="submission-lab"
+                  value={labId}
+                  onChange={(event) => handleSelectLab(event.target.value)}
+                  disabled={busy}
+                  required
+                >
+                  <option value="">-- Chọn bài lab từ danh sách --</option>
+                  {labs.map((l) => (
+                    <option key={l.labId} value={l.labId}>
+                      {l.title} ({l.className} • {l.labId})
+                      {savedSubmissions[l.labId] ? " [Đã nộp]" : " [Chưa nộp]"}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  id="submission-lab"
+                  className="font-mono"
+                  value={labId}
+                  onChange={(event) => {
+                    setLabId(event.target.value);
+                    setParams({ labId: event.target.value });
+                  }}
+                  placeholder="ví dụ: lab-example-01"
+                  required
+                  disabled={busy}
+                />
               )}
-              <input
-                id="submission-lab"
-                className="font-mono"
-                value={labId}
-                onChange={(event) => setLabId(event.target.value)}
-                placeholder="ví dụ: lab-example-01"
-                required
-                disabled={busy}
-              />
+              <div
+                style={{
+                  marginTop: "6px",
+                  display: "flex",
+                  gap: "12px",
+                  fontSize: "0.8125rem",
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn-link-action"
+                  onClick={() => setManualLabInput(!manualLabInput)}
+                >
+                  {manualLabInput
+                    ? "← Chọn từ danh sách bài lab"
+                    : "Tự nhập mã lab thủ công..."}
+                </button>
+                {/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId.trim()) && (
+                  <Link to={`/labs/${encodeURIComponent(labId.trim())}`}>
+                    Xem đề bài và ràng buộc →
+                  </Link>
+                )}
+              </div>
             </div>
 
             <div className="file-upload-zone">
@@ -516,8 +813,9 @@ function SubmissionForm({ token }: { token: string }) {
 
               <div className="receipt-tip">
                 <p>
-                  💡 Hãy lưu lại <strong>Mã bài nộp</strong> ở trên để tra cứu
-                  tiến trình chấm sau này.
+                  ✓ Hệ thống đã <strong>tự động lưu bài nộp</strong> này vào tài
+                  khoản của bạn. Lần tới khi bạn mở bài lab này, kết quả sẽ tự
+                  động hiển thị mà không cần tra cứu lại bằng mã.
                 </p>
               </div>
               {receipt.result && <SubmissionResult result={receipt.result} />}

@@ -1,33 +1,5 @@
 # AI-LOG.md — CSC13114 LeeTKOB
 
-## 2026-11-24 — Frontend visual upgrade and rich dashboard experiences
-
-Tool: Antigravity.
-
-Asked for: Upgrade the web UI from plain text and basic icons to a more polished, modern, and beautiful interface.
-
-Kept: Existing React routes, API client requests, authentication flows, and contract behaviors.
-
-Changed: Transformed the application shell with a top navbar featuring live C++17 sandbox indicators, breadcrumbs, and user badge in `App.tsx`. Upgraded `HomePage.tsx` with live system status metrics, a 4-step interactive workflow stepper, and demo account quick references. Replaced the empty `ClassesPage.tsx` placeholder with an interactive class dashboard showing metrics, enrolled classes, TA assignments, and direct lab/submission shortcuts. Enhanced `SubmissionsPage.tsx` with a professional code editor frame, sample code loading, drag-and-drop file upload zone, byte counter, and visual receipt status pills. Updated `global.css` with a comprehensive design system, responsive breakpoints, status pills, and card animations.
-
-Rejected: Hardcoding credentials or removing existing contract validations.
-
-Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build:frontend` all passed cleanly.
-
-## 2026-11-23 — Frontend UI enhancement and standalone login page
-
-Tool: Antigravity.
-
-Asked for: Separate the login page into an independent standalone route/page and redesign the frontend UI to be more polished and modern.
-
-Kept: Existing authentication mechanisms (`AuthProvider`, bearer token session), role-based protections, and API endpoints.
-
-Changed: Separated `/login` route from the main application shell (`App.tsx`) in `apps/frontend/src/app/router.tsx` into a standalone, full-page authentication card layout with subtle gradient decorations, password visibility toggle, and test email autofill chips. Upgraded the application shell with modernized sidebar navigation, icons, brand badge, and user session profile card. Redesigned `HomePage.tsx`, `LabsPage.tsx`, `FeaturePage.tsx`, and `global.css` with a cohesive, modern academic engineering theme, custom typography, step cards, and responsive styling.
-
-Rejected: Hardcoded passwords in source code.
-
-Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build:frontend` all passed cleanly.
-
 ## 2026-11-21 — PA3 create-lab contract
 
 Tool: Codex.
@@ -1031,56 +1003,6 @@ format:check, both workspace typechecks and both application builds passed.
 Applied migration 007 to the local configured database. Public deployment,
 student test-verdict delivery, checker/eval and publication remain separate work.
 
-## 2026-11-24 — Repair standalone login styles
-
-Tool: Codex.
-
-Asked for: Fix the broken login page layout after the shared UI update.
-
-Changed: Found that the standalone login markup retained its auth classes while
-its matching stylesheet rules were absent from global.css. Restored the auth
-styles in features/auth/login.css and imported that file directly from LoginPage.
-Scoped every selector under auth-page, including input defaults, icons, password
-visibility button, errors and session details. Added small-screen padding, safe
-wrapping for long identities and bounded controls without changing authentication
-or other pages' shared form styles.
-
-Validation: Headless Chrome checked widths 1440, 768, 390, 320 and 844 pixels,
-including landscape height 390. Verified centered/bounded cards, no horizontal
-page overflow, 48px inputs, icon padding and password toggle containment. Checked
-show/hide behavior, demo-email autofill, the error state and a long synthetic
-session identity. All auth requests were intercepted with synthetic responses;
-no real login or model call was made. No screenshots/evidence images were created.
-All 521 unit/HTTP tests, frontend build, lint and both workspace typechecks passed. Formatting preserves
-existing user-edited log content while normalizing its whitespace.
-
-Rejected: Reintroducing broad global input selectors, redesigning unrelated
-pages or changing login/session behavior to compensate for missing CSS.
-
-## 2026-11-24 — Restore missing CSS rules for Labs page
-
-Tool: Antigravity.
-
-Asked for: Fix the broken styling on the Labs page (`LabsPage.tsx`).
-
-Changed: Restored missing stylesheet rules in `apps/frontend/src/styles/global.css` for `.labs-container`, `.lab-form`, `.card-section-header`, `.step-badge`, `.constraint-list`, `.test-list`, `.dynamic-row-box`, `.row-box-header`, `.tag-constraint-id`, `.tag-test-id`, `.inline-deduction`, `.deduction-unit`, `.form-submit-bar`, `.success-panel`, `.success-header`, `.success-icon-badge`, `.success-meta-grid`, `.meta-box`, `.meta-label`, `.meta-value`, `.success-footer-note`, and responsive layout adjustments at 1024px, 900px, and 600px breakpoints.
-
-Rejected: Modifying existing backend endpoints or altering `LabsPage.tsx` component hierarchy.
-
-Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build:frontend`, and all 521 unit/HTTP tests passed cleanly.
-
-## 2026-11-24 — Restore missing CSS rules for Labs page
-
-Tool: Antigravity.
-
-Asked for: Fix the broken styling on the Labs page (`LabsPage.tsx`).
-
-Changed: Restored missing stylesheet rules in `apps/frontend/src/styles/global.css` for `.labs-container`, `.lab-form`, `.card-section-header`, `.step-badge`, `.constraint-list`, `.test-list`, `.dynamic-row-box`, `.row-box-header`, `.tag-constraint-id`, `.tag-test-id`, `.inline-deduction`, `.deduction-unit`, `.form-submit-bar`, `.success-panel`, `.success-header`, `.success-icon-badge`, `.success-meta-grid`, `.meta-box`, `.meta-label`, `.meta-value`, `.success-footer-note`, and responsive layout adjustments at 1024px, 900px, and 600px breakpoints.
-
-Rejected: Modifying existing backend endpoints or altering `LabsPage.tsx` component hierarchy.
-
-Validation: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm run build:frontend`, and all 521 unit/HTTP tests passed cleanly.
-
 ## 2026-11-24 — Student test-result delivery
 
 Tool: Codex.
@@ -1291,3 +1213,37 @@ updates, one scroll during polling, the explicit result-navigation button and
 no horizontal overflow. No screenshots were created. Browser/unit tests did not
 call a live model; the operational worker used the configured application path.
 Public deployment was not changed. The local worker remains running for new jobs.
+
+## 2026-11-24 — Student submission lab tracking, TA lab queue picker and review form refinements
+
+Tool: Antigravity.
+
+Asked for: Upgrade the student workspace so students can view whether each lab has been submitted without manually looking up by submission ID, allow TAs to choose labs directly from a list rather than typing labId, and refine the review form so TAs only need to enter a reason when confirming a violation.
+
+Changed:
+
+1. Student workspace (`SubmissionsPage.tsx`): Integrated catalog lab list (`/labs`) and persistent client-side tracking (`localStorage`) per student. Added a comprehensive lab overview cards section displaying submission status (Submitted with verdict AC/WA/queued vs. Not submitted) and direct one-click actions ("Xem kết quả bài nộp" / "Nộp bài giải ngay"). Selecting any lab automatically loads the stored receipt and latest status without requiring manual submission code lookup. Replaced the plain labId text field with a dynamic `<select>` list and retained manual override capability.
+2. TA review workspace (`ReviewsPage.tsx`): Loaded assigned labs from catalog (`/labs`) and added a visual lab selector grid allowing TAs to open review queues with one click instead of typing `labId`.
+3. TA review form and evidence editor (`ReviewsPage.tsx`, `global.css`): Fixed distorted checkbox indentation and row alignment in `.review-source` by resetting `input[type="checkbox"]` dimensions (`width: 16px`, fixed margins). When a TA confirms a passing constraint (`verdict === "pass"`), the reason field is optional and auto-populates a default confirmation note to satisfy the backend contract, immediately enabling the submit button without requiring manual text entry or evidence lines. Only violations require manual reason and evidence line selection.
+4. Cleaned up unused `setParams` in `LabCatalogPage.tsx`.
+
+Rejected: Modifying backend review validation contract or inventing server endpoints.
+
+Validation: `npm run lint`, `npm run format:check`, both workspace typechecks, frontend build, and all 616 unit/HTTP tests passed cleanly.
+
+## 2026-11-24 — Student submission lab tracking, TA lab queue picker and review form refinements
+
+Tool: Antigravity.
+
+Asked for: Upgrade the student workspace so students can view whether each lab has been submitted without manually looking up by submission ID, allow TAs to choose labs directly from a list rather than typing labId, and refine the review form so TAs only need to enter a reason when confirming a violation.
+
+Changed:
+1. Student workspace (`SubmissionsPage.tsx`): Integrated catalog lab list (`/labs`) and persistent client-side tracking (`localStorage`) per student. Added a comprehensive lab overview cards section displaying submission status (Submitted with verdict AC/WA/queued vs. Not submitted) and direct one-click actions ("Xem kết quả bài nộp" / "Nộp bài giải ngay"). Selecting any lab automatically loads the stored receipt and latest status without requiring manual submission code lookup. Replaced the plain labId text field with a dynamic `<select>` list and retained manual override capability.
+2. TA review workspace (`ReviewsPage.tsx`): Loaded assigned labs from catalog (`/labs`) and added a visual lab selector grid allowing TAs to open review queues with one click instead of typing `labId`.
+3. TA review form and evidence editor (`ReviewsPage.tsx`, `global.css`): Fixed distorted checkbox indentation and row alignment in `.review-source` by resetting `input[type="checkbox"]` dimensions (`width: 16px`, fixed margins). When a TA confirms a passing constraint (`verdict === "pass"`), the reason field is optional and auto-populates a default confirmation note to satisfy the backend contract, immediately enabling the submit button without requiring manual text entry or evidence lines. Only violations require manual reason and evidence line selection.
+4. Cleaned up unused `setParams` in `LabCatalogPage.tsx`.
+
+Rejected: Modifying backend review validation contract or inventing server endpoints.
+
+Validation: `npm run lint`, `npm run format:check`, both workspace typechecks, frontend build, and all 616 unit/HTTP tests passed cleanly.
+

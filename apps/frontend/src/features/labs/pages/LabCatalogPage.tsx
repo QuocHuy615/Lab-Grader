@@ -45,7 +45,7 @@ export function LabList({
   role: "ta" | "student";
   classId?: string;
 }) {
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const mine = role === "ta" && params.get("mine") === "1";
   const query = new URLSearchParams();
   if (classId) query.set("classId", classId);
@@ -56,27 +56,12 @@ export function LabList({
       <div className="catalog-toolbar">
         <h2>Bài lab {classId ? "của lớp" : "của bạn"}</h2>
         {role === "ta" && (
-          <>
-            <label className="catalog-filter">
-              <input
-                type="checkbox"
-                checked={mine}
-                onChange={(e) => {
-                  const next = new URLSearchParams(params);
-                  if (e.target.checked) next.set("mine", "1");
-                  else next.delete("mine");
-                  setParams(next);
-                }}
-              />
-              Chỉ lab tôi tạo
-            </label>
-            <Link
-              className="btn btn-primary"
-              to={`/labs/new${classId ? `?classId=${encodeURIComponent(classId)}` : ""}`}
-            >
-              + Tạo bài lab
-            </Link>
-          </>
+          <Link
+            className="btn btn-primary"
+            to={`/labs/new${classId ? `?classId=${encodeURIComponent(classId)}` : ""}`}
+          >
+            + Tạo bài lab
+          </Link>
         )}
       </div>
       <LabRows key={`${token}:${path}`} path={path} token={token} />

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
-import { ApiError } from "../../../lib/api-client";
+import { ApiError, requestJson } from "../../../lib/api-client";
 import { fetchReviewQueue, fetchReview, saveReview } from "../api";
 import type { ReviewDetail, ReviewList } from "../types";
+import type { CatalogPage, LabSummary } from "../../catalog/types";
 const verdictName = {
   pass: "Đạt",
   violation: "Vi phạm",
@@ -64,14 +65,46 @@ function ReviewWorkspace({ token }: { token: string }) {
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [labList, setLabList] = useState<LabSummary[]>([]);
+  const [loadingLabs, setLoadingLabs] = useState(true);
   const request = useRef<AbortController | null>(null);
+
   useEffect(() => () => request.current?.abort(), []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    requestJson<CatalogPage<LabSummary>>("/labs", {
+      token,
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setLabList(data.items);
+          setLoadingLabs(false);
+          const initial = params.get("labId");
+          if (initial) {
+            setLab(initial);
+            void load(initial);
+          } else if (data.items.length > 0 && !lab) {
+            setLab(data.items[0].labId);
+            setParams({ labId: data.items[0].labId });
+            void load(data.items[0].labId);
+          }
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLoadingLabs(false);
+      });
+    return () => controller.abort();
+  }, [token]);
+
   async function load(
     target: string,
     page = 1,
     showAll = all,
     clearSelection = true,
   ) {
+    if (!target.trim()) return;
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
@@ -101,6 +134,7 @@ function ReviewWorkspace({ token }: { token: string }) {
   function submit(event: FormEvent) {
     event.preventDefault();
     const target = lab.trim();
+    if (!target) return;
     setParams({ labId: target });
     void load(target);
   }
@@ -114,21 +148,61 @@ function ReviewWorkspace({ token }: { token: string }) {
           được công bố cho sinh viên.
         </p>
       </header>
-      <form onSubmit={submit} className="form-card review-toolbar">
-        <label>
-          Mã lab
-          <input
-            value={lab}
-            onChange={(e) => setLab(e.target.value)}
-            placeholder="lab-..."
-            required
-            pattern="lab-[a-z0-9][a-z0-9-]{0,59}"
-          />
-        </label>
-        <button type="submit" disabled={busy}>
-          {busy ? "Đang tải…" : "Mở lab"}
-        </button>
-      </form>
+
+      {/* Lab Selector for TA */}
+      <div className="review-lab-selector-card">
+        <div className="review-lab-selector-header">
+          <h2>Chọn bài lab cần duyệt</h2>
+          {loadingLabs && (
+            <span className="review-muted">Đang tải danh sách bài lab…</span>
+          )}
+        </div>
+
+        {labList.length > 0 ? (
+          <div className="lab-chips-grid">
+            {labList.map((item) => (
+              <button
+                key={item.labId}
+                type="button"
+                className={`lab-chip-btn ${activeLab === item.labId ? "active" : ""}`}
+                disabled={busy}
+                onClick={() => {
+                  setLab(item.labId);
+                  setParams({ labId: item.labId });
+                  void load(item.labId);
+                }}
+              >
+                <span className="lab-chip-title">{item.title}</span>
+                <span className="lab-chip-meta">
+                  <span className="font-mono">{item.labId}</span>
+                  <span>•</span>
+                  <span>{item.className}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        ) : !loadingLabs ? (
+          <p className="review-muted">
+            Chưa có bài lab nào được tạo trong các lớp bạn phụ trách.
+          </p>
+        ) : null}
+
+        <form onSubmit={submit} className="review-toolbar">
+          <label>
+            Hoặc nhập trực tiếp mã lab:
+            <input
+              value={lab}
+              onChange={(e) => setLab(e.target.value)}
+              placeholder="lab-..."
+              required
+              pattern="lab-[a-z0-9][a-z0-9-]{0,59}"
+            />
+          </label>
+          <button type="submit" disabled={busy || !lab.trim()}>
+            {busy ? "Đang tải…" : "Mở hàng chờ duyệt"}
+          </button>
+        </form>
+      </div>
       {error && (
         <p role="alert" className="review-error">
           {error}
@@ -283,6 +357,10 @@ function ReviewEditor({
     setError("");
     setSaved(false);
     const lines = detail.source.split(/\r\n|\n|\r/);
+    const finalReason =
+      verdict === "violation"
+        ? reason.trim()
+        : reason.trim() || "Xác nhận đạt ràng buộc";
     try {
       const data = await saveReview(
         labId,
@@ -295,7 +373,7 @@ function ReviewEditor({
                   .sort((a, b) => a - b)
                   .map((line) => ({ line, text: lines[line - 1]! }))
               : [],
-          reason,
+          reason: finalReason,
           expectedVersion: detail.version,
           expectedRevision: detail.revision,
         },
@@ -426,7 +504,7 @@ function ReviewEditor({
             </p>
             <fieldset disabled={busy}>
               <legend>Kết quả xác nhận</legend>
-              <label>
+              <label className={verdict === "pass" ? "active" : ""}>
                 <input
                   type="radio"
                   name={`verdict-${reviewId}`}
@@ -439,7 +517,7 @@ function ReviewEditor({
                 />{" "}
                 Đạt
               </label>
-              <label>
+              <label className={verdict === "violation" ? "active" : ""}>
                 <input
                   type="radio"
                   name={`verdict-${reviewId}`}
@@ -450,26 +528,47 @@ function ReviewEditor({
                 Vi phạm
               </label>
             </fieldset>
-            <label>
-              Lý do
-              <textarea
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                required
-                maxLength={1000}
-                rows={3}
-              />
-            </label>
-            {verdict === "violation" && (
-              <p>Đã chọn {selectedLines.length}/20 dòng bằng chứng.</p>
-            )}
+
+            {verdict === "violation" ? (
+              <>
+                <label>
+                  Lý do vi phạm{" "}
+                  <span style={{ color: "var(--color-danger)" }}>*</span>
+                  <textarea
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="Mô tả lý do xác nhận vi phạm (ví dụ: Sử dụng hàm std::sort ở dòng 14)..."
+                    required
+                    maxLength={1000}
+                    rows={3}
+                  />
+                </label>
+                <p className="review-muted">
+                  Đã chọn {selectedLines.length}/20 dòng bằng chứng (bắt buộc
+                  chọn ít nhất 1 dòng).
+                </p>
+              </>
+            ) : verdict === "pass" ? (
+              <label>
+                Ghi chú / Lý do (Không bắt buộc)
+                <textarea
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Mặc định: Xác nhận đạt ràng buộc"
+                  maxLength={1000}
+                  rows={2}
+                />
+              </label>
+            ) : null}
+
             <button
               type="submit"
+              className="btn btn-primary"
               disabled={
                 busy ||
                 !verdict ||
-                !reason.trim() ||
-                (verdict === "violation" && !selectedLines.length)
+                (verdict === "violation" &&
+                  (!reason.trim() || !selectedLines.length))
               }
             >
               {busy ? "Đang lưu…" : "Lưu quyết định"}
