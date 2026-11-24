@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, chmod, readFile, rm } from "node:fs/promises";
+import { mkdtemp, chmod, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
 import { join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { loadDataset } from "../src/checker/dataset.ts";
@@ -218,5 +218,79 @@ test(
     } finally {
       await driver.close();
     }
+  },
+);
+test(
+  "CLI stops permanent model rejection after one mocked request and exits 3",
+  { timeout: 120000 },
+  async (t) => {
+    const scratch = await mkdtemp(join(tmpdir(), "leetkob-provider-stop-"));
+    t.after(() => rm(scratch, { recursive: true, force: true }));
+    const counter = join(scratch, "requests.txt");
+    const bootstrap = join(scratch, "fetch.mjs");
+    await writeFile(
+      bootstrap,
+      `
+    import {appendFileSync} from 'node:fs';
+    globalThis.fetch=async (url)=>{
+      if(new URL(url).origin!=='https://generativelanguage.googleapis.com') throw new Error('Unexpected endpoint');
+      appendFileSync(${JSON.stringify(counter)},'request\\n');
+      return new Response('private-provider-body',{status:404});
+    };
+  `,
+    );
+    const predictions = join(scratch, "predictions.jsonl");
+    let failure;
+    try {
+      await run(
+        process.execPath,
+        [
+          "--import",
+          "tsx",
+          "--import",
+          pathToFileURL(bootstrap).href,
+          cli,
+          "--data",
+          resolve(root, "eval/own"),
+          "--predictions",
+          predictions,
+        ],
+        {
+          cwd: root,
+          timeout: 110000,
+          maxBuffer: 1048576,
+          env: {
+            ...process.env,
+            MODEL_OFF: "0",
+            GEMINI_MODEL: "gemini-test",
+            GEMINI_API_KEY: "synthetic-key",
+            CHECKER_OFFLINE_IMAGE: "0",
+            CHECKER_REQUEST_INTERVAL_MS: "0",
+            CHECKER_PROGRESS: "1",
+          },
+        },
+      );
+    } catch (error) {
+      failure = error;
+    }
+    assert(failure, "permanent provider failure must be nonzero");
+    assert.equal(failure.code, 3);
+    assert.match(failure.stdout, /HTTP 404/);
+    assert(!failure.stdout.includes("private-provider-body"));
+    assert(!failure.stderr.includes("synthetic-key"));
+    assert.equal(await readFile(counter, "utf8"), "request\n");
+    const report = JSON.parse(
+      await readFile(`${predictions}.report.json`, "utf8"),
+    );
+    assert.equal(report.providerBlockedStatus, 404);
+    assert.equal(report.calls, 1);
+    assert.equal(
+      report.decisions.filter((d) => d.reason === "call-limit").length,
+      4,
+    );
+    const calls = (await readFile(`${predictions}.calls.jsonl`, "utf8"))
+      .trim()
+      .split("\n");
+    assert.equal(calls.length, 1);
   },
 );

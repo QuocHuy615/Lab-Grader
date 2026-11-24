@@ -1,0 +1,97 @@
+{
+  "billingTier": "free (user confirmed)",
+  "pricingSource": "https://aistudio.google.com/docs/pricing#gemini-2.5-flash-lite",
+  "pricingCheckedOn": "2026-11-24",
+  "standardPaidEquivalentUsdPerMillion": {
+    "input": 0.1,
+    "outputIncludingThinking": 0.4
+  },
+  "formula": "(inputTokens * inputUsdPerMillion + outputTokensIncludingThinking * outputUsdPerMillion) / 1000000",
+  "callAttempts": 47,
+  "callsWithProviderRequestId": 0,
+  "knownUsageCalls": 0,
+  "unknownUsageCalls": 47,
+  "knownInputTokens": 0,
+  "knownOutputTokensIncludingThinking": 0,
+  "freeTierTariffCostUsd": 0,
+  "invoiceCostUsd": null,
+  "knownStandardPaidEquivalentSubtotalUsd": 0.0,
+  "completeStandardPaidEquivalentCostUsd": null,
+  "modelElapsedMs": {
+    "min": 260,
+    "max": 477,
+    "mean": 332.9574468085106
+  },
+  "outcomes": {
+    "provider-error": 47
+  },
+  "lab80Projection": [
+    {
+      "problem": "binary-search",
+      "semanticConstraintsPerSubmission": 1,
+      "callsFor80AcceptedSubmissions": 80,
+      "knownUsageSampleCalls": 0,
+      "meanInputTokensPerCall": null,
+      "meanOutputTokensPerCall": null,
+      "freeTierTariffFor80Usd": 0,
+      "estimatedStandardPaidEquivalentFor80Usd": null
+    },
+    {
+      "problem": "dynamic-array",
+      "semanticConstraintsPerSubmission": 2,
+      "callsFor80AcceptedSubmissions": 160,
+      "knownUsageSampleCalls": 0,
+      "meanInputTokensPerCall": null,
+      "meanOutputTokensPerCall": null,
+      "freeTierTariffFor80Usd": 0,
+      "estimatedStandardPaidEquivalentFor80Usd": null
+    },
+    {
+      "problem": "gcd-euclid",
+      "semanticConstraintsPerSubmission": 1,
+      "callsFor80AcceptedSubmissions": 80,
+      "knownUsageSampleCalls": 0,
+      "meanInputTokensPerCall": null,
+      "meanOutputTokensPerCall": null,
+      "freeTierTariffFor80Usd": 0,
+      "estimatedStandardPaidEquivalentFor80Usd": null
+    },
+    {
+      "problem": "reverse-recursive",
+      "semanticConstraintsPerSubmission": 0,
+      "callsFor80AcceptedSubmissions": 0,
+      "knownUsageSampleCalls": 0,
+      "meanInputTokensPerCall": null,
+      "meanOutputTokensPerCall": null,
+      "freeTierTariffFor80Usd": 0,
+      "estimatedStandardPaidEquivalentFor80Usd": 0.0
+    },
+    {
+      "problem": "reverse-words",
+      "semanticConstraintsPerSubmission": 1,
+      "callsFor80AcceptedSubmissions": 80,
+      "knownUsageSampleCalls": 0,
+      "meanInputTokensPerCall": null,
+      "meanOutputTokensPerCall": null,
+      "freeTierTariffFor80Usd": 0,
+      "estimatedStandardPaidEquivalentFor80Usd": null
+    },
+    {
+      "problem": "sort-merge",
+      "semanticConstraintsPerSubmission": 1,
+      "callsFor80AcceptedSubmissions": 80,
+      "knownUsageSampleCalls": 0,
+      "meanInputTokensPerCall": null,
+      "meanOutputTokensPerCall": null,
+      "freeTierTariffFor80Usd": 0,
+      "estimatedStandardPaidEquivalentFor80Usd": null
+    }
+  ],
+  "limitations": [
+    "Every attempt was a provider error; no response IDs or usage were returned. This is not a successful real-model dev evaluation.",
+    "Provider invoice is not accessed. Free-tier tariff cost is USD 0 under the user-confirmed tier.",
+    "Paid equivalent uses uncached standard token prices; it is not a charge, invoice or capacity measurement.",
+    "Unknown usage, if any, is not filled with zero.",
+    "80-submission projections scale observed per-problem mean call cost by 80 times the semantic-constraint count. Quotas can still prevent that workload."
+  ]
+}

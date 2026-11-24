@@ -1529,3 +1529,19 @@ Rejected: Repeating permanently rejected calls, treating metadata lookup as proo
 of generation access, or fabricating missing request IDs/token usage.
 
 Validation: 50 fake/loopback regression tests and backend typecheck passed.
+
+## 2026-11-24 — Preserve rejected Flash-Lite run and manual rerun guide
+
+Tool: Codex.
+
+Changed: Retained the failed 2.5 Flash-Lite attempt with all 102 predictions,
+47 provider errors, zero provider IDs/usage and explicit failure diagnosis.
+Added a manual PowerShell guide with an explicit replacement model, bounded
+30-second timeout and separate terminal. Added Docker CLI coverage for one
+mocked 404 request, closed allowance and exit 3.
+
+Rejected: Calling rejected requests a successful model evaluation, editing
+historical predictions/labels, or treating untested replacement access as proven.
+
+Validation: 655 unit/HTTP tests, all quality/build checks and three Docker checks
+passed. Manual commands parse without execution; artifact credential scan passed.

@@ -1,0 +1,46 @@
+{
+  "startedAt": "2026-11-24T10:37:12.704Z",
+  "model": "gemini-2.5-flash-lite",
+  "modelOff": false,
+  "timeoutMs": 15000,
+  "perProblemCallLimit": 200,
+  "requestIntervalMs": 13000,
+  "billingTier": "free (user confirmed)",
+  "plannedSemanticPairs": 47,
+  "command": [
+    "node",
+    "--env-file=.env",
+    "--import",
+    "tsx",
+    "apps/backend/src/checker/dataset.cli.ts",
+    "--data",
+    "eval/official",
+    "--predictions",
+    "eval/runs/gemini-2.5-flash-lite-2026-11-24/predictions.jsonl"
+  ],
+  "environmentOverrides": {
+    "MODEL_OFF": "0",
+    "GEMINI_MODEL": "gemini-2.5-flash-lite",
+    "CHECKER_REQUEST_INTERVAL_MS": "13000",
+    "CHECKER_PROGRESS": "1"
+  },
+  "userAuthorizedModelOverride": true,
+  "note": "Separate authorized Free-tier fallback run. Existing .env and worker model are unchanged. No key recorded; no automatic retry.",
+  "finishedAt": "2026-11-24T10:47:14.825Z",
+  "checkerExitCode": 0,
+  "providerQuotaExhausted": false,
+  "scorerExitCode": 1,
+  "providerCallAttempts": 47,
+  "callsWithProviderRequestIds": 0,
+  "validatedSemanticResponses": 0,
+  "semanticPairsNotCalled": 0,
+  "coverage": "All semantic requests attempted, all rejected; no valid model responses.",
+  "invoiceAccessed": false,
+  "diagnosis": {
+    "observedAfterRunHttpStatus": 404,
+    "reason": "Generation for gemini-2.5-flash-lite is unavailable to new users, despite metadata GET succeeding.",
+    "providerSuggestedReplacement": "gemini-3.5-flash-lite",
+    "originalAttemptStatusesRecorded": false,
+    "replacementGenerationTested": false
+  }
+}

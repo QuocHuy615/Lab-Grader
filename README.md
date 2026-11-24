@@ -284,7 +284,8 @@ npm run checker -- --data eval/official --predictions output/checker/dev-off.jso
 node eval/official/eval.mjs --data eval/official --predictions output/checker/dev-off.jsonl --json output/checker/dev-off.eval.json
 ```
 
-Use a new output filename for each run. Generation exits 0 when complete; the
+Use a new output filename for each run. Generation exits 0 when complete, 2 for
+input/infrastructure errors, or 3 when the provider blocks the run; the
 separate scorer exits 0 for thresholds met, 1 for thresholds missed, or 2 for
 invalid input. Model-off deliberately returns unsure on semantic constraints, so
 an accuracy exit of 1 is expected and is not an invalid predictions file. PA3
@@ -372,6 +373,66 @@ Free tier; a zero tariff is not capacity evidence.
 For paced live CLI runs, CHECKER_REQUEST_INTERVAL_MS spaces request starts outside
 the timeout and CHECKER_PROGRESS=1 prints counts. A provider HTTP 429 closes the
 remaining CLI call allowance. This does not change worker/provider billing.
+
+The attempted Gemini 2.5 Flash-Lite run is retained separately in
+[eval/runs/gemini-2.5-flash-lite-2026-11-24](eval/runs/gemini-2.5-flash-lite-2026-11-24).
+All 47 attempts were provider errors, with no response IDs or token usage. Its
+102 predictions therefore score 0 wrongful, 40.54% recall and 46.08% unsure
+(exit 1); this is a failed provider run, not semantic model evidence. Subsequent
+diagnosis returned HTTP 404: generation for that model is unavailable to new
+users, despite model-metadata GET succeeding. The API recommends
+gemini-3.5-flash-lite. Current code closes the allowance on permanent HTTP
+400/401/403/404/410/422/429 after the first attempt and exits 3 after saving results.
+It also preserves usage/IDs returned with rejected/truncated HTTP-200 responses.
+
+### Run a live evaluation yourself (PowerShell)
+
+Use a dedicated terminal for evaluation. The following environment overrides
+affect that terminal and its children; they do not edit .env or change existing
+worker processes. Close the evaluation terminal afterward. Keep the existing key
+only in ignored .env. No new live generation was run after the user's request
+to diagnose code and leave rerunning to them.
+
+The provider suggested gemini-3.5-flash-lite as the current replacement; its
+[official model page](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
+lists Free tier and structured outputs. Generation access for this account has
+not been verified. A successful metadata GET alone is not proof of generation
+access. The 30-second timeout below is a bounded proposal for manual testing;
+the default remains 15 seconds and the supported maximum is 60 seconds.
+
+```powershell
+Set-Location D:\WebAdvance\Lab-Grader
+# Docker must be running. Build the judge image if it is not present/current.
+npm run judge:build
+
+$env:MODEL_OFF = "0"
+$env:GEMINI_MODEL = "gemini-3.5-flash-lite"
+$env:MODEL_TIMEOUT_MS = "30000"
+$env:CHECKER_REQUEST_INTERVAL_MS = "13000"
+$env:CHECKER_PROGRESS = "1"
+
+$runDir = Join-Path "output/checker" ("manual-" + (Get-Date -Format "yyyyMMdd-HHmmss"))
+New-Item -ItemType Directory -Force -Path $runDir | Out-Null
+node --env-file=.env --import tsx apps/backend/src/checker/dataset.cli.ts --data eval/official --predictions "$runDir/predictions.jsonl"
+$checkerExit = $LASTEXITCODE
+Write-Host "Checker exit code: $checkerExit"
+
+if (Test-Path -LiteralPath "$runDir/predictions.jsonl") {
+  node eval/official/eval.mjs --data eval/official --predictions "$runDir/predictions.jsonl" --json "$runDir/eval-summary.json"
+}
+```
+
+For a shorter initial check, replace `--data eval/official` with `--data eval/own`
+and use a new output filename; the five own cases have passed real sandbox tests.
+Use the matching `--data` folder when scoring. This still uses live model quota.
+
+Progress shows validated outcome counts and the number of provider response IDs.
+Repeated timeout/provider-error with zero response IDs is not success. A blocked
+status is also in predictions.jsonl.report.json; fix the selected model, access,
+request settings or quota before another run. Do not blindly repeat HTTP 404/429.
+Model-off keeps semantic unsure without opening a provider connection. A scorer
+exit of 1 records missed accuracy thresholds; never edit labels or predictions
+to change that result. Successful generation and passing accuracy are separate.
 
 ## Quality checks
 

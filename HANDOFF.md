@@ -30,6 +30,9 @@ Architecture docs contain some older scaffold descriptions; inspect code too.
   historical commits to pretend tests came first. Remind user about commits/tags.
 - No `codex` branch names. User preferred branching from main; current work is
   already on `feature/pa3-foundation`. Do not switch/reset the dirty checkout.
+- Latest steering on 2026-11-24: diagnose/fix code and give manual rerun commands.
+  The user will run further live evals. Do not start more generateContent calls
+  without new authorization; fake providers, unit and model-off checks are fine.
 - Do not push, change repository visibility, publish, or create submission tags
   without the user's instruction. Follow PERMISSIONS and prior authorization.
 - No evidence screenshots/images unless requested. Headless browser assertions
@@ -171,10 +174,16 @@ review-queue. Preserve PA2 contract behavior.
   1 valid model decision/provider ID, then HTTP 429; 27 semantic pairs not called.
   Score: 0 wrongful, 43.24% recall, 45.10% unsure, exit 1. Free tier was confirmed
   by the user; billing was not accessed and unknown usage remains null. The user
-  authorized a separate gemini-2.5-flash-lite Free-tier fallback run, currently
-  running in eval/runs/gemini-2.5-flash-lite-2026-11-24. Inspect its actual files
-  before claiming completion; the .env/worker model remains unchanged.
-  Added CLI pacing and quota-stop guards; no retries or billing changes.
+  authorized a separate gemini-2.5-flash-lite Free-tier fallback run. It finished
+  with 47 provider errors and no response IDs/usage; artifacts are in
+  eval/runs/gemini-2.5-flash-lite-2026-11-24. Diagnosis found HTTP 404: generation
+  for that model is unavailable to new users despite metadata GET 200; the API
+  recommends gemini-3.5-flash-lite. No generation was run with 3.5 Flash-Lite.
+  There is still no complete successful live-model dev run. The .env/worker model
+  remains unchanged. README contains manual commands using a separate terminal,
+  an explicit model override and a proposed 30-second (not default) timeout.
+  Added CLI pacing and permanent HTTP rejection guards; exit 3 marks blocked
+  runs. Returned metadata on truncated responses is retained; unknown stays null.
   Lint/format/typecheck/build and 645 unit/HTTP tests passed on this continuation.
   Concurrent UI edits were preserved; an initial format failure cleared after
   those files changed. Do not reset Docker or delete unrelated data.
