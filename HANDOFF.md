@@ -169,24 +169,31 @@ review-queue. Preserve PA2 contract behavior.
   The model-off run is in eval/runs/model-off-2026-11-24: 102 pairs, 0 wrongful,
   15/37 caught (40.54%), 47/102 unsure (46.08%), no missing pairs or provider calls.
   All 55 ban pairs match; semantic pairs stay unsure. Scorer exit 1 is recorded,
-  not bypassed. A partial real run is now in
-  eval/runs/gemini-3.6-flash-2026-11-24: 20 attempts, 16 timeout, 3 provider errors,
-  1 valid model decision/provider ID, then HTTP 429; 27 semantic pairs not called.
-  Score: 0 wrongful, 43.24% recall, 45.10% unsure, exit 1. Free tier was confirmed
-  by the user; billing was not accessed and unknown usage remains null. The user
-  authorized a separate gemini-2.5-flash-lite Free-tier fallback run. It finished
-  with 47 provider errors and no response IDs/usage; artifacts are in
-  eval/runs/gemini-2.5-flash-lite-2026-11-24. Diagnosis found HTTP 404: generation
-  for that model is unavailable to new users despite metadata GET 200; the API
-  recommends gemini-3.5-flash-lite. No generation was run with 3.5 Flash-Lite.
-  There is still no complete successful live-model dev run. The .env/worker model
-  remains unchanged. README contains manual commands using a separate terminal,
-  an explicit model override and a proposed 30-second (not default) timeout.
-  Added CLI pacing and permanent HTTP rejection guards; exit 3 marks blocked
-  runs. Returned metadata on truncated responses is retained; unknown stays null.
-  Lint/format/typecheck/build and 645 unit/HTTP tests passed on this continuation.
-  Concurrent UI edits were preserved; an initial format failure cleared after
-  those files changed. Do not reset Docker or delete unrelated data.
+  not bypassed. Update later on 2026-11-24: worker and checker now support
+  MODEL_PROVIDER=ckey with CKEY_API_KEY/CKEY_MODEL through the fixed HTTPS
+  https://api.xah.io/v1/chat/completions endpoint (Bearer auth). The local ignored
+  .env is configured for dungcsnd113/gemini-flash-3.8 and a 30-second timeout.
+  Raw JSON/schema/evidence checks remain strict. Safe CLI transport diagnostics
+  distinguish allowlisted network codes from HTTP statuses without provider bodies.
+  The user ran the official evaluation successfully. Artifacts are archived in
+  eval/runs/ckey-2026-11-24: 47 solutions, 102 pairs, 0 wrongful deductions,
+  36/37 caught (97.30%), 1/102 unsure (0.98%), 0 missing, scorer PASS (exit 0).
+  There are 47 attempted semantic calls: 46 validated decisions/provider IDs
+  and one timeout at sort-merge/s06 C2 (approximately 30 seconds). Unknown usage
+  for that timeout remains unknown. Actual CKEY cost is unknown; Google Free-tier
+  rates do not apply to this intermediary. The own-case run is separately saved
+  in eval/runs/ckey-own-2026-11-24: 10 pairs, 0 wrongful, 100% recall, 0 unsure.
+  Original artifacts are byte-preserved with hashes and have been independently
+  rescored without model calls. Earlier failed Google artifacts and the failed
+  local CKEY run were removed from active result folders at the user's request.
+  Automatic review blocked recursive deletion, so these runs remain in ignored
+  .backups/failed-eval-2026-11-24 and earlier Git history. The model-off baseline
+  and passing runs remain. These evaluations do not establish full PA3 completion.
+  Last implementation checks: lint/format/typecheck/backend build and 693 tests
+  passed; the mocked CKEY CLI rejection check passed with real Docker. A prior
+  combined Docker run had an offline hard-rule failure; its isolated rerun passed.
+  No live model was called during this archiving/cleanup task. Do not reset Docker
+  or delete unrelated data. The user requested no AI-LOG entry for this work.
 - Public deployment not verified from this chat. User rented Linux VPS (Ubuntu
   24.04, 4 vCPU, ~4GB RAM, 30GB disk), configured deploy/SSH and Docker earlier.
   No verified URL/IP available here. Do not claim local Docker is public hosting.

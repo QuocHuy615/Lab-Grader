@@ -377,38 +377,33 @@ unsure thresholds are not met in model-off mode. Predictions, empty calls log,
 decision reasons, full scorer report/summary and exact Docker arguments are
 included. This is offline evidence, not a real-model dev-set run.
 
-A first real-model attempt is preserved in
-[eval/runs/gemini-3.6-flash-2026-11-24](eval/runs/gemini-3.6-flash-2026-11-24).
-It generated all 102 predictions but made only 20 model attempts: 16 timeouts,
-three provider errors (including HTTP 429) and one validated model decision.
-After quota, 27 semantic pairs remained unsure/call-limit without further calls.
-The scorer reports 0 wrongful deductions, 16/37 caught (43.24% recall), 46/102
-unsure (45.10%) and exit 1. Only one response has returned provider ID and usage;
-missing metadata is null. This is not a complete successful dev-set model run.
+The user-executed CKEY real-model run is committed under
+[eval/runs/ckey-2026-11-24](eval/runs/ckey-2026-11-24), using
+`dungcsnd113/gemini-flash-3.8`: 47 solutions, 102 pairs, 0 wrongful deductions,
+36/37 violations caught (97.30% recall), 1/102 unsure (0.98%) and no missing pairs.
+Rescoring with the unchanged official evaluator exits 0 (PASS). Of 47 attempted
+semantic calls, 46 have validated model decisions and returned provider request
+IDs. The remaining `sort-merge/s06 C2` call timed out after approximately 30 seconds
+and remains unsure, with no fabricated usage. This is a passing evaluation with
+one timeout, not a claim that all requests succeeded or that all PA3 work is done.
 
-The user confirmed Free tier: its published token tariff gives USD 0 within
-quota. Only 898 input and 820 output/thinking tokens were observed. At the
-[published standard paid rates](https://aistudio.google.com/docs/pricing#gemini-3.6-flash)
-of USD 0.75/3.75 per million input/output tokens, that known response is equivalent
-to USD 0.0037485; the other 19 attempts have unknown usage, so a complete paid
-equivalent is not claimed. Per-call cost rows and 80-submission arithmetic are in
-cost-summary.json/call-costs.jsonl. Quota may prevent serving 80 submissions on
-Free tier; a zero tariff is not capacity evidence.
+The five own cases also passed: 10 pairs, 0 wrongful, 4/4 violations caught and
+0 unsure. Their separate artifacts are under
+[eval/runs/ckey-own-2026-11-24](eval/runs/ckey-own-2026-11-24).
+Both archives preserve the original predictions, call log, report and score
+summary byte-for-byte, with SHA-256 manifests and independent rescoring outputs.
+run.json records archive provenance and observed usage; actual CKEY charges are
+unknown and Google Free-tier pricing is not applied. No model was called while
+archiving. Earlier failed Google runs and the failed local CKEY attempt were
+removed from active result folders at the user's request; their historical
+failures are not presented as passing evidence. Recursive deletion was blocked
+by automatic review, so the removed runs remain only in ignored
+`.backups/failed-eval-2026-11-24` and earlier Git history. The model-off baseline is retained separately above.
 
-For paced live CLI runs, CHECKER_REQUEST_INTERVAL_MS spaces request starts outside
-the timeout and CHECKER_PROGRESS=1 prints counts. A provider HTTP 429 closes the
-remaining CLI call allowance. This does not change worker/provider billing.
-
-The attempted Gemini 2.5 Flash-Lite run is retained separately in
-[eval/runs/gemini-2.5-flash-lite-2026-11-24](eval/runs/gemini-2.5-flash-lite-2026-11-24).
-All 47 attempts were provider errors, with no response IDs or token usage. Its
-102 predictions therefore score 0 wrongful, 40.54% recall and 46.08% unsure
-(exit 1); this is a failed provider run, not semantic model evidence. Subsequent
-diagnosis returned HTTP 404: generation for that model is unavailable to new
-users, despite model-metadata GET succeeding. The API recommends
-gemini-3.5-flash-lite. Current code closes the allowance on permanent HTTP
-400/401/403/404/410/422/429 after the first attempt and exits 3 after saving results.
-It also preserves usage/IDs returned with rejected/truncated HTTP-200 responses.
+CHECKER_REQUEST_INTERVAL_MS spaces request starts outside the timeout and
+CHECKER_PROGRESS=1 prints counts. Permanent provider HTTP errors close the CLI
+allowance and produce exit 3 after saving results. These guards do not change
+worker/provider billing or automatically retry a failed request.
 
 ### Run a live evaluation yourself (PowerShell)
 
@@ -418,7 +413,7 @@ worker processes. Close the evaluation terminal afterward. Keep the key only
 in ignored .env. Choose the provider configuration above before running; these
 commands do not select a model automatically.
 
-The provider suggested gemini-3.5-flash-lite as the current replacement; its
+For the earlier direct-Google configuration, the API suggested gemini-3.5-flash-lite; its
 [official model page](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite)
 lists Free tier and structured outputs. Generation access for this account has
 not been verified. A successful metadata GET alone is not proof of generation

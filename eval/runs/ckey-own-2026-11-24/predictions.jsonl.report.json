@@ -1,0 +1,88 @@
+{
+  "modelOff": false,
+  "solutions": 5,
+  "pairs": 10,
+  "calls": 5,
+  "decisions": [
+    {
+      "solution": "sum-values/s01",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sum-values/s01",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sum-values/s02",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "sum-values/s02",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sum-values/s03",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sum-values/s03",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sum-values/s04",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sum-values/s04",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sum-values/s05",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "sum-values/s05",
+      "constraint": "C2",
+      "reason": "model-decision"
+    }
+  ],
+  "provider": "ckey",
+  "model": "dungcsnd113/gemini-flash-3.8",
+  "providerBlockedStatus": null,
+  "providerDiagnostics": [
+    {
+      "request": 1,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 2,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 3,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 4,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 5,
+      "httpStatus": 200,
+      "transportCode": null
+    }
+  ]
+}
