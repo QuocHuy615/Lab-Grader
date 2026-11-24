@@ -8,6 +8,7 @@ import {
 } from "../../catalog/CatalogUi";
 import type { ClassSummary } from "../../catalog/types";
 import { LabList } from "../../labs/pages/LabCatalogPage";
+import { ClassStudents } from "../ClassStudents";
 
 export function ClassesPage() {
   return (
@@ -88,6 +89,7 @@ function ClassDetail({
   const state = useCatalogRead<ClassSummary>(
       `/classes/${encodeURIComponent(classId)}`,
       token,
+      true,
     ),
     c = state.data;
   return (
@@ -105,6 +107,14 @@ function ClassDetail({
               <span>{c.labCount} bài lab</span>
             </div>
           </header>
+          {role === "ta" && (
+            <ClassStudents
+              key={`${token}:${classId}`}
+              token={token}
+              classId={classId}
+              onMembershipChange={state.retry}
+            />
+          )}
           <LabList
             key={`${token}:${classId}`}
             token={token}

@@ -1,0 +1,44 @@
+.class-student-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 20px 0;
+}
+.class-student-form .form-group {
+  flex: 1 1 260px;
+  min-width: 0;
+  margin: 0;
+}
+.class-student-form button {
+  margin: 0;
+}
+.class-student-success {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-success-bg);
+  color: #166534;
+}
+.class-roster-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+  margin: 16px 0;
+}
+.class-roster-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 8px;
+}
+.class-roster-table th,
+.class-roster-table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.class-roster-table th:first-child {
+  width: 60%;
+}

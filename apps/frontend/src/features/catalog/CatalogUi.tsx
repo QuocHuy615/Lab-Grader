@@ -65,7 +65,11 @@ export function ReadState({
     </>
   );
 }
-export function useCatalogRead<T>(path: string, token: string) {
+export function useCatalogRead<T>(
+  path: string,
+  token: string,
+  retainDuringRefresh = false,
+) {
   const auth = useAuth();
   const [epoch, setEpoch] = useState(0);
   const [state, setState] = useState<{
@@ -77,7 +81,11 @@ export function useCatalogRead<T>(path: string, token: string) {
   }>({ path, token, data: null, loading: true, error: "" });
   useEffect(() => {
     const controller = new AbortController();
-    setState({ path, token, data: null, loading: true, error: "" });
+    setState((previous) =>
+      retainDuringRefresh && previous.path === path && previous.token === token
+        ? { ...previous, loading: true, error: "" }
+        : { path, token, data: null, loading: true, error: "" },
+    );
     void requestJson<T>(path, { token, signal: controller.signal })
       .then((data) => {
         if (!controller.signal.aborted)
@@ -95,7 +103,7 @@ export function useCatalogRead<T>(path: string, token: string) {
         });
       });
     return () => controller.abort();
-  }, [path, token, epoch]);
+  }, [path, token, epoch, retainDuringRefresh]);
   return {
     ...(state.path === path && state.token === token
       ? state
@@ -113,10 +121,12 @@ export function useCatalogList<T>(path: string, token: string) {
   const [epoch, setEpoch] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
+    setErrorStatus(null);
     const url =
       path +
       (cursor
@@ -143,6 +153,7 @@ export function useCatalogList<T>(path: string, token: string) {
           setNext(null);
         }
         setError(message(failure));
+        setErrorStatus(failure instanceof ApiError ? failure.status : null);
         setLoading(false);
       });
     return () => controller.abort();
@@ -151,8 +162,15 @@ export function useCatalogList<T>(path: string, token: string) {
     items,
     loading,
     error,
+    errorStatus,
     next,
     retry: () => setEpoch((v) => v + 1),
+    refresh: () => {
+      setItems([]);
+      setNext(null);
+      setCursor(null);
+      setEpoch((v) => v + 1);
+    },
     loadMore: () => {
       if (!loading && next) setCursor(next);
     },
