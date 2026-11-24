@@ -176,7 +176,6 @@ export function HomePage() {
       <header className="page-header home-hero">
         <div className="hero-eyebrow-wrapper">
           <span className="badge-pill">CSC13114 • Web Nâng Cao</span>
-          <span className="badge-version">Phiên bản PA3</span>
         </div>
         <h1 className="hero-title">
           Hệ thống Quản lý & Chấm Thực hành C++
@@ -374,7 +373,7 @@ export function HomePage() {
             <span className="acc-role role-ta">Trợ giảng 1 (TA)</span>
             <span className="acc-email font-mono">ta1@leetkob.test</span>
             <span className="acc-scope">
-              Phụ trách: <strong>class-pa3-a</strong>
+              Phụ trách: <strong>Lớp thực hành A</strong>
             </span>
             <span className="acc-desc">
               Quyền: Tạo lab, cấu hình test, duyệt hàng chờ.
@@ -385,7 +384,7 @@ export function HomePage() {
             <span className="acc-role role-ta">Trợ giảng 2 (TA)</span>
             <span className="acc-email font-mono">ta2@leetkob.test</span>
             <span className="acc-scope">
-              Phụ trách: <strong>class-pa3-b</strong>
+              Phụ trách: <strong>Lớp thực hành B</strong>
             </span>
             <span className="acc-desc">
               Quyền: Tạo lab, cấu hình test, duyệt hàng chờ.
@@ -396,7 +395,7 @@ export function HomePage() {
             <span className="acc-role role-student">Sinh viên 1</span>
             <span className="acc-email font-mono">student1@leetkob.test</span>
             <span className="acc-scope">
-              Học lớp: <strong>class-pa3-a</strong>
+              Học lớp: <strong>Lớp thực hành A</strong>
             </span>
             <span className="acc-desc">
               Quyền: Nộp code C++, tra cứu trạng thái bài nộp.

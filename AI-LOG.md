@@ -1246,3 +1246,22 @@ Changed:
 Rejected: Relaxing backend validation contracts or making live model calls in tests.
 
 Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).
+
+## 2026-11-24 — Remove PA3 UI labels and restructure TA review queue into multi-stage table views with pagination
+
+Tool: Antigravity.
+
+Asked for: Remove PA3 labels from the UI, replace the review lab chips/selector with an overview table where clicking a lab navigates to its detail view, provide intuitive KPI stats and a full-width paginated submissions table for the selected lab, and enable navigation to individual submission reviews.
+
+Changed:
+
+1. UI Label Cleanup (`HomePage.tsx`): Removed the `Phiên bản PA3` pill and replaced raw `class-pa3-a`/`class-pa3-b` demo account labels with user-friendly class descriptions (`Lớp thực hành A`/`Lớp thực hành B`).
+2. TA Review Workspace Architecture (`ReviewsPage.tsx`):
+   - Overview Labs Table (View 1): Renders all assigned labs in a responsive, searchable table displaying labId, title, class name, deadline, and status with row-click and button navigation (`openLab(targetId)`).
+   - Lab Submissions View (View 2): Displays visual KPI cards (total items, detected violations, model unsure, sampled pass) and an interactive, full-width submissions table with status pills, deduction units, and server-side pagination (previous/next controls).
+   - Submission Review View (View 3): Isolates the code viewer and decision editor for the selected submission with back navigation to return directly to the lab's submissions table.
+   - Deep-linking & Navigation: Synced views with URL search parameters (`?labId=...&reviewId=...`) for bookmarkable and back/forward browser support.
+
+Rejected: Bypassing server pagination or mutating review contract endpoints.
+
+Validation: Ran `npm run lint`, `npm run format:check`, `npm run typecheck --workspaces`, `npm run build:frontend`, and all 616 backend unit/HTTP tests (`616 pass, 0 fail`).

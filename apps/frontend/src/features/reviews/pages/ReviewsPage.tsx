@@ -1,6 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { FileCode, Sparkles, X, RotateCcw } from "lucide-react";
+import {
+  FileCode,
+  Sparkles,
+  X,
+  RotateCcw,
+  ArrowLeft,
+  ChevronRight,
+  Search,
+  Layers,
+  Clock,
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+} from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
 import { ApiError, requestJson } from "../../../lib/api-client";
 import { fetchReviewQueue, fetchReview, saveReview } from "../api";
@@ -60,14 +73,16 @@ export function ReviewsPage() {
 function ReviewWorkspace({ token }: { token: string }) {
   const [params, setParams] = useSearchParams();
   const [lab, setLab] = useState(params.get("labId") ?? "");
-  const [activeLab, setActiveLab] = useState("");
+  const [activeLab, setActiveLab] = useState(params.get("labId") ?? "");
   const [queue, setQueue] = useState<ReviewList | null>(null);
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useState(params.get("reviewId") ?? "");
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [labList, setLabList] = useState<LabSummary[]>([]);
   const [loadingLabs, setLoadingLabs] = useState(true);
+  const [labSearch, setLabSearch] = useState("");
+  const [submissionSearch, setSubmissionSearch] = useState("");
   const request = useRef<AbortController | null>(null);
 
   useEffect(() => () => request.current?.abort(), []);
@@ -82,14 +97,11 @@ function ReviewWorkspace({ token }: { token: string }) {
         if (!controller.signal.aborted) {
           setLabList(data.items);
           setLoadingLabs(false);
-          const initial = params.get("labId");
-          if (initial) {
-            setLab(initial);
-            void load(initial);
-          } else if (data.items.length > 0 && !lab) {
-            setLab(data.items[0].labId);
-            setParams({ labId: data.items[0].labId });
-            void load(data.items[0].labId);
+          const initialLab = params.get("labId");
+          if (initialLab) {
+            setLab(initialLab);
+            setActiveLab(initialLab);
+            void load(initialLab);
           }
         }
       })
@@ -132,192 +144,600 @@ function ReviewWorkspace({ token }: { token: string }) {
       if (!controller.signal.aborted) setBusy(false);
     }
   }
+
+  function openLab(targetId: string) {
+    const trimmed = targetId.trim();
+    if (!trimmed) return;
+    setLab(trimmed);
+    setActiveLab(trimmed);
+    setSelected("");
+    setParams({ labId: trimmed });
+    void load(trimmed, 1, false);
+  }
+
+  function backToLabs() {
+    setActiveLab("");
+    setSelected("");
+    setQueue(null);
+    setParams({});
+  }
+
+  function selectReview(reviewId: string) {
+    setSelected(reviewId);
+    setParams({ labId: activeLab, reviewId });
+  }
+
+  function backToLabSubmissions() {
+    setSelected("");
+    setParams({ labId: activeLab });
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
-    const target = lab.trim();
-    if (!target) return;
-    setParams({ labId: target });
-    void load(target);
+    openLab(lab);
   }
+
+  const currentLab = labList.find((item) => item.labId === activeLab);
+
+  const filteredLabs = labList.filter((item) => {
+    const q = labSearch.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      item.title.toLowerCase().includes(q) ||
+      item.labId.toLowerCase().includes(q) ||
+      item.className.toLowerCase().includes(q)
+    );
+  });
+
+  const filteredItems = (queue?.items ?? []).filter((item) => {
+    const q = submissionSearch.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      item.submissionId.toLowerCase().includes(q) ||
+      (item.constraintId && item.constraintId.toLowerCase().includes(q)) ||
+      (item.constraintText && item.constraintText.toLowerCase().includes(q))
+    );
+  });
+
   return (
     <section className="review-workspace">
-      <header>
-        <p className="eyebrow">DÀNH CHO TRỢ GIẢNG</p>
-        <h1>Hàng chờ duyệt</h1>
-        <p>
-          Đối chiếu đề xuất với code gốc và ghi quyết định của bạn. Kết quả chưa
-          được công bố cho sinh viên.
+      <header className="mb-2">
+        <p className="eyebrow">DÀNH CHO TRỢ GIẢNG / GIẢNG VIÊN</p>
+        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+          Hàng chờ duyệt kết quả
+        </h1>
+        <p className="text-slate-600 text-sm mt-1">
+          Đối chiếu đề xuất tự động với code thực tế của sinh viên và quyết định
+          khoản trừ trước khi công bố điểm.
         </p>
       </header>
 
-      {/* Lab Selector for TA */}
-      <div className="review-lab-selector-card">
-        <div className="review-lab-selector-header">
-          <h2>Chọn bài lab cần duyệt</h2>
-          {loadingLabs && (
-            <span className="review-muted">Đang tải danh sách bài lab…</span>
-          )}
-        </div>
-
-        {labList.length > 0 ? (
-          <div className="lab-chips-grid">
-            {labList.map((item) => (
-              <button
-                key={item.labId}
-                type="button"
-                className={`lab-chip-btn ${activeLab === item.labId ? "active" : ""}`}
-                disabled={busy}
-                onClick={() => {
-                  setLab(item.labId);
-                  setParams({ labId: item.labId });
-                  void load(item.labId);
-                }}
-              >
-                <span className="lab-chip-title">{item.title}</span>
-                <span className="lab-chip-meta">
-                  <span className="font-mono">{item.labId}</span>
-                  <span>•</span>
-                  <span>{item.className}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        ) : !loadingLabs ? (
-          <p className="review-muted">
-            Chưa có bài lab nào được tạo trong các lớp bạn phụ trách.
-          </p>
-        ) : null}
-
-        <form onSubmit={submit} className="review-toolbar">
-          <label>
-            Hoặc nhập trực tiếp mã lab:
-            <input
-              value={lab}
-              onChange={(e) => setLab(e.target.value)}
-              placeholder="lab-..."
-              required
-              pattern="lab-[a-z0-9][a-z0-9-]{0,59}"
-            />
-          </label>
-          <button type="submit" disabled={busy || !lab.trim()}>
-            {busy ? "Đang tải…" : "Mở hàng chờ duyệt"}
-          </button>
-        </form>
-      </div>
       {error && (
-        <p role="alert" className="review-error">
+        <div
+          role="alert"
+          className="review-error p-3.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs"
+        >
           {error}
-        </p>
-      )}
-      {activeLab && (
-        <div className="review-tabs" role="group" aria-label="Phạm vi xem">
-          <button
-            type="button"
-            aria-pressed={!all}
-            disabled={busy}
-            onClick={() => void load(activeLab, 1, false, false)}
-          >
-            Cần duyệt
-          </button>
-          <button
-            type="button"
-            aria-pressed={all}
-            disabled={busy}
-            onClick={() => void load(activeLab, 1, true, false)}
-          >
-            Tất cả ràng buộc
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              void load(activeLab, queue?.pagination.page ?? 1, all, false)
-            }
-          >
-            Tải lại
-          </button>
         </div>
       )}
-      {queue && (
-        <div className="review-grid">
-          <aside className="form-card review-list">
-            <h2>
-              {all ? "Tất cả ràng buộc" : "Cần TA duyệt"}{" "}
-              <span className="review-count">{queue.pagination.total}</span>
-            </h2>
-            <p className="review-muted">
-              Chỉ bài nộp mới nhất được tính. Hàng chờ gồm mọi vi phạm, chưa
-              chắc chắn và mẫu 10% đạt.
-            </p>
-            {queue.items.length === 0 && (
-              <p>Không có mục nào trong trang này.</p>
-            )}
-            <ul>
-              {queue.items.map((item) => (
-                <li key={item.reviewId}>
+
+      {/* VIEW 1: BẢNG DANH SÁCH CÁC BÀI LAB CẦN DUYỆT */}
+      {!activeLab && (
+        <div className="space-y-6">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
+            <div>
+              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 m-0">
+                <Layers className="w-5 h-5 text-emerald-600" />
+                Danh sách bài Lab phụ trách
+              </h2>
+              <p className="text-xs text-slate-500 mt-1 mb-0">
+                Chọn một bài lab trong bảng dưới đây để mở danh sách bài nộp và
+                tiến hành thẩm định.
+              </p>
+            </div>
+            <div className="w-full md:w-72 relative">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={labSearch}
+                onChange={(e) => setLabSearch(e.target.value)}
+                placeholder="Tìm bài lab hoặc lớp..."
+                className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+              />
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-700">
+                <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th scope="col" className="px-6 py-3.5">
+                      Mã bài Lab
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Tiêu đề bài tập
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Lớp học
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Hạn nộp
+                    </th>
+                    <th scope="col" className="px-6 py-3.5">
+                      Trạng thái
+                    </th>
+                    <th scope="col" className="px-6 py-3.5 text-right">
+                      Thao tác
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {loadingLabs ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-6 py-12 text-center text-slate-500"
+                      >
+                        <div className="flex flex-col items-center justify-center gap-2">
+                          <RotateCcw className="w-5 h-5 animate-spin text-emerald-600" />
+                          <span>Đang tải danh sách bài lab…</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : filteredLabs.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-6 py-12 text-center text-slate-500"
+                      >
+                        {labSearch
+                          ? "Không tìm thấy bài lab nào phù hợp."
+                          : "Chưa có bài lab nào được tạo trong các lớp bạn phụ trách."}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredLabs.map((item) => (
+                      <tr
+                        key={item.labId}
+                        onClick={() => openLab(item.labId)}
+                        className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
+                      >
+                        <td className="px-6 py-4 font-mono font-semibold text-xs text-emerald-700">
+                          <span className="bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-100">
+                            {item.labId}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <div className="font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                            {item.title}
+                          </div>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                            {item.className}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-xs text-slate-500">
+                          {item.deadline
+                            ? new Date(item.deadline).toLocaleString("vi-VN")
+                            : "Không thời hạn"}
+                        </td>
+                        <td className="px-6 py-4">
+                          {item.availability === "open" ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                              Đang mở
+                            </span>
+                          ) : item.availability === "closed" ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 text-slate-600">
+                              Đã đóng
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200">
+                              Sắp mở
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-6 py-4 text-right">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openLab(item.labId);
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+                          >
+                            <span>Duyệt lab</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Quick open by ID fallback */}
+          <div className="bg-white p-5 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <span className="text-xs text-slate-500">
+              Hoặc nhập trực tiếp mã định danh bài lab để mở nhanh hàng đợi:
+            </span>
+            <form
+              onSubmit={submit}
+              className="flex items-center gap-2 w-full sm:w-auto"
+            >
+              <input
+                value={lab}
+                onChange={(e) => setLab(e.target.value)}
+                placeholder="lab-..."
+                required
+                className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg w-full sm:w-48 focus:bg-white focus:outline-none focus:border-emerald-600 font-mono"
+              />
+              <button
+                type="submit"
+                disabled={busy || !lab.trim()}
+                className="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition-colors whitespace-nowrap cursor-pointer"
+              >
+                Mở lab
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* VIEW 2: TRANG CHI TIẾT CỦA 1 LAB - DANH SÁCH CÁC BÀI NỘP DẠNG BẢNG CÓ PHÂN TRANG */}
+      {activeLab && !selected && (
+        <div className="space-y-6">
+          <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-xs">
+            <button
+              type="button"
+              onClick={backToLabs}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 transition-colors mb-4 cursor-pointer bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-md border border-slate-200"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Quay lại danh sách tất cả bài lab</span>
+            </button>
+
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1 flex-wrap">
+                  <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                    {activeLab}
+                  </span>
+                  {currentLab && (
+                    <span className="text-xs text-slate-600 bg-slate-100 px-2 py-0.5 rounded font-medium">
+                      {currentLab.className}
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-xl font-bold text-slate-900 m-0">
+                  {currentLab?.title ?? `Bài Lab: ${activeLab}`}
+                </h2>
+              </div>
+
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-1 text-xs">
                   <button
                     type="button"
-                    className="review-item"
-                    aria-pressed={selected === item.reviewId}
-                    onClick={() => setSelected(item.reviewId)}
+                    onClick={() => void load(activeLab, 1, false, false)}
+                    className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
+                      !all
+                        ? "bg-white text-emerald-700 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
                   >
-                    <strong>
-                      {item.constraintId ?? "Ràng buộc"} ·{" "}
-                      {item.verdict
-                        ? verdictName[item.verdict]
-                        : "Chờ kiểm tra"}
-                    </strong>
-                    <span>{item.constraintText ?? item.submissionId}</span>
-                    <small>
-                      {item.status === "completed"
-                        ? "Đã duyệt"
-                        : item.sampledPass
-                          ? "Mẫu đạt cần kiểm tra"
-                          : "Chưa duyệt"}{" "}
-                      · {item.deduction ?? 0} điểm trừ nếu xác nhận
-                    </small>
-                    <small title={item.submissionId}>
-                      Bài {item.submissionId.slice(-10)} ·{" "}
-                      {new Date(item.submittedAt).toLocaleString("vi-VN")}
-                    </small>
+                    Cần duyệt
                   </button>
-                </li>
-              ))}
-            </ul>
-            <div className="review-pagination">
-              <button
-                type="button"
-                disabled={busy || queue.pagination.page <= 1}
-                onClick={() => void load(activeLab, queue.pagination.page - 1)}
-              >
-                Trước
-              </button>
-              <span>Trang {queue.pagination.page}</span>
-              <button
-                type="button"
-                disabled={busy || queue.pagination.nextPage === null}
-                onClick={() => void load(activeLab, queue.pagination.nextPage!)}
-              >
-                Sau
-              </button>
+                  <button
+                    type="button"
+                    onClick={() => void load(activeLab, 1, true, false)}
+                    className={`px-3 py-1.5 rounded-md font-semibold transition-colors cursor-pointer ${
+                      all
+                        ? "bg-white text-emerald-700 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    Tất cả ràng buộc
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void load(
+                      activeLab,
+                      queue?.pagination.page ?? 1,
+                      all,
+                      false,
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+                  title="Tải lại dữ liệu"
+                >
+                  <RotateCcw
+                    className={`w-3.5 h-3.5 text-slate-500 ${busy ? "animate-spin" : ""}`}
+                  />
+                  <span>Tải lại</span>
+                </button>
+              </div>
             </div>
-          </aside>
-          {selected ? (
-            <ReviewEditor
-              key={`${activeLab}:${selected}`}
-              labId={activeLab}
-              reviewId={selected}
-              token={token}
-              onSaved={() =>
-                void load(activeLab, queue.pagination.page, all, false)
-              }
-            />
-          ) : (
-            <div className="form-card review-placeholder">
-              <h2>Chọn một ràng buộc</h2>
-              <p>Xem code gốc, bằng chứng và lịch sử trước khi quyết định.</p>
+
+            {/* KPI Cards / Thẻ thống kê trực quan */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+              <div className="bg-slate-50/80 p-3.5 rounded-lg border border-slate-200/80">
+                <span className="text-xs text-slate-500 font-medium block">
+                  Tổng mục trong danh sách
+                </span>
+                <span className="text-xl font-bold text-slate-900 mt-0.5 block">
+                  {queue?.pagination.total ?? 0}
+                </span>
+              </div>
+              <div className="bg-rose-50/60 p-3.5 rounded-lg border border-rose-100">
+                <span className="text-xs text-rose-700 font-medium block flex items-center gap-1">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  Vi phạm phát hiện
+                </span>
+                <span className="text-xl font-bold text-rose-700 mt-0.5 block">
+                  {queue?.items.filter((i) => i.verdict === "violation")
+                    .length ?? 0}
+                </span>
+              </div>
+              <div className="bg-amber-50/60 p-3.5 rounded-lg border border-amber-100">
+                <span className="text-xs text-amber-700 font-medium block flex items-center gap-1">
+                  <Clock className="w-3.5 h-3.5" />
+                  Chưa chắc chắn / Model
+                </span>
+                <span className="text-xl font-bold text-amber-700 mt-0.5 block">
+                  {queue?.items.filter((i) => i.verdict === "unsure").length ??
+                    0}
+                </span>
+              </div>
+              <div className="bg-emerald-50/60 p-3.5 rounded-lg border border-emerald-100">
+                <span className="text-xs text-emerald-700 font-medium block flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                  Đạt (Mẫu kiểm tra)
+                </span>
+                <span className="text-xl font-bold text-emerald-700 mt-0.5 block">
+                  {queue?.items.filter(
+                    (i) => i.verdict === "pass" || i.sampledPass,
+                  ).length ?? 0}
+                </span>
+              </div>
             </div>
-          )}
+          </div>
+
+          {/* Submissions & Constraints Table */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="text-sm font-semibold text-slate-800">
+                {all
+                  ? "Toàn bộ bài nộp & ràng buộc"
+                  : "Danh sách bài nộp cần thẩm định"}
+                <span className="ml-2 text-xs font-normal text-slate-500">
+                  (Hiển thị {queue?.items.length ?? 0} / Tổng số{" "}
+                  {queue?.pagination.total ?? 0})
+                </span>
+              </div>
+              <div className="w-full sm:w-64 relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={submissionSearch}
+                  onChange={(e) => setSubmissionSearch(e.target.value)}
+                  placeholder="Lọc mã bài nộp, ràng buộc..."
+                  className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm text-slate-700">
+                <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                  <tr>
+                    <th scope="col" className="px-5 py-3.5">
+                      Mã bài nộp
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Thời gian nộp
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Ràng buộc kiểm tra
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Đề xuất hệ thống
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Mức trừ
+                    </th>
+                    <th scope="col" className="px-5 py-3.5">
+                      Trạng thái
+                    </th>
+                    <th scope="col" className="px-5 py-3.5 text-right">
+                      Thao tác
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {busy && !queue ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-6 py-12 text-center text-slate-500"
+                      >
+                        <div className="flex flex-col items-center justify-center gap-2">
+                          <RotateCcw className="w-5 h-5 animate-spin text-emerald-600" />
+                          <span>Đang tải danh sách bài nộp…</span>
+                        </div>
+                      </td>
+                    </tr>
+                  ) : filteredItems.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={7}
+                        className="px-6 py-12 text-center text-slate-500"
+                      >
+                        {submissionSearch
+                          ? "Không có bài nộp nào khớp với từ khóa tìm kiếm."
+                          : all
+                            ? "Chưa có ràng buộc nào trong bài lab này."
+                            : "Tuyệt vời! Không còn bài nộp nào đang chờ duyệt trong lab này."}
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredItems.map((item) => (
+                      <tr
+                        key={item.reviewId}
+                        onClick={() => selectReview(item.reviewId)}
+                        className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
+                      >
+                        <td className="px-5 py-3.5 font-mono text-xs">
+                          <span
+                            className="bg-slate-100 px-2 py-1 rounded text-slate-700 font-semibold"
+                            title={item.submissionId}
+                          >
+                            …{item.submissionId.slice(-8)}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">
+                          {new Date(item.submittedAt).toLocaleString("vi-VN")}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <div className="font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                            {item.constraintId ?? "Ràng buộc"}
+                          </div>
+                          <div className="text-xs text-slate-500 line-clamp-1 max-w-xs">
+                            {item.constraintText ?? "Kiểm tra ràng buộc"}
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          {item.verdict === "violation" ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                              <AlertTriangle className="w-3 h-3" />
+                              Vi phạm
+                            </span>
+                          ) : item.verdict === "pass" ? (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <CheckCircle2 className="w-3 h-3" />
+                              Đạt
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                              <Clock className="w-3 h-3" />
+                              Cần kiểm tra
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5 font-semibold text-xs whitespace-nowrap text-rose-600">
+                          {item.deduction ? `-${item.deduction} đ` : "0 đ"}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          {item.status === "completed" ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                              ✓ Đã duyệt
+                            </span>
+                          ) : item.sampledPass ? (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100">
+                              🔍 Mẫu kiểm tra
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-100">
+                              ⏳ Chờ duyệt
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              selectReview(item.reviewId);
+                            }}
+                            className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Thẩm định</span>
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Phân trang (Pagination) */}
+            {queue && queue.pagination && (
+              <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+                <div>
+                  Trang <strong>{queue.pagination.page}</strong> (Tổng số{" "}
+                  <strong>{queue.pagination.total}</strong> mục)
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={busy || queue.pagination.page <= 1}
+                    onClick={() =>
+                      void load(
+                        activeLab,
+                        queue.pagination.page - 1,
+                        all,
+                        false,
+                      )
+                    }
+                    className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    ← Trang trước
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy || queue.pagination.nextPage === null}
+                    onClick={() =>
+                      void load(
+                        activeLab,
+                        queue.pagination.nextPage!,
+                        all,
+                        false,
+                      )
+                    }
+                    className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  >
+                    Trang sau →
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* VIEW 3: TRANG CHI TIẾT THẨM ĐỊNH MÃ NGUỒN CỦA 1 BÀI NỘP */}
+      {activeLab && selected && (
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={backToLabSubmissions}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 transition-colors cursor-pointer bg-white px-3.5 py-2 rounded-lg border border-slate-200 shadow-xs"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>
+              Quay lại danh sách bài nộp của lab (
+              {currentLab?.title ?? activeLab})
+            </span>
+          </button>
+
+          <ReviewEditor
+            key={`${activeLab}:${selected}`}
+            labId={activeLab}
+            reviewId={selected}
+            token={token}
+            onSaved={() => {
+              void load(activeLab, queue?.pagination.page ?? 1, all, false);
+            }}
+          />
         </div>
       )}
     </section>
