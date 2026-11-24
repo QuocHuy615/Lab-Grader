@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
+import { request as httpRequest } from "node:http";
 import { createApp } from "../src/app.ts";
 
 const classroom = {
@@ -73,10 +74,34 @@ async function request(
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   try {
-    const response = await fetch(
-      `http://127.0.0.1:${server.address().port}${path}`,
-      { method, headers: token ? { Authorization: `Bearer ${token}` } : {} },
-    );
+    // Preserve a literal trailing '?' that fetch normalizes away.
+    const response = await new Promise((resolve, reject) => {
+      const req = httpRequest(
+        {
+          hostname: "127.0.0.1",
+          port: server.address().port,
+          path,
+          method,
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+        },
+        (res) => {
+          let body = "";
+          res.setEncoding("utf8");
+          res.on("data", (chunk) => {
+            body += chunk;
+          });
+          res.on("end", () =>
+            resolve({
+              status: res.statusCode,
+              headers: new Headers(res.headers),
+              json: async () => JSON.parse(body),
+            }),
+          );
+        },
+      );
+      req.on("error", reject);
+      req.end();
+    });
     return {
       status: response.status,
       body: method === "HEAD" ? undefined : await response.json(),

@@ -6,6 +6,7 @@ import { createAuthRouter } from "./modules/auth/auth.routes.js";
 import { createSubmissionRouter } from "./modules/submissions/submission.routes.js";
 import { problem } from "./shared/http/problem.js";
 import { handleError } from "./shared/http/error.middleware.js";
+import { createCatalogRouter } from "./modules/catalog/catalog.routes.js";
 
 export function createApp(dependencies: AppDependencies) {
   const app = express();
@@ -14,6 +15,7 @@ export function createApp(dependencies: AppDependencies) {
   app.enable("case sensitive routing");
   app.enable("strict routing");
   app.use(createAuthRouter(dependencies));
+  app.use(createCatalogRouter(dependencies));
   app.use(createReviewRouter(dependencies));
   app.use(createLabRouter(dependencies));
   app.use(createSubmissionRouter(dependencies));
