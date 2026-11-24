@@ -260,6 +260,7 @@ function ReviewEditor({
   onSaved: () => void;
 }) {
   const [detail, setDetail] = useState<ReviewDetail | null>(null);
+  const [reload, setReload] = useState(0);
   const [verdict, setVerdict] = useState<"" | "pass" | "violation">("");
   const [selectedLines, setSelectedLines] = useState<number[]>([]);
   const [reason, setReason] = useState("");
@@ -274,7 +275,7 @@ function ReviewEditor({
         if (!c.signal.aborted) setError(message(e));
       });
     return () => c.abort();
-  }, [labId, reviewId, token]);
+  }, [labId, reviewId, token, reload]);
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!detail || !verdict) return;
@@ -314,13 +315,32 @@ function ReviewEditor({
   }
   return (
     <article className="form-card review-editor">
+      <button
+        type="button"
+        disabled={busy}
+        onClick={() => {
+          setDetail(null);
+          setError("");
+          setVerdict("");
+          setSelectedLines([]);
+          setReason("");
+          setSaved(false);
+          setReload((value) => value + 1);
+        }}
+      >
+        Tải lại chi tiết
+      </button>
       {error && (
         <p role="alert" className="review-error">
           {error}
         </p>
       )}
       {!detail ? (
-        <p>Đang tải chi tiết…</p>
+        <p>
+          {error
+            ? "Chọn mục khác hoặc tải lại chi tiết để tiếp tục."
+            : "Đang tải chi tiết…"}
+        </p>
       ) : (
         <>
           <header>
