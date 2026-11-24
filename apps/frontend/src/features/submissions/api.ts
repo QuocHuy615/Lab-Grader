@@ -11,9 +11,9 @@ export function submitCode(labId: string, source: string, token: string) {
     },
   );
 }
-export function getSubmission(id: string, token: string) {
+export function getSubmission(id: string, token: string, signal?: AbortSignal) {
   return requestJson<SubmissionReceipt>(
     `/submissions/${encodeURIComponent(id)}`,
-    { token },
+    { token, signal },
   );
 }
