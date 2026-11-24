@@ -6,6 +6,7 @@ import { reviewQueue } from "./review.controller.js";
 import { createReviewRepository } from "./review.repository.js";
 import { boundedJsonBody } from "../../shared/http/json.middleware.js";
 import { ReviewError } from "./ta-review.types.js";
+import { validateReviewQueueQuery } from "./review.validation.js";
 import {
   validateReviewPath,
   validateReviewDecision,
@@ -64,6 +65,25 @@ export function createReviewRouter(dependencies: AppDependencies) {
     );
     next();
   };
+  router.all(/^\/labs\/[^/]+\/reviews$/, guard("GET"));
+  router.get("/labs/:labId/reviews", async (request, response) => {
+    const validation = validateReviewQueueQuery(
+      String(request.params.labId),
+      request.originalUrl,
+    );
+    if (!validation.ok) {
+      problem(response, request.path, "invalid-request", validation.detail);
+      return;
+    }
+    if (!response.locals.principal.userId) throw new ReviewError("forbidden");
+    if (!dependencies.reviewStore) throw new ReviewError("not-found");
+    const data = await dependencies.reviewStore.listAll(
+      String(request.params.labId),
+      response.locals.principal.userId,
+      validation.query,
+    );
+    response.set("Cache-Control", "no-store").json(data);
+  });
   router.all(/^\/labs\/[^/]+\/reviews\/[^/]+$/, guard("GET"));
   router.get(
     "/labs/:labId/reviews/:reviewId",

@@ -149,6 +149,39 @@ async function detail(
 export function createPostgresReviewStore(pool: Pool): TaReviewStore {
   return {
     assertAccess: (labId, actorId) => authorize(pool, labId, actorId),
+    async listAll(labId, actorId, { page, pageSize }) {
+      return withTransaction(pool, async (client) => {
+        await client.query(
+          "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY",
+        );
+        await authorize(client, labId, actorId);
+        const count = await client.query<{ total: number }>(
+          reviewCandidates + "SELECT count(*)::int AS total FROM active",
+          [labId],
+        );
+        const rows = await client.query<Row>(
+          reviewCandidates +
+            `SELECT review_id,submission_id,submitted_at,constraint_id,constraint_text,deduction_units,verdict,proposal,origin,selected,decided
+          FROM active ORDER BY submitted_at,review_id COLLATE "C" LIMIT $2 OFFSET $3`,
+          [labId, pageSize, (page - 1) * pageSize],
+        );
+        const total = count.rows[0]!.total;
+        return {
+          labId,
+          items: rows.rows.map((row) => ({
+            ...proposal(row),
+            status: row.decided ? ("completed" as const) : ("pending" as const),
+          })),
+          pagination: {
+            page,
+            pageSize,
+            total,
+            nextPage:
+              (page - 1) * pageSize + rows.rowCount! < total ? page + 1 : null,
+          },
+        };
+      });
+    },
     async list(labId, actorId, { page, pageSize }) {
       return withTransaction(pool, async (client) => {
         await client.query(

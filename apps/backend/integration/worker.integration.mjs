@@ -83,7 +83,7 @@ beforeEach(async () => {
   // These tables belong ONLY to this randomly named, disposable test database.
   assert.match(databaseName, /^leetkob_test_[a-f0-9]{24}$/);
   await admin.query(
-    "TRUNCATE leetkob.judge_results, leetkob.judge_jobs, leetkob.submissions RESTART IDENTITY",
+    "TRUNCATE leetkob.review_events, leetkob.review_decisions, leetkob.judge_results, leetkob.judge_jobs, leetkob.submissions RESTART IDENTITY",
   );
 });
 after(async () => {

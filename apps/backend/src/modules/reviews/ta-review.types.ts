@@ -44,6 +44,15 @@ export interface ReviewDetail extends ReviewProposal {
   }[];
 }
 export interface TaReviewStore {
+  listAll(
+    labId: string,
+    actorId: string,
+    query: ReviewQueueQuery,
+  ): Promise<{
+    labId: string;
+    items: (ReviewProposal & { status: "pending" | "completed" })[];
+    pagination: ReviewQueue["pagination"];
+  }>;
   assertAccess(labId: string, actorId: string): Promise<void>;
   list(
     labId: string,

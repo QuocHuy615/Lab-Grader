@@ -28,6 +28,11 @@ unsampled or completed. It adds original source, revision (opaque 32 hex), versi
 No student email, private tests, credentials or raw provider response/call log is
 returned. TA can review every counted pair, not only selected queue pairs.
 
+GET `/labs/{labId}/reviews` lists all counted pairs (including unsampled passes and
+completed decisions), with the same page/pageSize bounds, ordering and metadata.
+Its item status is pending/completed. This separate path preserves PA2 queue
+semantics while allowing the TA to discover and open any counted pair (FAQ-10).
+
 POST `/labs/{labId}/reviews/{reviewId}/decisions` accepts exactly:
 
 ```json

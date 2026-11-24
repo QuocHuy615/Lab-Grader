@@ -324,6 +324,9 @@ test("pass sample is ceil(10 percent of pairs), stable on reads and pool restart
   for (const id of students) await submit(id, "AC", "pass", "pass");
   const first = await store.list(labId, ta, { page: 1, pageSize: 100 });
   assert.equal(first.pagination.total, 3);
+  const allResponse = await get(`/labs/${labId}/reviews?pageSize=100`);
+  assert.equal(allResponse.status, 200);
+  assert.equal((await allResponse.json()).pagination.total, 22);
   assert.ok(first.items.every((i) => i.sampledPass));
   const other = createDatabasePool(connection);
   try {
@@ -447,4 +450,119 @@ test("legacy AC without reports is unsure, never omitted or silently passed", as
       (i) => i.verdict === "unsure" && i.reason === "report-unavailable",
     ),
   );
+});
+
+test("real HTTP decision writes evidence and removes only that pending review", async () => {
+  await submit();
+  const q = await store.list(labId, ta, { page: 1, pageSize: 20 }),
+    d = await store.detail(labId, q.items[0].reviewId, ta);
+  const path = `/labs/${labId}/reviews/${d.reviewId}/decisions`;
+  const body = {
+    verdict: "violation",
+    evidence: [{ line: 1, text: source }],
+    reason: "Checked original code",
+    expectedVersion: d.version,
+    expectedRevision: d.revision,
+  };
+  const denied = await get(path, "other", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "not JSON",
+  });
+  assert.equal(denied.status, 403);
+  const saved = await get(path, "ta", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  assert.equal(saved.status, 200);
+  const data = await saved.json();
+  assert.equal(data.decision.actorId, ta);
+  assert.equal(data.history.length, 1);
+  assert.equal(
+    (await store.list(labId, ta, { page: 1, pageSize: 20 })).pagination.total,
+    1,
+  );
+  assert.equal(
+    (
+      await get(path, "ta", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      })
+    ).status,
+    409,
+  );
+});
+test("failed audit insertion rolls back decision, version and queue completion", async () => {
+  await submit();
+  const item = (await store.list(labId, ta, { page: 1, pageSize: 20 }))
+      .items[0],
+    d = await store.detail(labId, item.reviewId, ta);
+  await admin.query(
+    `CREATE FUNCTION leetkob.reject_audit_fixture() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'PRIVATE_AUDIT_FAILURE'; END $$`,
+  );
+  await admin.query(
+    "CREATE TRIGGER reject_audit_fixture BEFORE INSERT ON leetkob.review_events FOR EACH ROW EXECUTE FUNCTION leetkob.reject_audit_fixture()",
+  );
+  try {
+    const response = await get(
+      `/labs/${labId}/reviews/${d.reviewId}/decisions`,
+      "ta",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          verdict: "pass",
+          evidence: [],
+          reason: "Synthetic rollback check",
+          expectedVersion: 1,
+          expectedRevision: d.revision,
+        }),
+      },
+    );
+    assert.equal(response.status, 500);
+    assert.ok(!JSON.stringify(await response.json()).includes("PRIVATE"));
+    const current = await store.detail(labId, d.reviewId, ta);
+    assert.equal(current.version, 1);
+    assert.equal(current.decision, null);
+    assert.equal(current.history.length, 0);
+  } finally {
+    await admin.query(
+      "DROP TRIGGER reject_audit_fixture ON leetkob.review_events",
+    );
+    await admin.query("DROP FUNCTION leetkob.reject_audit_fixture()");
+  }
+});
+test("constraint changes invalidate snapshots and fence an already open decision", async () => {
+  await submit();
+  const item = (
+      await store.list(labId, ta, { page: 1, pageSize: 20 })
+    ).items.find((i) => i.constraintId === "C2"),
+    d = await store.detail(labId, item.reviewId, ta);
+  await app.query(
+    "UPDATE leetkob.constraints SET text='Use recursive calls.' WHERE lab_id=$1 AND constraint_id='C2'",
+    [labId],
+  );
+  try {
+    const changed = await store.detail(labId, d.reviewId, ta);
+    assert.equal(changed.verdict, "unsure");
+    assert.equal(changed.reason, "report-unavailable");
+    assert.notEqual(changed.revision, d.revision);
+    await assert.rejects(
+      store.decide(labId, d.reviewId, ta, {
+        verdict: "pass",
+        evidence: [],
+        reason: "Stale decision",
+        expectedVersion: 1,
+        expectedRevision: d.revision,
+      }),
+      (e) => e.code === "conflict",
+    );
+  } finally {
+    await app.query(
+      "UPDATE leetkob.constraints SET text='Use recursion.' WHERE lab_id=$1 AND constraint_id='C2'",
+      [labId],
+    );
+  }
 });
