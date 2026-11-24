@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthProvider";
 import "../login.css";
+import { loginDestination } from "../login.destination";
 
 export function LoginPage() {
   const auth = useAuth();
@@ -22,16 +23,7 @@ export function LoginPage() {
       const session = await auth.login(email.trim(), password);
       setPassword("");
       const returnTo: unknown = location.state?.returnTo;
-      navigate(
-        session.user.role === "student"
-          ? typeof returnTo === "string" &&
-            /^\/submissions(?:\?[^#]*)?$/.test(returnTo)
-            ? returnTo
-            : "/submissions"
-          : session.user.role === "ta"
-            ? "/labs"
-            : "/",
-      );
+      navigate(loginDestination(session.user.role, returnTo));
     } catch (failure) {
       setError(
         failure instanceof Error
