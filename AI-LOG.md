@@ -1545,3 +1545,20 @@ historical predictions/labels, or treating untested replacement access as proven
 
 Validation: 655 unit/HTTP tests, all quality/build checks and three Docker checks
 passed. Manual commands parse without execution; artifact credential scan passed.
+
+## 2026-11-24 — UI header avatar dropdown and lab card contrast upgrade
+
+Tool: Codex.
+
+Changed: Moved user profile display from sidebar footer into the topbar as a
+circular avatar button with an interactive popover dropdown showing email, role
+badge, fast navigation links and logout action with outside-click dismissal.
+Wrapped base link color rules in @layer base and explicitly styled catalog lab
+card CTA buttons with high-contrast text and availability-aware labels. Styled
+submission identifiers in the TA review queue as `#Bài …<id>`.
+
+Rejected: Returning student identity or email in TA review queues, which violates
+the blind-grading contract requirement.
+
+Validation: 655 unit/HTTP tests passed. Prettier check, ESLint, backend and
+frontend typecheck, and Vite production build all succeeded with zero errors.

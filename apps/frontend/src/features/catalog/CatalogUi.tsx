@@ -299,13 +299,35 @@ export function LabCards({ items }: { items: LabSummary[] }) {
             <Link
               className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md text-xs font-semibold shadow-xs transition-all cursor-pointer ${
                 lab.availability === "open"
-                  ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-700/10"
-                  : "bg-slate-800 hover:bg-slate-900 text-white"
+                  ? "bg-emerald-600 hover:bg-emerald-700 !bg-emerald-600 hover:!bg-emerald-700 !text-white shadow-emerald-700/10"
+                  : lab.availability === "closed"
+                    ? "bg-slate-700 hover:bg-slate-800 !bg-slate-700 hover:!bg-slate-800 !text-white"
+                    : "bg-slate-100 hover:bg-slate-200 !bg-slate-100 hover:!bg-slate-200 !text-slate-800 border border-slate-300"
               }`}
+              style={{
+                color: lab.availability === "upcoming" ? "#1e293b" : "#ffffff",
+              }}
               to={`/labs/${encodeURIComponent(lab.labId)}`}
             >
-              <span>Xem đề bài & Nộp bài</span>
-              <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+              <span
+                style={{
+                  color:
+                    lab.availability === "upcoming" ? "#1e293b" : "#ffffff",
+                }}
+              >
+                {lab.availability === "closed"
+                  ? "Xem đề bài (Đã hết hạn)"
+                  : lab.availability === "upcoming"
+                    ? "Xem đề bài (Chưa mở)"
+                    : "Xem đề bài & Nộp bài"}
+              </span>
+              <ArrowRight
+                className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5"
+                style={{
+                  color:
+                    lab.availability === "upcoming" ? "#1e293b" : "#ffffff",
+                }}
+              />
             </Link>
           </div>
         </article>

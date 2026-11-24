@@ -601,10 +601,13 @@ function ReviewWorkspace({ token }: { token: string }) {
                         >
                           <td className="px-5 py-3.5 font-mono text-xs whitespace-nowrap">
                             <span
-                              className="bg-slate-100 px-2 py-1 rounded text-slate-700 font-semibold"
-                              title={item.submissionId}
+                              className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 px-2.5 py-1 rounded text-slate-700 font-semibold transition-colors"
+                              title={`Mã bài nộp: ${item.submissionId} (Chế độ chấm ẩn danh)`}
                             >
-                              …{item.submissionId.slice(-8)}
+                              <span className="text-slate-400 font-normal">
+                                #Bài
+                              </span>
+                              <span>…{item.submissionId.slice(-8)}</span>
                             </span>
                           </td>
                           <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">

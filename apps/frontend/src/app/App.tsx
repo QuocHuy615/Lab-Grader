@@ -1,6 +1,14 @@
 import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
+import {
+  ChevronDown,
+  LogOut,
+  Users,
+  BookOpen,
+  CheckSquare,
+} from "lucide-react";
 import { useAuth } from "../features/auth/AuthProvider";
+import type { Session } from "../features/auth/types";
 
 const navigation = [
   {
@@ -114,6 +122,138 @@ const routeTitles: Record<string, string> = {
   "/reviews": "Hàng chờ TA Duyệt điểm",
 };
 
+function UserHeaderMenu({
+  session,
+  onLogout,
+  loggingOut,
+}: {
+  session: Session;
+  onLogout: () => Promise<void>;
+  loggingOut: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpen(false);
+    }
+    if (open) {
+      document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("keydown", handleEscape);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  const initial = session.user.email[0]?.toUpperCase() ?? "U";
+  const roleLabel = roleNames[session.user.role] || session.user.role;
+
+  return (
+    <div className="relative" ref={menuRef}>
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full hover:bg-slate-100 border border-slate-200/90 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/20 bg-white"
+        aria-expanded={open}
+        aria-haspopup="true"
+        title={session.user.email}
+      >
+        <div className="w-8 h-8 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+          {initial}
+        </div>
+        <div className="hidden sm:flex flex-col items-start text-left leading-tight">
+          <span className="text-xs font-semibold text-slate-800 max-w-[130px] truncate">
+            {session.user.email.split("@")[0]}
+          </span>
+          <span className="text-[10px] text-slate-500 font-medium">
+            {roleLabel}
+          </span>
+        </div>
+        <ChevronDown
+          className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+          <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-emerald-700 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+              {initial}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div
+                className="text-xs font-bold text-slate-900 truncate"
+                title={session.user.email}
+              >
+                {session.user.email}
+              </div>
+              <span
+                className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold role-badge-sm role-${session.user.role}`}
+              >
+                {roleLabel}
+              </span>
+            </div>
+          </div>
+
+          <div className="py-1">
+            <Link
+              to="/classes"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+            >
+              <Users className="w-4 h-4 text-slate-400" />
+              <span>Lớp học của bạn</span>
+            </Link>
+            <Link
+              to="/labs"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+            >
+              <BookOpen className="w-4 h-4 text-slate-400" />
+              <span>Danh sách bài lab</span>
+            </Link>
+            {session.user.role === "ta" && (
+              <Link
+                to="/reviews"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+              >
+                <CheckSquare className="w-4 h-4 text-slate-400" />
+                <span>Hàng chờ duyệt điểm</span>
+              </Link>
+            )}
+          </div>
+
+          <div className="border-t border-slate-100 pt-1 mt-1">
+            <button
+              type="button"
+              disabled={loggingOut}
+              onClick={() => {
+                setOpen(false);
+                void onLogout();
+              }}
+              className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left font-medium"
+            >
+              <LogOut className="w-4 h-4 text-rose-500" />
+              <span>{loggingOut ? "Đang thoát…" : "Đăng xuất"}</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function App() {
   const auth = useAuth();
   const location = useLocation();
@@ -165,78 +305,11 @@ export function App() {
         </nav>
 
         <div className="sidebar-footer">
-          {auth.session ? (
-            <div className="sidebar-user-card">
-              <div className="user-card-header">
-                <div className="user-avatar-sm">
-                  {auth.session.user.email[0]?.toUpperCase() ?? "U"}
-                </div>
-                <div className="user-details">
-                  <div
-                    className="user-email-truncate"
-                    title={auth.session.user.email}
-                  >
-                    {auth.session.user.email}
-                  </div>
-                  <span
-                    className={`role-badge-sm role-${auth.session.user.role}`}
-                  >
-                    {roleNames[auth.session.user.role] ||
-                      auth.session.user.role}
-                  </span>
-                </div>
-              </div>
-              <button
-                className="btn-sidebar-logout"
-                type="button"
-                disabled={loggingOut}
-                onClick={() => void logout()}
-              >
-                <svg
-                  width="15"
-                  height="15"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                  <polyline points="16 17 21 12 16 7" />
-                  <line x1="21" y1="12" x2="9" y2="12" />
-                </svg>
-                <span>{loggingOut ? "Đang thoát…" : "Đăng xuất"}</span>
-              </button>
-              {logoutError && (
-                <p className="sidebar-error" role="alert">
-                  {logoutError}
-                </p>
-              )}
-            </div>
-          ) : (
-            <div className="sidebar-login-prompt">
-              <div className="login-prompt-icon">
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-                  <polyline points="10 17 15 12 10 7" />
-                  <line x1="15" y1="12" x2="3" y2="12" />
-                </svg>
-              </div>
-              <p className="login-prompt-text">
-                Đăng nhập tài khoản để quản lý và nộp bài lab.
-              </p>
-              <Link to="/login" className="btn btn-login-sidebar">
-                Đăng nhập
-              </Link>
-            </div>
+          {logoutError && (
+            <p className="sidebar-error" role="alert">
+              {logoutError}
+            </p>
           )}
-
           <div className="sidebar-security-badge">
             <span className="dot" />
             <span>Sandbox g++ • TA Verified</span>
@@ -262,12 +335,11 @@ export function App() {
             </div>
 
             {auth.session ? (
-              <div className="topbar-user-badge">
-                <span className={`role-pill role-${auth.session.user.role}`}>
-                  {roleNames[auth.session.user.role] || auth.session.user.role}
-                </span>
-                <span className="topbar-email">{auth.session.user.email}</span>
-              </div>
+              <UserHeaderMenu
+                session={auth.session}
+                onLogout={logout}
+                loggingOut={loggingOut}
+              />
             ) : (
               <Link to="/login" className="btn btn-primary btn-sm">
                 Đăng nhập
