@@ -84,6 +84,30 @@ tokens are kept in memory, so refreshing requires login again. See the
 [authentication contract](docs/contract/auth.md).
 See [the create-lab contract](docs/contract/create-lab.md) for request/response.
 
+## Browse classes and lab statements
+
+After login, students open **Lớp học** to see their enrolled classes, then
+**Vào lớp** → **Xem đề bài** → **Nộp bài này**. `/labs` also lists labs across
+all their classes. Lab details include the statement, declared constraints and
+per-constraint deductions, opening/deadline and execution limits. Future labs
+are hidden from students; closed labs remain readable but have no submit link.
+The submission form links back to the lab statement and constraints.
+
+TAs open **Lớp học** to see assigned classes and their actual student/TA/lab
+counts. **Bài lab** lists labs in those classes, including future labs;
+**Chỉ lab tôi tạo** filters by creator. **+ Tạo bài lab** opens `/labs/new`,
+preselecting the class when launched from a class page. After creation, share
+the lab-detail link; students read the assignment before opening the submission
+form. TA lab details link to the existing review queue.
+
+Lists read PostgreSQL rather than demonstration data, paginate with **Xem thêm**,
+and enforce current database roles/memberships. Public detail responses never
+include private test inputs/outputs or constraint-review proposals. No migration
+is required. Restart the backend and frontend to load these routes. Account
+creation, class assignment and enrollment management remain separate features;
+these pages browse classes to which the user already belongs. See
+[the catalog contract](docs/contract/catalog.md).
+
 ## Try student submission locally
 
 1. Start Docker and run `npm run db:up`, `npm run db:migrate`, then

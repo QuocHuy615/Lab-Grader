@@ -1120,3 +1120,50 @@ completed updates, all verdicts, CE without a test table, terminal/error polling
 stop, manual recovery, logout cancellation and 320/390/768/1440px layouts without
 page overflow. No screenshots, live model calls or student data were used.
 Lint, format:check, both workspace typechecks and both builds passed.
+
+## 2026-11-24 — Class and lab browsing
+
+Tool: Codex.
+
+Replaced the class page's hard-coded demonstration classes and counters with
+PostgreSQL reads. Added authenticated class lists/details and lab lists/details
+for current students and assigned TAs. Lists use bounded, exclusive ID cursors;
+TA can filter by class and by creator. Students see opened/closed labs but not
+future labs. Class counts follow the same role-specific visibility rule.
+Repository reads use a read-only repeatable-read transaction to check the current
+actor role, membership and returned data in one consistent snapshot. Existing
+indexes cover class/member/creator access; no schema migration was needed.
+Public projections enumerate allowed fields and exclude roster, private tests,
+source, model reports and grades. Statements/constraints render as plain text.
+
+Added class navigation, lab statements, declared deduction amounts, execution
+limits and deadline information. Student detail pages open the existing form
+with the selected lab ID; that form links back to the statement. TA can inspect
+class/lab information, filter their own created labs, create another lab in a
+preselected class and open the review queue. The existing creation form now has
+its own /labs/new route. Login returns to permitted class/lab/submission URLs,
+rejects external redirects and preserves role-specific actions. Data loads have
+loading, empty, error/retry and pagination states; navigation/logout cancels old
+requests and removes private content. Enrollment/admin management is outside
+this browsing change; access uses existing database memberships.
+
+Corrections: All 27 new contract tests initially failed before endpoint wiring.
+One empty-query HTTP probe used fetch, which removed the trailing question mark;
+switched the test transport to raw Node HTTP while retaining the same 400
+assertion. The shared request helper initially tested an ambiguous login link;
+scoped it to the main content. A one-shot synthetic 503 was consumed by React
+StrictMode's development effect replay; kept the simulated outage active until
+explicit retry. Checkbox navigation replaces list nodes; the browser check now
+asserts the current URL, checked state and filtered rows after navigation.
+No contract assertions, existing tests, eval examples or labels were weakened.
+
+Validation: 571 unit/HTTP tests and 85 PostgreSQL integration tests passed.
+The ten new real-database cases verify actual membership, stale roles, removed
+memberships, foreign-class denial, future-lab visibility, exact opening/deadline
+boundaries, ordered deductions, private-field exclusion and both cursor lists.
+Headless Chrome with synthetic API responses exercised student and TA navigation,
+login return paths, text injection safety, class pagination, error/retry, own-lab
+filtering, preselected creation form, submit/review links, closed-lab restrictions,
+logout cleanup and 320/390/768/1440px widths without page overflow. No screenshots
+or live model calls were used. Lint, format:check, both typechecks and builds
+passed. Public deployment was not changed.
