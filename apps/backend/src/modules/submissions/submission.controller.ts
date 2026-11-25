@@ -9,6 +9,7 @@ import {
 import {
   SubmissionValidationError,
   validateSubmissionBody,
+  validateSubmissionHistoryQuery,
   validateSubmissionPath,
 } from "./submission.validation.js";
 
@@ -76,6 +77,24 @@ export function readSubmission(service: SubmissionService): Handler {
         response.locals.principal,
       );
       response.set("Cache-Control", "no-store").json(receipt);
+    } catch (error) {
+      if (!knownError(error, response, request.path)) next(error);
+    }
+  };
+}
+export function listSubmissions(
+  service: SubmissionService,
+  clock: () => Date,
+): Handler {
+  return async (request, response, next) => {
+    try {
+      const filters = validateSubmissionHistoryQuery(request.originalUrl);
+      const page = await service.listOwn(
+        response.locals.principal,
+        filters,
+        clock(),
+      );
+      response.set("Cache-Control", "no-store").json(page);
     } catch (error) {
       if (!knownError(error, response, request.path)) next(error);
     }

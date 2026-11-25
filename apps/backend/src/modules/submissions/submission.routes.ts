@@ -5,6 +5,7 @@ import { problem } from "../../shared/http/problem.js";
 import {
   authorizeSubmission,
   enqueueSubmission,
+  listSubmissions,
   readSubmission,
 } from "./submission.controller.js";
 import { createSubmissionService } from "./submission.service.js";
@@ -58,6 +59,11 @@ export function createSubmissionRouter(dependencies: AppDependencies) {
     authorizeSubmission(service),
     boundedJsonBody(524_288),
     enqueueSubmission(service, dependencies.now ?? (() => new Date())),
+  );
+  router.all("/submissions", guard("GET"));
+  router.get(
+    "/submissions",
+    listSubmissions(service, dependencies.now ?? (() => new Date())),
   );
   router.all(/^\/submissions\/[^/]+$/, guard("GET"));
   router.get("/submissions/:submissionId", readSubmission(service));

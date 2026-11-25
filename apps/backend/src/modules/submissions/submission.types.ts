@@ -10,6 +10,34 @@ export interface SubmissionView extends SubmissionReceipt {
   result?: JudgeResult;
 }
 
+export interface SubmissionHistoryItem {
+  submissionId: string;
+  labId: string;
+  labTitle: string;
+  classId: string;
+  className: string;
+  labDeadline: string;
+  labAvailability: "open" | "closed";
+  language: "cpp17";
+  status: "queued" | "running" | "completed" | "failed";
+  submittedAt: string;
+  verdict?: JudgeResult["verdict"];
+  isCounted: boolean;
+  countedState: "provisional" | "final" | null;
+}
+
+export interface SubmissionHistoryPage {
+  items: SubmissionHistoryItem[];
+  nextCursor: string | null;
+}
+
+export interface SubmissionHistoryQuery {
+  actorId: string;
+  now: Date;
+  labId?: string;
+  after?: string;
+}
+
 export interface SubmissionInput {
   labId: string;
   actorId: string;
@@ -22,6 +50,7 @@ export interface SubmissionStore {
   assertCanSubmit(labId: string, actorId: string): Promise<void>;
   enqueue(input: SubmissionInput): Promise<SubmissionReceipt>;
   getOwn(submissionId: string, actorId: string): Promise<SubmissionView>;
+  listOwn(query: SubmissionHistoryQuery): Promise<SubmissionHistoryPage>;
 }
 
 export class SubmissionError extends Error {

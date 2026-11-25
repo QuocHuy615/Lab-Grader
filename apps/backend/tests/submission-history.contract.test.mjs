@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
+import http from "node:http";
 import { after, before, test } from "node:test";
 import { createApp } from "../src/app.ts";
 import { SubmissionError } from "../src/modules/submissions/submission.types.ts";
@@ -191,7 +192,6 @@ test("GET /submissions enforces method, auth, role, and query validation", async
   }
 
   for (const badPath of [
-    "/submissions?",
     "/submissions?unknown=1",
     "/submissions?labId=",
     "/submissions?labId=INVALID",
@@ -202,6 +202,27 @@ test("GET /submissions enforces method, auth, role, and query validation", async
     const res = await request(badPath);
     assert.equal(res.response.status, 400, badPath);
   }
+
+  // fetch() and URL-string http.request strip trailing '?', so pass explicit path.
+  const { port } = server.address();
+  const emptyQueryStatus = await new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port,
+        path: "/submissions?",
+        method: "GET",
+        headers: { Authorization: "Bearer student" },
+      },
+      (res) => {
+        res.resume();
+        resolve(res.statusCode);
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+  assert.equal(emptyQueryStatus, 400);
 });
 
 test("GET /submissions returns paginated public history, strips private fields, and hides missing/future labs", async () => {

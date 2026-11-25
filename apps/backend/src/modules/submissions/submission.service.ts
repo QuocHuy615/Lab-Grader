@@ -1,5 +1,8 @@
 import type { Principal } from "../auth/auth.types.js";
-import { publicSubmission } from "./submission.public.js";
+import {
+  publicSubmission,
+  publicSubmissionHistoryPage,
+} from "./submission.public.js";
 import {
   SubmissionError,
   type SubmissionStore,
@@ -38,6 +41,18 @@ export function createSubmissionService(store: SubmissionStore | undefined) {
       }),
     getOwn: async (id: string, principal: Principal) =>
       publicSubmission(await persistence().getOwn(id, actor(principal))),
+    listOwn: async (
+      principal: Principal,
+      filters: { labId?: string; after?: string },
+      now: Date,
+    ) =>
+      publicSubmissionHistoryPage(
+        await persistence().listOwn({
+          actorId: actor(principal),
+          now,
+          ...filters,
+        }),
+      ),
   };
 }
 export type SubmissionService = ReturnType<typeof createSubmissionService>;
