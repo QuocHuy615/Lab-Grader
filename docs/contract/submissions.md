@@ -64,6 +64,63 @@ survive API/pool recreation and remain queued while no worker is running. There
 is no claim here that this intake alone proves worker recovery or exactly one set
 of judge verdicts; those require the future worker/sandbox tests.
 
+## GET /submissions
+
+Student submission history endpoint (FAQ-01, FAQ-02, FAQ-03, FAQ-08). Case-sensitive,
+no trailing slash. Only GET is supported (`405` with `Allow: GET` otherwise, including
+HEAD). Requires an authenticated student (`401` if missing/invalid/expired bearer,
+`403` if role is not `student` or database role changed).
+
+Optional query parameters:
+
+- `labId`: matches `^lab-[a-z0-9][a-z0-9-]{0,59}$`. Restricts results to one lab.
+  If the lab does not exist, has not opened yet (`opensAt > now`), or the student
+  is not currently a member of its class, return `404` (no existence disclosure).
+- `after`: exclusive cursor from `nextCursor`, matching `^sub-[a-f0-9]{32}$`.
+
+Empty `?`, duplicate query keys, unknown parameters, or invalid `labId`/`after`
+values return `400`.
+
+Returns **200** with `Cache-Control: no-store` and `{ items, nextCursor }`, returning
+at most 20 items per page, ordered deterministically by
+`submitted_at DESC, submission_no DESC` across submissions belonging to the
+authenticated student in opened labs (`opensAt <= now`) of classes where the student
+is currently a member:
+
+```json
+{
+  "items": [
+    {
+      "submissionId": "sub-0123456789abcdef0123456789abcdef",
+      "labId": "lab-example",
+      "labTitle": "Sorting Lab",
+      "classId": "class-a",
+      "className": "Class A",
+      "labDeadline": "2026-11-23T12:00:00.000Z",
+      "labAvailability": "open",
+      "language": "cpp17",
+      "status": "completed",
+      "submittedAt": "2026-11-23T10:00:00.000Z",
+      "verdict": "AC",
+      "isCounted": true,
+      "countedState": "provisional"
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+- `verdict` is included only when `status === "completed"` and validated from stored
+  judge results (`AC`, `WA`, `TLE`, `MLE`, `RE`, `CE`); omitted for `queued`,
+  `running`, or `failed`.
+- `isCounted` is `true` only for the single valid submission (`opensAt <= submittedAt < deadline`)
+  with the latest `(submitted_at, submission_no)` for that `(labId, studentId)`,
+  regardless of verdict or judge completion order.
+- `countedState` is `"provisional"` when `isCounted && now < labDeadline`,
+  `"final"` when `isCounted && now >= labDeadline`, and `null` when `!isCounted`.
+- No source code, test input/output, logs, job IDs, constraint verdicts, evidence,
+  `unsure` states, sampling flags, TA decisions, deductions or marks are returned.
+
 ## GET /submissions/{submissionId}
 
 Submission IDs match `^sub-[a-f0-9]{32}$`. No query/trailing slash. Return **200**
