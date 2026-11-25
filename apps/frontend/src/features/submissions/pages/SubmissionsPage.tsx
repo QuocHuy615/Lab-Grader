@@ -450,9 +450,14 @@ function SubmissionForm({ token }: { token: string }) {
               nhập mã tra cứu.
             </p>
           </div>
-          {loadingLabs && (
-            <span className="review-muted">Đang tải danh sách bài lab…</span>
-          )}
+          <div className="flex items-center gap-2">
+            {loadingLabs && (
+              <span className="review-muted">Đang tải danh sách bài lab…</span>
+            )}
+            <Link to="/submissions/history" className="btn btn-outline btn-sm">
+              Lịch sử bài nộp
+            </Link>
+          </div>
         </div>
 
         {labs.length > 0 ? (

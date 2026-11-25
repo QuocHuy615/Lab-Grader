@@ -10,6 +10,7 @@ import { LabsPage } from "../features/labs/pages/LabsPage";
 import { LabCatalogPage } from "../features/labs/pages/LabCatalogPage";
 import { LabDetailPage } from "../features/labs/pages/LabDetailPage";
 import { SubmissionsPage } from "../features/submissions/pages/SubmissionsPage";
+import { SubmissionHistoryPage } from "../features/submissions/pages/SubmissionHistoryPage";
 import { ReviewsPage } from "../features/reviews/pages/ReviewsPage";
 import { FeaturePage } from "../components/FeaturePage";
 import {
@@ -35,6 +36,7 @@ export const router = createBrowserRouter([
       { path: "labs/new", element: <LabsPage /> },
       { path: "labs/:labId", element: <LabDetailPage /> },
       { path: "submissions", element: <SubmissionsPage /> },
+      { path: "submissions/history", element: <SubmissionHistoryPage /> },
       { path: "reviews", element: <ReviewsPage /> },
       {
         path: "*",
