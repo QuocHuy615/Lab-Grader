@@ -8,8 +8,9 @@ export function createPostgresAuthStore(pool: Pool): AuthStore {
         user_id: string;
         email: string;
         password_hash: string;
+        locked_at: Date | null;
       }>(
-        "SELECT user_id, email, password_hash FROM leetkob.users WHERE email = $1",
+        "SELECT user_id, email, password_hash, locked_at FROM leetkob.users WHERE email = $1",
         [email],
       );
       const user = rows[0];
@@ -18,6 +19,7 @@ export function createPostgresAuthStore(pool: Pool): AuthStore {
             userId: user.user_id,
             email: user.email,
             passwordHash: user.password_hash,
+            lockedAt: user.locked_at,
           }
         : undefined;
     },
@@ -42,7 +44,7 @@ export function createPostgresAuthStore(pool: Pool): AuthStore {
            ARRAY(SELECT m.class_id FROM leetkob.class_memberships m
                  WHERE m.user_id = u.user_id ORDER BY m.class_id) AS class_ids
          FROM leetkob.auth_sessions s JOIN leetkob.users u USING (user_id)
-         WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2`,
+         WHERE s.token_hash = $1 AND s.revoked_at IS NULL AND s.expires_at > $2 AND u.locked_at IS NULL`,
         [tokenHash, now],
       );
       const user = rows[0];

@@ -18,6 +18,7 @@ export interface AuthRecord {
   userId: string;
   email: string;
   passwordHash: string;
+  lockedAt?: Date | null;
 }
 
 export interface AuthStore {
