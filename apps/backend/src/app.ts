@@ -9,6 +9,7 @@ import { handleError } from "./shared/http/error.middleware.js";
 import { createCatalogRouter } from "./modules/catalog/catalog.routes.js";
 import { createClassStudentRouter } from "./modules/classes/class-student.routes.js";
 import { createAdminClassRouter } from "./modules/classes/admin-class.routes.js";
+import { createAdminUserRouter } from "./modules/users/admin-user.routes.js";
 
 export function createApp(dependencies: AppDependencies) {
   const app = express();
@@ -16,10 +17,43 @@ export function createApp(dependencies: AppDependencies) {
   app.disable("etag");
   app.enable("case sensitive routing");
   app.enable("strict routing");
+  const allowedOrigins = (
+    dependencies.frontendUrl ??
+    process.env.FRONTEND_URL ??
+    "http://127.0.0.1:5173"
+  )
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  app.use((request, response, next) => {
+    const origin = request.get("Origin");
+    if (origin && allowedOrigins.includes(origin)) {
+      response.setHeader("Access-Control-Allow-Origin", origin);
+      response.setHeader("Vary", "Origin");
+      response.setHeader(
+        "Access-Control-Allow-Headers",
+        "Authorization, Content-Type",
+      );
+      response.setHeader(
+        "Access-Control-Allow-Methods",
+        "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+      );
+    }
+    if (
+      request.method === "OPTIONS" &&
+      origin &&
+      allowedOrigins.includes(origin)
+    ) {
+      response.status(204).end();
+      return;
+    }
+    next();
+  });
   app.use(createAuthRouter(dependencies));
   app.use(createCatalogRouter(dependencies));
   app.use(createClassStudentRouter(dependencies));
   app.use(createAdminClassRouter(dependencies));
+  app.use(createAdminUserRouter(dependencies));
   app.use(createReviewRouter(dependencies));
   app.use(createLabRouter(dependencies));
   app.use(createSubmissionRouter(dependencies));

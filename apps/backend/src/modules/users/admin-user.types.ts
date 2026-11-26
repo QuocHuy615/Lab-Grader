@@ -1,0 +1,67 @@
+export type UserRole = "admin" | "ta" | "student";
+export type UserLockStatusFilter = "active" | "locked";
+
+export interface AdminUserItem {
+  userId: string;
+  email: string;
+  role: UserRole;
+  isLocked: boolean;
+  lockedAt: string | null;
+  createdAt: string;
+  classCount: number;
+}
+
+export interface AdminUserListQuery {
+  search?: string;
+  role?: UserRole;
+  status?: UserLockStatusFilter;
+  page: number;
+  pageSize: number;
+}
+
+export interface AdminUserPage {
+  items: AdminUserItem[];
+  pagination: {
+    page: number;
+    pageSize: number;
+    total: number;
+    totalPages: number;
+    nextPage: number | null;
+  };
+}
+
+export class AdminUserError extends Error {
+  constructor(
+    public readonly code:
+      "forbidden" | "not-found" | "invalid-request" | "service-unavailable",
+    message?: string,
+  ) {
+    super(
+      message ??
+        (code === "forbidden"
+          ? "Only an active administrator may manage user accounts."
+          : code === "not-found"
+            ? "User account was not found."
+            : code === "service-unavailable"
+              ? "User management storage is not configured."
+              : "Invalid user management request."),
+    );
+    this.name = "AdminUserError";
+  }
+}
+
+export class AdminUserValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AdminUserValidationError";
+  }
+}
+
+export interface AdminUserStore {
+  listUsers(actorId: string, query: AdminUserListQuery): Promise<AdminUserPage>;
+  setUserLocked(
+    actorId: string,
+    targetUserId: string,
+    locked: boolean,
+  ): Promise<AdminUserItem>;
+}

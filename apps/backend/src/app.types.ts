@@ -7,10 +7,12 @@ import type { TaReviewStore } from "./modules/reviews/ta-review.types.js";
 import type { CatalogStore } from "./modules/catalog/catalog.types.js";
 import type { ClassStudentStore } from "./modules/classes/class-student.types.js";
 import type { AdminClassStore } from "./modules/classes/admin-class.types.js";
+import type { AdminUserStore } from "./modules/users/admin-user.types.js";
 
 export interface AppDependencies {
   labs: readonly Lab[];
   reviews: readonly Review[];
+  frontendUrl?: string;
   // Resolve opaque credentials server-side; never trust roles supplied by callers.
   authenticate: (
     token: string,
@@ -22,5 +24,6 @@ export interface AppDependencies {
   catalogStore?: CatalogStore;
   classStudentStore?: ClassStudentStore;
   adminClassStore?: AdminClassStore;
+  adminUserStore?: AdminUserStore;
   now?: () => Date;
 }
