@@ -6,9 +6,17 @@ import {
   Users,
   BookOpen,
   CheckSquare,
+  LayoutGrid,
+  Code2,
+  PanelLeftClose,
+  PanelLeftOpen,
+  History,
+  UserCog,
 } from "lucide-react";
 import { useAuth } from "../features/auth/AuthProvider";
 import type { Session } from "../features/auth/types";
+import logoUrl from "../assets/logo.png";
+import "./shell.css";
 
 const navigation = [
   {
@@ -17,98 +25,62 @@ const navigation = [
     icon: <Users className="w-4 h-4 shrink-0" />,
   },
   {
+    to: "/admin/users",
+    label: "Quản lý tài khoản",
+    icon: <UserCog className="w-4 h-4 shrink-0" />,
+  },
+  {
     to: "/",
-    label: "Tổng quan",
-    section: "TỔNG QUAN",
-    icon: (
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <rect x="3" y="3" width="7" height="7" rx="1" />
-        <rect x="14" y="3" width="7" height="7" rx="1" />
-        <rect x="14" y="14" width="7" height="7" rx="1" />
-        <rect x="3" y="14" width="7" height="7" rx="1" />
-      </svg>
-    ),
+    label: "Overview",
+    icon: <LayoutGrid className="w-4 h-4 shrink-0" />,
   },
   {
     to: "/classes",
     label: "Lớp học",
-    section: "KHÔNG GIAN HỌC",
-    icon: (
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-        <circle cx="9" cy="7" r="4" />
-        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-      </svg>
-    ),
+    icon: <Users className="w-4 h-4 shrink-0" />,
   },
   {
     to: "/labs",
     label: "Bài lab",
-    section: "KHÔNG GIAN HỌC",
-    icon: (
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z" />
-        <path d="M6 6h10M6 10h10" />
-      </svg>
-    ),
+    icon: <BookOpen className="w-4 h-4 shrink-0" />,
   },
   {
     to: "/submissions",
     label: "Nộp bài C++",
-    section: "THỰC HÀNH & CHẤM",
-    icon: (
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <polyline points="16 18 22 12 16 6" />
-        <polyline points="8 6 2 12 8 18" />
-      </svg>
-    ),
+    icon: <Code2 className="w-4 h-4 shrink-0" />,
+  },
+  {
+    to: "/submissions/history",
+    label: "Lịch sử bài nộp",
+    icon: <History className="w-4 h-4 shrink-0" />,
   },
   {
     to: "/reviews",
     label: "Hàng chờ duyệt",
-    section: "THỰC HÀNH & CHẤM",
-    icon: (
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-      >
-        <path d="M9 11l3 3L22 4" />
-        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-      </svg>
-    ),
+    icon: <CheckSquare className="w-4 h-4 shrink-0" />,
+  },
+];
+
+const envStatus = [
+  {
+    label: "g++12 -O2",
+    value: "Active",
+    color: "#22c55e",
+  },
+  {
+    label: "Docker Sandbox",
+    value: "256MB",
+    color: "#38bdf8",
+  },
+  {
+    label: "Test ẩn",
+    value: "Private",
+    color: "#a855f7",
+  },
+  {
+    label: "Giới hạn CPU",
+    value: "1.0s",
+    color: "#eab308",
   },
 ];
 
@@ -122,9 +94,11 @@ const routeTitles: Record<string, string> = {
   "/": "Tổng quan hệ thống",
   "/classes": "Lớp học của bạn",
   "/admin/classes": "Phân công trợ giảng",
+  "/admin/users": "Quản lý tài khoản",
   "/labs": "Danh sách bài lab",
   "/labs/new": "Tạo bài lab",
   "/submissions": "Cổng nộp bài C++",
+  "/submissions/history": "Lịch sử bài nộp",
   "/reviews": "Hàng chờ TA Duyệt điểm",
 };
 
@@ -172,7 +146,7 @@ function UserHeaderMenu({
         aria-haspopup="true"
         title={session.user.email}
       >
-        <div className="w-8 h-8 rounded-full bg-emerald-700 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+        <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
           {initial}
         </div>
         <div className="hidden sm:flex flex-col items-start text-left leading-tight">
@@ -193,7 +167,7 @@ function UserHeaderMenu({
       {open && (
         <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-700 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-10 h-10 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
               {initial}
             </div>
             <div className="min-w-0 flex-1">
@@ -270,6 +244,26 @@ export function App() {
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem("leetkob_sidebar_collapsed") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const toggleSidebar = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("leetkob_sidebar_collapsed", String(next));
+      } catch {
+        // ignore storage error
+      }
+      return next;
+    });
+  };
+
   const currentTitle = routeTitles[location.pathname] || "LeeTKOB Lab Grader";
 
   async function logout() {
@@ -285,44 +279,126 @@ export function App() {
   }
 
   return (
-    <div className="app-shell">
-      <aside className="sidebar">
+    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
+      {/* Unslop Modern Sidebar */}
+      <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+        {/* Brand Header */}
         <div className="sidebar-brand-wrapper">
-          <Link className="brand" to="/">
-            <div className="brand-badge">&lt;/&gt;</div>
-            <div className="brand-text">
-              <span className="brand-title">LeeTKOB</span>
-              <span className="brand-tagline">Lab Grader C++17</span>
-            </div>
+          <Link className="brand" to="/" title="LeeTKOB - Lab Grader">
+            {/* <div className="brand-glyph"> */}
+            <img src={logoUrl} alt="LeeTKOB" className="brand-logo-img" />
+            {/* </div> */}
+            {!collapsed && <span className="brand-title">LeeTKOB</span>}
           </Link>
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            className="sidebar-collapse-trigger"
+            title={
+              collapsed
+                ? "Mở rộng thanh điều hướng"
+                : "Thu gọn thanh điều hướng"
+            }
+            aria-label={
+              collapsed
+                ? "Mở rộng thanh điều hướng"
+                : "Thu gọn thanh điều hướng"
+            }
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
         </div>
 
+        {/* Search / Command Trigger */}
+        {/* <div className="sidebar-search-wrapper">
+          <Link
+            to="/labs"
+            className="sidebar-search"
+            title={collapsed ? "Tìm kiếm bài lab (⌘K)" : undefined}
+          >
+            <Search className="w-3.5 h-3.5 sidebar-search-icon" />
+            {!collapsed && (
+              <>
+                <span className="sidebar-search-placeholder">Search</span>
+                <span className="sidebar-search-keycaps">
+                  <span className="keycap">⌘</span>
+                  <span className="keycap">K</span>
+                </span>
+              </>
+            )}
+          </Link>
+        </div> */}
+
+        {/* Navigation Section */}
         <nav className="sidebar-nav" aria-label="Điều hướng chính">
-          <span className="nav-group-label">HỆ THỐNG</span>
-          {visibleNavigation.map(({ to, label, icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={to === "/"}
-              className={({ isActive }) =>
-                `nav-link ${isActive ? "active" : ""}`
-              }
-            >
-              <span className="nav-icon">{icon}</span>
-              <span className="nav-label">{label}</span>
-            </NavLink>
-          ))}
+          <div className="sidebar-section-header">
+            {!collapsed && <span>Navigation</span>}
+          </div>
+
+          <div className="sidebar-nav-list">
+            {visibleNavigation.map(({ to, label, icon }) => (
+              <NavLink
+                key={to}
+                to={to}
+                end={to === "/" || to === "/submissions"}
+                className={({ isActive }) =>
+                  `sidebar-nav-item ${isActive ? "active" : ""}`
+                }
+                title={collapsed ? label : undefined}
+                aria-label={label}
+              >
+                <span className="sidebar-item-icon">{icon}</span>
+                {!collapsed && (
+                  <span className="sidebar-item-label">{label}</span>
+                )}
+              </NavLink>
+            ))}
+          </div>
+
+          {/* Environment Status Section */}
+          <div className="sidebar-section-header sidebar-section-mt">
+            {!collapsed && <span>Environment</span>}
+          </div>
+
+          <div className="sidebar-status-list">
+            {envStatus.map((item) => (
+              <div
+                key={item.label}
+                className="sidebar-status-row"
+                title={`${item.label}: ${item.value}`}
+              >
+                <span
+                  className="sidebar-status-dot"
+                  style={{ backgroundColor: item.color }}
+                />
+                {!collapsed && (
+                  <>
+                    <span className="sidebar-status-name">{item.label}</span>
+                    <span className="sidebar-status-val">{item.value}</span>
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
         </nav>
 
+        {/* Footer Security Badge */}
         <div className="sidebar-footer">
           {logoutError && (
             <p className="sidebar-error" role="alert">
               {logoutError}
             </p>
           )}
-          <div className="sidebar-security-badge">
+          <div
+            className="sidebar-security-badge"
+            title="Sandbox g++ • TA Verified"
+          >
             <span className="dot" />
-            <span>Sandbox g++ • TA Verified</span>
+            {!collapsed && <span>Sandbox g++ • TA Verified</span>}
           </div>
         </div>
       </aside>
@@ -330,10 +406,36 @@ export function App() {
       <div className="app-main-container">
         {/* Top Navbar */}
         <header className="app-topbar">
-          <div className="topbar-breadcrumb">
-            <span className="breadcrumb-root">LeeTKOB</span>
-            <span className="breadcrumb-sep">/</span>
-            <span className="breadcrumb-current">{currentTitle}</span>
+          <div className="topbar-left">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              className="topbar-toggle-btn"
+              title={
+                collapsed
+                  ? "Mở rộng thanh điều hướng"
+                  : "Thu gọn thanh điều hướng"
+              }
+              aria-label={
+                collapsed
+                  ? "Mở rộng thanh điều hướng"
+                  : "Thu gọn thanh điều hướng"
+              }
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="w-4 h-4 text-emerald-600" />
+              ) : (
+                <PanelLeftClose className="w-4 h-4 text-slate-600" />
+              )}
+            </button>
+
+            <div className="topbar-breadcrumb">
+              <Link to="/" className="breadcrumb-root">
+                LeeTKOB
+              </Link>
+              <span className="breadcrumb-sep">/</span>
+              <span className="breadcrumb-current">{currentTitle}</span>
+            </div>
           </div>
 
           <div className="topbar-right">
@@ -365,4 +467,3 @@ export function App() {
     </div>
   );
 }
-import "./shell.css";

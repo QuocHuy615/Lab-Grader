@@ -17,6 +17,7 @@ import {
   AdminClassesPage,
   AdminClassTasPage,
 } from "../features/classes/pages/AdminClassesPage";
+import { AdminUsersPage } from "../features/users/pages/AdminUsersPage";
 
 export const router = createBrowserRouter([
   {
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: "admin/classes", element: <AdminClassesPage /> },
       { path: "admin/classes/:classId", element: <AdminClassTasPage /> },
+      { path: "admin/users", element: <AdminUsersPage /> },
       { path: "classes", element: <ClassesPage /> },
       { path: "classes/:classId", element: <ClassDetailPage /> },
       { path: "labs", element: <LabCatalogPage /> },

@@ -1,0 +1,465 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  RotateCcw,
+  Search,
+  ShieldAlert,
+  Unlock,
+  UserCog,
+} from "lucide-react";
+import { useAuth } from "@/features/auth/AuthProvider";
+import {
+  apiErrorMessage,
+  dateTime,
+  ReadState,
+} from "@/features/catalog/CatalogUi";
+import type {
+  AdminUserItem,
+  UserLockStatusFilter,
+  UserRole,
+} from "@/features/users/types";
+import { useMutationSetUserLock, useQueryAdminUsers } from "@/hooks";
+import { ApiError } from "@/services";
+
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+
+const roleLabel: Record<UserRole, string> = {
+  admin: "Quản trị viên",
+  ta: "Trợ giảng",
+  student: "Sinh viên",
+};
+
+const roleBadgeClass: Record<UserRole, string> = {
+  admin: "bg-purple-50 text-purple-700 border-purple-200",
+  ta: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  student: "bg-sky-50 text-sky-700 border-sky-200",
+};
+
+function AdminGate({
+  children,
+}: {
+  children: (token: string, actorId: string) => ReactNode;
+}) {
+  const { session } = useAuth();
+  const location = useLocation();
+  if (!session) {
+    return (
+      <section className="form-card">
+        <h1>Đăng nhập để quản lý tài khoản</h1>
+        <Link
+          className="btn btn-primary"
+          to="/login"
+          state={{ returnTo: location.pathname }}
+        >
+          Đăng nhập
+        </Link>
+      </section>
+    );
+  }
+  if (session.user.role !== "admin") {
+    return (
+      <section className="form-card">
+        <h1>Chỉ dành cho quản trị viên</h1>
+        <p>Bạn không có quyền quản lý tài khoản người dùng.</p>
+      </section>
+    );
+  }
+  return children(session.token, session.user.userId);
+}
+
+export function AdminUsersPage() {
+  return (
+    <AdminGate>
+      {(token, actorId) => (
+        <AdminUsersContent key={token} token={token} actorId={actorId} />
+      )}
+    </AdminGate>
+  );
+}
+
+function AdminUsersContent({
+  token,
+  actorId,
+}: {
+  token: string;
+  actorId: string;
+}) {
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"" | UserRole>("");
+  const [statusFilter, setStatusFilter] = useState<"" | UserLockStatusFilter>(
+    "",
+  );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+  const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+      setPage(1);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const usersQuery = useQueryAdminUsers(
+    {
+      search: debouncedSearch || undefined,
+      role: roleFilter || undefined,
+      status: statusFilter || undefined,
+      page,
+      pageSize,
+    },
+    token,
+  );
+  const lockMutation = useMutationSetUserLock();
+
+  const data = usersQuery.data;
+  const items = data?.items ?? [];
+  const pagination = data?.pagination;
+  const loading = usersQuery.isLoading;
+  const error = usersQuery.isError ? apiErrorMessage(usersQuery.error) : "";
+
+  async function handleToggleLock(user: AdminUserItem) {
+    if (user.userId === actorId || lockMutation.isPending) return;
+    setFeedback(null);
+    setPendingUserId(user.userId);
+    try {
+      const updated = await lockMutation.mutateAsync({
+        userId: user.userId,
+        locked: !user.isLocked,
+      });
+      setFeedback({
+        type: "success",
+        text: updated.isLocked
+          ? `Đã khóa tài khoản ${updated.email}.`
+          : `Đã mở khóa tài khoản ${updated.email}.`,
+      });
+    } catch (failure) {
+      const text =
+        failure instanceof ApiError
+          ? failure.message
+          : "Không thể cập nhật trạng thái tài khoản. Vui lòng thử lại.";
+      setFeedback({ type: "error", text });
+    } finally {
+      setPendingUserId(null);
+    }
+  }
+
+  function resetFilters() {
+    setSearchInput("");
+    setDebouncedSearch("");
+    setRoleFilter("");
+    setStatusFilter("");
+    setPage(1);
+  }
+
+  const hasFilters = Boolean(searchInput || roleFilter || statusFilter);
+
+  return (
+    <div className="space-y-6">
+      <header className="page-header flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="eyebrow">QUẢN TRỊ HỆ THỐNG</span>
+          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2.5 m-0">
+            <UserCog className="w-6 h-6 text-emerald-600" />
+            <span>Quản lý tài khoản</span>
+          </h1>
+          <p className="text-sm text-slate-600 mt-1 mb-0">
+            Tìm kiếm, lọc theo vai trò/trạng thái và khóa hoặc mở khóa tài khoản
+            người dùng.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => void usersQuery.refetch()}
+          disabled={usersQuery.isFetching}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs transition-colors cursor-pointer"
+        >
+          <RotateCcw
+            className={`w-3.5 h-3.5 ${usersQuery.isFetching ? "animate-spin text-emerald-600" : "text-slate-500"}`}
+          />
+          <span>Làm mới</span>
+        </button>
+      </header>
+
+      {feedback && (
+        <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          className={`rounded-lg border px-4 py-3 text-xs font-medium flex items-center gap-2 ${
+            feedback.type === "error"
+              ? "bg-rose-50 border-rose-200 text-rose-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
+          {feedback.type === "error" ? (
+            <ShieldAlert className="w-4 h-4 shrink-0 text-rose-600" />
+          ) : (
+            <Unlock className="w-4 h-4 shrink-0 text-emerald-600" />
+          )}
+          <span>{feedback.text}</span>
+        </div>
+      )}
+
+      {/* Search & Filters */}
+      <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-xs flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <input
+            type="search"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Tìm theo email tài khoản…"
+            aria-label="Tìm theo email tài khoản"
+            style={{ paddingLeft: "36px" }}
+            className="w-full pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+          />
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="Lọc theo vai trò"
+            value={roleFilter}
+            onChange={(e) => {
+              setRoleFilter(e.target.value as "" | UserRole);
+              setPage(1);
+            }}
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600"
+          >
+            <option value="">Tất cả vai trò</option>
+            <option value="student">Sinh viên</option>
+            <option value="ta">Trợ giảng</option>
+            <option value="admin">Quản trị viên</option>
+          </select>
+
+          <select
+            aria-label="Lọc theo trạng thái"
+            value={statusFilter}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as "" | UserLockStatusFilter);
+              setPage(1);
+            }}
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600"
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="active">Đang hoạt động</option>
+            <option value="locked">Đã khóa</option>
+          </select>
+
+          <select
+            aria-label="Số tài khoản mỗi trang"
+            value={pageSize}
+            onChange={(e) => {
+              setPageSize(Number(e.target.value));
+              setPage(1);
+            }}
+            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600"
+          >
+            {PAGE_SIZE_OPTIONS.map((size) => (
+              <option key={size} value={size}>
+                {size} / trang
+              </option>
+            ))}
+          </select>
+
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer"
+            >
+              Xóa bộ lọc
+            </button>
+          )}
+        </div>
+      </div>
+
+      <ReadState
+        loading={loading}
+        error={error}
+        retry={() => void usersQuery.refetch()}
+      />
+
+      {!loading && !error && (
+        <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-slate-700">
+              <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                <tr>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Email
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Vai trò
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Số lớp
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Trạng thái
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Ngày tạo
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-5 py-3.5 text-right whitespace-nowrap"
+                  >
+                    Thao tác
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="px-5 py-10 text-center text-sm text-slate-500"
+                    >
+                      Không tìm thấy tài khoản nào phù hợp với điều kiện lọc.
+                    </td>
+                  </tr>
+                ) : (
+                  items.map((user) => {
+                    const isSelf = user.userId === actorId;
+                    const isRowBusy = pendingUserId === user.userId;
+                    return (
+                      <tr
+                        key={user.userId}
+                        className="hover:bg-slate-50/70 transition-colors"
+                      >
+                        <td className="px-5 py-3.5">
+                          <div className="flex items-center gap-2">
+                            <span className="font-medium text-slate-900 break-all">
+                              {user.email}
+                            </span>
+                            {isSelf && (
+                              <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                Bạn
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          <span
+                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${roleBadgeClass[user.role]}`}
+                          >
+                            {roleLabel[user.role]}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap font-mono text-xs text-slate-600">
+                          {user.classCount}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
+                          {user.isLocked ? (
+                            <span
+                              title={
+                                user.lockedAt
+                                  ? `Khóa lúc ${dateTime(user.lockedAt)}`
+                                  : undefined
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"
+                            >
+                              <Lock className="w-3 h-3" />
+                              Đã khóa
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                              Hoạt động
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap text-xs text-slate-500 font-mono">
+                          {dateTime(user.createdAt)}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap text-right">
+                          {isSelf ? (
+                            <span className="text-xs text-slate-400">
+                              Không khả dụng
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={isRowBusy || lockMutation.isPending}
+                              onClick={() => void handleToggleLock(user)}
+                              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                                user.isLocked
+                                  ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                  : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+                              }`}
+                            >
+                              {user.isLocked ? (
+                                <>
+                                  <Unlock className="w-3.5 h-3.5" />
+                                  <span>
+                                    {isRowBusy ? "Đang mở…" : "Mở khóa"}
+                                  </span>
+                                </>
+                              ) : (
+                                <>
+                                  <Lock className="w-3.5 h-3.5" />
+                                  <span>
+                                    {isRowBusy ? "Đang khóa…" : "Khóa"}
+                                  </span>
+                                </>
+                              )}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {pagination && (
+            <div className="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+              <span>
+                Trang <strong>{pagination.page}</strong> /{" "}
+                <strong>{pagination.totalPages}</strong> (Tổng{" "}
+                <strong>{pagination.total}</strong> tài khoản)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={pagination.page <= 1 || usersQuery.isFetching}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Trước</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    pagination.nextPage === null || usersQuery.isFetching
+                  }
+                  onClick={() =>
+                    setPage((p) =>
+                      pagination.nextPage ? pagination.nextPage : p,
+                    )
+                  }
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  <span>Sau</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
