@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
   FileCode,
@@ -15,10 +15,14 @@ import {
   Eye,
 } from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
-import { ApiError, requestJson } from "../../../lib/api-client";
-import { fetchReviewQueue, fetchReview, saveReview } from "../api";
-import type { ReviewDetail, ReviewList } from "../types";
-import type { CatalogPage, LabSummary } from "../../catalog/types";
+import { ApiError } from "../../../services";
+import {
+  useMutationSaveReview,
+  useQueryLabs,
+  useQueryReviewDetail,
+  useQueryReviewQueue,
+} from "../../../hooks";
+import type { LabSummary } from "../../catalog/types";
 const verdictName = {
   pass: "Đạt",
   violation: "Vi phạm",
@@ -74,74 +78,42 @@ function ReviewWorkspace({ token }: { token: string }) {
   const [params, setParams] = useSearchParams();
   const [lab, setLab] = useState(params.get("labId") ?? "");
   const [activeLab, setActiveLab] = useState(params.get("labId") ?? "");
-  const [queue, setQueue] = useState<ReviewList | null>(null);
+  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(params.get("reviewId") ?? "");
   const [all, setAll] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [labList, setLabList] = useState<LabSummary[]>([]);
-  const [loadingLabs, setLoadingLabs] = useState(true);
   const [labSearch, setLabSearch] = useState("");
   const [submissionSearch, setSubmissionSearch] = useState("");
-  const request = useRef<AbortController | null>(null);
 
-  useEffect(() => () => request.current?.abort(), []);
+  const labsQuery = useQueryLabs(token);
+  const labList: LabSummary[] = labsQuery.data?.items ?? [];
+  const loadingLabs = labsQuery.isLoading;
 
-  useEffect(() => {
-    const controller = new AbortController();
-    requestJson<CatalogPage<LabSummary>>("/labs", {
-      token,
-      signal: controller.signal,
-    })
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setLabList(data.items);
-          setLoadingLabs(false);
-          const initialLab = params.get("labId");
-          if (initialLab) {
-            setLab(initialLab);
-            setActiveLab(initialLab);
-            void load(initialLab);
-          }
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setLoadingLabs(false);
-      });
-    return () => controller.abort();
-  }, [token]);
+  const queueQuery = useQueryReviewQueue(
+    activeLab,
+    page,
+    all,
+    token,
+    Boolean(activeLab),
+  );
+  const queue = queueQuery.data ?? null;
+  const busy = queueQuery.isFetching;
+  const error = queueQuery.isError ? message(queueQuery.error) : "";
 
-  async function load(
+  function load(
     target: string,
-    page = 1,
+    nextPage = 1,
     showAll = all,
     clearSelection = true,
   ) {
     if (!target.trim()) return;
-    request.current?.abort();
-    const controller = new AbortController();
-    request.current = controller;
-    setError("");
-    setBusy(true);
     if (clearSelection && target !== activeLab) {
-      setQueue(null);
       setSelected("");
     }
     setActiveLab(target);
+    setPage(nextPage);
     setAll(showAll);
-    try {
-      const data = await fetchReviewQueue(
-        target,
-        token,
-        controller.signal,
-        page,
-        showAll,
-      );
-      if (!controller.signal.aborted) setQueue(data);
-    } catch (e) {
-      if (!controller.signal.aborted) setError(message(e));
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
+    if (target === activeLab && nextPage === page && showAll === all) {
+      void queueQuery.refetch();
     }
   }
 
@@ -150,15 +122,16 @@ function ReviewWorkspace({ token }: { token: string }) {
     if (!trimmed) return;
     setLab(trimmed);
     setActiveLab(trimmed);
+    setPage(1);
+    setAll(false);
     setSelected("");
     setParams({ labId: trimmed });
-    void load(trimmed, 1, false);
   }
 
   function backToLabs() {
     setActiveLab("");
     setSelected("");
-    setQueue(null);
+    setPage(1);
     setParams({});
   }
 
@@ -791,32 +764,28 @@ function ReviewEditor({
   token: string;
   onSaved: () => void;
 }) {
-  const [detail, setDetail] = useState<ReviewDetail | null>(null);
-  const [reload, setReload] = useState(0);
+  const detailQuery = useQueryReviewDetail(labId, reviewId, token);
+  const saveMutation = useMutationSaveReview();
+  const detail = detailQuery.data ?? null;
+
   const [verdict, setVerdict] = useState<"" | "pass" | "violation">("");
   const [selectedLines, setSelectedLines] = useState<number[]>([]);
   const [reason, setReason] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [localError, setLocalError] = useState("");
   const [saved, setSaved] = useState(false);
-  useEffect(() => {
-    const c = new AbortController();
-    fetchReview(labId, reviewId, token, c.signal)
-      .then(setDetail)
-      .catch((e) => {
-        if (!c.signal.aborted) setError(message(e));
-      });
-    return () => c.abort();
-  }, [labId, reviewId, token, reload]);
+
+  const busy = detailQuery.isFetching || saveMutation.isPending;
+  const error =
+    localError || (detailQuery.isError ? message(detailQuery.error) : "");
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!detail || !verdict) return;
     if (verdict === "violation" && !reason.trim()) {
-      setError("Vui lòng nhập lý do vi phạm.");
+      setLocalError("Vui lòng nhập lý do vi phạm.");
       return;
     }
-    setBusy(true);
-    setError("");
+    setLocalError("");
     setSaved(false);
     const lines = detail.source.split(/\r\n|\n|\r/);
     const finalReason =
@@ -840,28 +809,24 @@ function ReviewEditor({
       }
     }
     try {
-      const data = await saveReview(
+      await saveMutation.mutateAsync({
         labId,
         reviewId,
-        {
+        input: {
           verdict,
           evidence,
           reason: finalReason,
           expectedVersion: detail.version,
           expectedRevision: detail.revision,
         },
-        token,
-      );
-      setDetail(data);
+      });
       setVerdict("");
       setSelectedLines([]);
       setReason("");
       setSaved(true);
       onSaved();
     } catch (e) {
-      setError(message(e));
-    } finally {
-      setBusy(false);
+      setLocalError(message(e));
     }
   }
 
@@ -877,13 +842,12 @@ function ReviewEditor({
           type="button"
           disabled={busy}
           onClick={() => {
-            setDetail(null);
-            setError("");
+            setLocalError("");
             setVerdict("");
             setSelectedLines([]);
             setReason("");
             setSaved(false);
-            setReload((value) => value + 1);
+            void detailQuery.refetch();
           }}
           className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors font-medium cursor-pointer"
         >

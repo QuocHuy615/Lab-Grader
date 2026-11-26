@@ -1,15 +1,25 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useAuth } from "../auth/AuthProvider";
-import { ApiError } from "../../lib/api-client";
+import { useMemo, useState, type FormEvent } from "react";
 import {
+  ChevronLeft,
+  ChevronRight,
+  Search,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { ApiError } from "../../services";
+import {
+  useInfiniteClassStudents,
+  useMutationAddClassStudent,
+} from "../../hooks";
+import {
+  apiErrorMessage,
   MoreButton,
   ReadState,
-  useCatalogList,
   dateTime,
 } from "../catalog/CatalogUi";
-import { addClassStudent } from "./api";
-import type { ClassStudent } from "./types";
 import "./students.css";
+
+const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 
 export function ClassStudents({
   classId,
@@ -20,49 +30,73 @@ export function ClassStudents({
   token: string;
   onMembershipChange: () => void;
 }) {
-  const auth = useAuth();
-  const list = useCatalogList<ClassStudent>(
-    `/classes/${encodeURIComponent(classId)}/students`,
-    token,
+  const studentsQuery = useInfiniteClassStudents(classId, token);
+  const addMutation = useMutationAddClassStudent(classId);
+
+  const rawItems = useMemo(
+    () => studentsQuery.data?.pages.flatMap((p) => p.items) ?? [],
+    [studentsQuery.data],
   );
+  const lastPage =
+    studentsQuery.data?.pages[studentsQuery.data.pages.length - 1];
+  const next = lastPage?.nextCursor ?? null;
+  const listLoading =
+    studentsQuery.isLoading || studentsQuery.isFetchingNextPage;
+  const listErrorStatus =
+    studentsQuery.error instanceof ApiError ? studentsQuery.error.status : null;
+  const listError = studentsQuery.isError
+    ? apiErrorMessage(studentsQuery.error)
+    : "";
+  const items =
+    listErrorStatus === 403 || listErrorStatus === 404 ? [] : rawItems;
+
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [denied, setDenied] = useState(false);
-  const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => pending.current?.abort(), []);
+
   const canManage =
-    !denied && list.errorStatus !== 403 && list.errorStatus !== 404;
+    !denied && listErrorStatus !== 403 && listErrorStatus !== 404;
+
+  const filteredStudents = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return items;
+    return items.filter((student) =>
+      student.email.toLowerCase().includes(query),
+    );
+  }, [items, search]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / pageSize));
+  const currentPage = Math.min(page, totalPages);
+  const startIndex = (currentPage - 1) * pageSize;
+  const pagedStudents = filteredStudents.slice(
+    startIndex,
+    startIndex + pageSize,
+  );
+
+  const busy = addMutation.isPending;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current || !canManage || list.loading) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
+    if (busy || !canManage || listLoading) return;
     setError("");
     setSuccess("");
     try {
-      const result = await addClassStudent(
-        classId,
-        email.trim(),
-        token,
-        controller.signal,
-      );
-      if (controller.signal.aborted) return;
+      const result = await addMutation.mutateAsync(email.trim());
       setSuccess(
         result.added
           ? `Đã thêm ${result.student.email} vào lớp.`
           : `${result.student.email} đã có trong lớp. Không thêm trùng.`,
       );
       setEmail("");
-      list.refresh();
+      setPage(1);
       onMembershipChange();
     } catch (failure: unknown) {
-      if (controller.signal.aborted) return;
       if (failure instanceof ApiError) {
         if (failure.status === 401) {
-          auth.clear();
           return;
         }
         if (failure.status === 403) {
@@ -77,27 +111,44 @@ export function ClassStudents({
               ? "Email không hợp lệ. Vui lòng kiểm tra lại."
               : "Chưa xác nhận được kết quả thêm sinh viên. Hãy kiểm tra danh sách trước khi thử lại.",
         );
-      } else
+      } else {
         setError(
           "Chưa xác nhận được kết quả thêm sinh viên. Hãy kiểm tra kết nối và danh sách trước khi thử lại.",
         );
-      list.refresh();
-    } finally {
-      if (pending.current === controller) pending.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      }
+      void studentsQuery.refetch();
     }
   }
+
   return (
     <section
-      className="form-card catalog-card class-students"
+      className="bg-white rounded-lg border border-slate-200 shadow-xs p-6 class-students space-y-5"
       aria-label="Danh sách sinh viên"
     >
-      <h2>Danh sách sinh viên</h2>
-      <p className="catalog-muted">
-        Thêm tài khoản sinh viên đã tồn tại bằng email. Sinh viên trong lớp được
-        xem và nộp các lab đã mở của lớp.
-      </p>
-      <ReadState {...list} />
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 m-0">
+            <Users className="w-5 h-5 text-emerald-600" />
+            <span>Danh sách sinh viên</span>
+          </h2>
+          <p className="text-xs text-slate-500 mt-1 mb-0">
+            Thêm tài khoản sinh viên đã tồn tại bằng email. Sinh viên trong lớp
+            được xem và nộp các lab đã mở của lớp.
+          </p>
+        </div>
+        {!!items.length && (
+          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            {items.length} sinh viên
+          </span>
+        )}
+      </div>
+
+      <ReadState
+        loading={listLoading}
+        error={listError}
+        retry={() => void studentsQuery.refetch()}
+      />
+
       {canManage ? (
         <>
           <form onSubmit={submit} className="class-student-form">
@@ -117,49 +168,180 @@ export function ClassStudents({
             </div>
             <button
               type="submit"
-              className="btn btn-primary"
-              disabled={busy || list.loading || !email.trim()}
+              className="btn btn-primary inline-flex items-center gap-1.5"
+              disabled={busy || listLoading || !email.trim()}
             >
-              {busy ? "Đang thêm…" : "Thêm sinh viên"}
+              <UserPlus className="w-4 h-4" />
+              <span>{busy ? "Đang thêm…" : "Thêm sinh viên"}</span>
             </button>
           </form>
+
           {success && (
-            <p className="class-student-success" role="status">
+            <p className="class-student-success text-sm" role="status">
               {success}
             </p>
           )}
-          {!list.loading && !list.error && !list.items.length && (
-            <p>Lớp chưa có sinh viên.</p>
+
+          {!listLoading && !listError && !items.length && (
+            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 py-8 text-center text-sm text-slate-500">
+              Lớp chưa có sinh viên.
+            </div>
           )}
-          {!!list.items.length && (
-            <>
-              <p className="catalog-muted">
-                Đã tải {list.items.length} sinh viên
-              </p>
-              <table className="class-roster-table">
-                <caption>Sinh viên trong lớp</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Email</th>
-                    <th scope="col">Ngày vào lớp</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.items.map((student) => (
-                    <tr key={student.userId}>
-                      <td>{student.email}</td>
-                      <td>{dateTime(student.joinedAt)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
+
+          {!!items.length && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 min-w-[200px] max-w-xs">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => {
+                      setSearch(e.target.value);
+                      setPage(1);
+                    }}
+                    placeholder="Lọc theo email sinh viên…"
+                    aria-label="Lọc theo email sinh viên"
+                    style={{ paddingLeft: "34px" }}
+                    className="w-full pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 text-xs text-slate-500">
+                  <span>Hiển thị</span>
+                  <select
+                    aria-label="Số sinh viên mỗi trang"
+                    value={pageSize}
+                    onChange={(e) => {
+                      setPageSize(Number(e.target.value));
+                      setPage(1);
+                    }}
+                    className="px-2 py-1 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600"
+                  >
+                    {PAGE_SIZE_OPTIONS.map((size) => (
+                      <option key={size} value={size}>
+                        {size} / trang
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-slate-200 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="class-roster-table w-full text-left text-sm text-slate-700">
+                    <caption className="sr-only">Sinh viên trong lớp</caption>
+                    <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                      <tr>
+                        <th scope="col" className="px-4 py-3 w-16">
+                          STT
+                        </th>
+                        <th scope="col" className="px-4 py-3">
+                          Email sinh viên
+                        </th>
+                        <th scope="col" className="px-4 py-3 whitespace-nowrap">
+                          Ngày vào lớp
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {pagedStudents.length === 0 ? (
+                        <tr>
+                          <td
+                            colSpan={3}
+                            className="px-4 py-8 text-center text-xs text-slate-500"
+                          >
+                            Không tìm thấy sinh viên nào khớp với "{search}".
+                          </td>
+                        </tr>
+                      ) : (
+                        pagedStudents.map((student, index) => (
+                          <tr
+                            key={student.userId}
+                            className="hover:bg-slate-50/80 transition-colors"
+                          >
+                            <td className="px-4 py-3 text-xs font-mono text-slate-400">
+                              {startIndex + index + 1}
+                            </td>
+                            <td className="px-4 py-3 font-medium text-slate-800 break-all">
+                              {student.email}
+                            </td>
+                            <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">
+                              {dateTime(student.joinedAt)}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {(filteredStudents.length > pageSize || next) && (
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-50/60 border-t border-slate-200 text-xs text-slate-600">
+                    <span>
+                      Hiển thị{" "}
+                      <strong>
+                        {filteredStudents.length === 0 ? 0 : startIndex + 1}
+                      </strong>
+                      –
+                      <strong>
+                        {Math.min(
+                          startIndex + pageSize,
+                          filteredStudents.length,
+                        )}
+                      </strong>{" "}
+                      / <strong>{filteredStudents.length}</strong> sinh viên
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      {totalPages > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            disabled={currentPage <= 1}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                            aria-label="Trang trước"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <span>Trước</span>
+                          </button>
+                          <span className="px-2 font-medium text-slate-700">
+                            Trang {currentPage} / {totalPages}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPage((p) => Math.min(totalPages, p + 1))
+                            }
+                            disabled={currentPage >= totalPages}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                            aria-label="Trang sau"
+                          >
+                            <span>Sau</span>
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </>
+                      )}
+                      <MoreButton
+                        next={next}
+                        loading={listLoading}
+                        error={listError}
+                        loadMore={() => void studentsQuery.fetchNextPage()}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
-          <MoreButton {...list} />
         </>
       ) : (
-        <p>Bạn không còn quyền xem danh sách sinh viên của lớp này.</p>
+        <p className="text-sm text-slate-500">
+          Bạn không còn quyền xem danh sách sinh viên của lớp này.
+        </p>
       )}
+
       {error && (
         <p className="catalog-error" role="alert">
           {error}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Calendar,
@@ -8,9 +8,9 @@ import {
   ArrowRight,
   RotateCcw,
 } from "lucide-react";
-import { useAuth } from "../auth/AuthProvider";
-import { ApiError, requestJson } from "../../lib/api-client";
-import type { CatalogPage, LabSummary } from "./types";
+import { useAuth } from "@/features/auth/AuthProvider";
+import { ApiError } from "@/services";
+import type { LabSummary } from "./types";
 import "./catalog.css";
 
 export function CatalogGate({
@@ -43,7 +43,7 @@ export function CatalogGate({
     );
   return children(session.token, session.user.role);
 }
-function message(error: unknown) {
+export function apiErrorMessage(error: unknown) {
   return error instanceof ApiError && error.status === 404
     ? "Không tìm thấy nội dung hoặc bạn không còn quyền truy cập."
     : error instanceof ApiError
@@ -72,117 +72,6 @@ export function ReadState({
       )}
     </>
   );
-}
-export function useCatalogRead<T>(
-  path: string,
-  token: string,
-  retainDuringRefresh = false,
-) {
-  const auth = useAuth();
-  const [epoch, setEpoch] = useState(0);
-  const [state, setState] = useState<{
-    path: string;
-    token: string;
-    data: T | null;
-    loading: boolean;
-    error: string;
-  }>({ path, token, data: null, loading: true, error: "" });
-  useEffect(() => {
-    const controller = new AbortController();
-    setState((previous) =>
-      retainDuringRefresh && previous.path === path && previous.token === token
-        ? { ...previous, loading: true, error: "" }
-        : { path, token, data: null, loading: true, error: "" },
-    );
-    void requestJson<T>(path, { token, signal: controller.signal })
-      .then((data) => {
-        if (!controller.signal.aborted)
-          setState({ path, token, data, loading: false, error: "" });
-      })
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        if (error instanceof ApiError && error.status === 401) auth.clear();
-        setState({
-          path,
-          token,
-          data: null,
-          loading: false,
-          error: message(error),
-        });
-      });
-    return () => controller.abort();
-  }, [path, token, epoch, retainDuringRefresh]);
-  return {
-    ...(state.path === path && state.token === token
-      ? state
-      : { data: null, loading: true, error: "" }),
-    retry: () => setEpoch((v) => v + 1),
-  };
-}
-// Mount each list with a key containing token and base path, so a filter/session
-// change cannot briefly expose rows from the previous list.
-export function useCatalogList<T>(path: string, token: string) {
-  const auth = useAuth();
-  const [items, setItems] = useState<T[]>([]);
-  const [cursor, setCursor] = useState<string | null>(null);
-  const [next, setNext] = useState<string | null>(null);
-  const [epoch, setEpoch] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [errorStatus, setErrorStatus] = useState<number | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    setErrorStatus(null);
-    const url =
-      path +
-      (cursor
-        ? `${path.includes("?") ? "&" : "?"}after=${encodeURIComponent(cursor)}`
-        : "");
-    void requestJson<CatalogPage<T>>(url, { token, signal: controller.signal })
-      .then((page) => {
-        if (controller.signal.aborted) return;
-        setItems((previous) =>
-          cursor ? [...previous, ...page.items] : page.items,
-        );
-        setNext(page.nextCursor);
-        setLoading(false);
-      })
-      .catch((failure: unknown) => {
-        if (controller.signal.aborted) return;
-        if (failure instanceof ApiError && failure.status === 401) auth.clear();
-        // A revoked permission must remove already-loaded class data as well.
-        if (
-          failure instanceof ApiError &&
-          [403, 404].includes(failure.status)
-        ) {
-          setItems([]);
-          setNext(null);
-        }
-        setError(message(failure));
-        setErrorStatus(failure instanceof ApiError ? failure.status : null);
-        setLoading(false);
-      });
-    return () => controller.abort();
-  }, [path, token, cursor, epoch]);
-  return {
-    items,
-    loading,
-    error,
-    errorStatus,
-    next,
-    retry: () => setEpoch((v) => v + 1),
-    refresh: () => {
-      setItems([]);
-      setNext(null);
-      setCursor(null);
-      setEpoch((v) => v + 1);
-    },
-    loadMore: () => {
-      if (!loading && next) setCursor(next);
-    },
-  };
 }
 export function MoreButton({
   next,

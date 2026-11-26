@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -16,11 +16,14 @@ import {
   RotateCcw,
 } from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
-import { ApiError, requestJson } from "../../../lib/api-client";
-import type { CatalogPage, LabSummary } from "../../catalog/types";
+import { ApiError } from "../../../services";
+import {
+  useQueryLabs,
+  useQuerySubmission,
+  useQuerySubmissionHistory,
+} from "../../../hooks";
+import type { LabSummary } from "../../catalog/types";
 import { dateTime } from "../../catalog/CatalogUi";
-import { getSubmission, listSubmissions } from "../api";
-import { watchSubmission } from "../submission.polling";
 import { SubmissionResult } from "../SubmissionResult";
 import type { SubmissionHistoryItem, SubmissionReceipt } from "../types";
 
@@ -94,187 +97,87 @@ export function SubmissionHistoryPage() {
 }
 
 function StudentHistoryView({ token }: { token: string }) {
-  const auth = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialLabId = searchParams.get("labId") ?? "";
 
   const [labFilter, setLabFilter] = useState(initialLabId);
-  const [labs, setLabs] = useState<LabSummary[]>([]);
-  const [labsLoading, setLabsLoading] = useState(true);
-
-  const [items, setItems] = useState<SubmissionHistoryItem[]>([]);
   const [cursorStack, setCursorStack] = useState<(string | undefined)[]>([
     undefined,
   ]);
   const [pageIndex, setPageIndex] = useState(0);
-  const [nextCursor, setNextCursor] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [reloadEpoch, setReloadEpoch] = useState(0);
-
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [selectedItem, setSelectedItem] =
+  const [selectedBaseItem, setSelectedBaseItem] =
     useState<SubmissionHistoryItem | null>(null);
-  const [detail, setDetail] = useState<SubmissionReceipt | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailError, setDetailError] = useState("");
-  const [detailRefreshEpoch, setDetailRefreshEpoch] = useState(0);
   const detailRef = useRef<HTMLElement | null>(null);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLabsLoading(true);
-    void requestJson<CatalogPage<LabSummary>>("/labs", {
-      token,
-      signal: controller.signal,
-    })
-      .then((page) => {
-        if (!controller.signal.aborted) {
-          setLabs(page.items);
-          setLabsLoading(false);
-        }
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        if (err instanceof ApiError && err.status === 401) auth.clear();
-        setLabsLoading(false);
-      });
-    return () => controller.abort();
-  }, [token]);
+  const labsQuery = useQueryLabs(token);
+  const labs: LabSummary[] = labsQuery.data?.items ?? [];
+  const labsLoading = labsQuery.isLoading;
 
   const activeCursor = cursorStack[pageIndex];
+  const historyQuery = useQuerySubmissionHistory(
+    { labId: labFilter || undefined, after: activeCursor },
+    token,
+  );
+  const detailQuery = useQuerySubmission(selectedId, token, {
+    enabled: Boolean(selectedId),
+    pollWhenPending: true,
+  });
 
-  useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true);
-    setError("");
-    void listSubmissions(
-      { labId: labFilter || undefined, after: activeCursor },
-      token,
-      controller.signal,
-    )
-      .then((page) => {
-        if (controller.signal.aborted) return;
-        setItems(page.items);
-        setNextCursor(page.nextCursor);
-        setLoading(false);
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        if (err instanceof ApiError && err.status === 401) {
-          auth.clear();
-          return;
-        }
-        setError(
-          err instanceof ApiError
-            ? err.status === 404
-              ? "Không tìm thấy bài lab hoặc bạn không còn quyền xem lớp này."
-              : err.message
-            : "Không tải được lịch sử bài nộp. Hãy kiểm tra kết nối và thử lại.",
-        );
-        setItems([]);
-        setNextCursor(null);
-        setLoading(false);
-      });
-    return () => controller.abort();
-  }, [token, labFilter, activeCursor, reloadEpoch]);
+  const detail: SubmissionReceipt | null = detailQuery.data ?? null;
+  const detailLoading = detailQuery.isLoading;
+  const detailError = detailQuery.isError
+    ? detailQuery.error instanceof ApiError
+      ? detailQuery.error.message
+      : "Không tải được chi tiết bài nộp."
+    : "";
 
-  useEffect(() => {
-    if (!selectedId) {
-      setDetail(null);
-      setDetailError("");
-      setDetailLoading(false);
-      return;
+  const items = useMemo(() => {
+    const raw = historyQuery.data?.items ?? [];
+    if (!detail) return raw;
+    return raw.map((row) =>
+      row.submissionId === detail.submissionId
+        ? {
+            ...row,
+            status: detail.status,
+            verdict:
+              detail.status === "completed"
+                ? detail.result?.verdict
+                : undefined,
+          }
+        : row,
+    );
+  }, [historyQuery.data, detail]);
+
+  const selectedItem = useMemo(() => {
+    if (!selectedBaseItem) return null;
+    if (detail && detail.submissionId === selectedBaseItem.submissionId) {
+      return {
+        ...selectedBaseItem,
+        status: detail.status,
+        verdict:
+          detail.status === "completed" ? detail.result?.verdict : undefined,
+      };
     }
+    return selectedBaseItem;
+  }, [selectedBaseItem, detail]);
 
-    const controller = new AbortController();
-    let stopWatch: (() => void) | undefined;
-    setDetailLoading(true);
-    setDetailError("");
-
-    const syncRow = (receipt: SubmissionReceipt) => {
-      setDetail(receipt);
-      setItems((prev) =>
-        prev.map((row) =>
-          row.submissionId === receipt.submissionId
-            ? {
-                ...row,
-                status: receipt.status,
-                verdict:
-                  receipt.status === "completed"
-                    ? receipt.result?.verdict
-                    : undefined,
-              }
-            : row,
-        ),
-      );
-      setSelectedItem((prev) =>
-        prev && prev.submissionId === receipt.submissionId
-          ? {
-              ...prev,
-              status: receipt.status,
-              verdict:
-                receipt.status === "completed"
-                  ? receipt.result?.verdict
-                  : undefined,
-            }
-          : prev,
-      );
-    };
-
-    void getSubmission(selectedId, token, controller.signal)
-      .then((receipt) => {
-        if (controller.signal.aborted) return;
-        setDetailLoading(false);
-        syncRow(receipt);
-        if (receipt.status === "queued" || receipt.status === "running") {
-          stopWatch = watchSubmission({
-            initial: receipt,
-            load: (id, signal) => getSubmission(id, token, signal),
-            onUpdate: (updated) => {
-              if (!controller.signal.aborted) syncRow(updated);
-            },
-            onError: (pollErr) => {
-              if (controller.signal.aborted) return;
-              if (pollErr instanceof ApiError && pollErr.status === 401) {
-                auth.clear();
-                return;
-              }
-              setDetailError(
-                pollErr instanceof ApiError
-                  ? pollErr.message
-                  : "Mất kết nối khi tự cập nhật trạng thái. Hãy bấm Làm mới để kiểm tra lại.",
-              );
-            },
-          });
-        }
-      })
-      .catch((err: unknown) => {
-        if (controller.signal.aborted) return;
-        if (err instanceof ApiError && err.status === 401) {
-          auth.clear();
-          return;
-        }
-        setDetailLoading(false);
-        setDetailError(
-          err instanceof ApiError
-            ? err.message
-            : "Không tải được chi tiết bài nộp.",
-        );
-      });
-
-    return () => {
-      controller.abort();
-      stopWatch?.();
-    };
-  }, [selectedId, token, detailRefreshEpoch]);
+  const nextCursor = historyQuery.data?.nextCursor ?? null;
+  const loading = historyQuery.isLoading;
+  const error = historyQuery.isError
+    ? historyQuery.error instanceof ApiError
+      ? historyQuery.error.status === 404
+        ? "Không tìm thấy bài lab hoặc bạn không còn quyền xem lớp này."
+        : historyQuery.error.message
+      : "Không tải được lịch sử bài nộp. Hãy kiểm tra kết nối và thử lại."
+    : "";
 
   function handleLabFilterChange(nextLabId: string) {
     setLabFilter(nextLabId);
     setCursorStack([undefined]);
     setPageIndex(0);
     setSelectedId(null);
-    setSelectedItem(null);
+    setSelectedBaseItem(null);
     if (nextLabId) {
       setSearchParams({ labId: nextLabId });
     } else {
@@ -284,8 +187,10 @@ function StudentHistoryView({ token }: { token: string }) {
 
   function handleSelectSubmission(item: SubmissionHistoryItem) {
     setSelectedId(item.submissionId);
-    setSelectedItem(item);
-    setDetailRefreshEpoch((e) => e + 1);
+    setSelectedBaseItem(item);
+    if (selectedId === item.submissionId) {
+      void detailQuery.refetch();
+    }
     setTimeout(() => {
       detailRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -376,7 +281,7 @@ function StudentHistoryView({ token }: { token: string }) {
 
         <button
           type="button"
-          onClick={() => setReloadEpoch((e) => e + 1)}
+          onClick={() => void historyQuery.refetch()}
           disabled={loading}
           className="btn btn-outline btn-sm inline-flex items-center gap-1.5"
         >
@@ -400,7 +305,7 @@ function StudentHistoryView({ token }: { token: string }) {
           <button
             type="button"
             className="btn btn-outline btn-sm"
-            onClick={() => setReloadEpoch((e) => e + 1)}
+            onClick={() => void historyQuery.refetch()}
           >
             Thử lại
           </button>
@@ -704,7 +609,7 @@ function StudentHistoryView({ token }: { token: string }) {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setDetailRefreshEpoch((e) => e + 1)}
+                  onClick={() => void detailQuery.refetch()}
                   disabled={detailLoading}
                   className="btn btn-outline btn-sm inline-flex items-center gap-1"
                 >
@@ -734,7 +639,7 @@ function StudentHistoryView({ token }: { token: string }) {
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
-                    onClick={() => setDetailRefreshEpoch((e) => e + 1)}
+                    onClick={() => void detailQuery.refetch()}
                   >
                     Thử lại
                   </button>

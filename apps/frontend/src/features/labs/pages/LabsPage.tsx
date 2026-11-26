@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
-import { ApiError } from "../../../lib/api-client";
-import { createLab } from "../api";
+import { useMutationCreateLab } from "../../../hooks";
 import type { CreatedLab } from "../types";
 
 function localTime(date: Date) {
@@ -25,9 +24,10 @@ export function LabsPage() {
   const [tests, setTests] = useState([{ input: "", expectedOutput: "" }]);
   const [cpu, setCpu] = useState(1);
   const [memory, setMemory] = useState(256);
-  const [busy, setBusy] = useState(false);
+  const createLabMutation = useMutationCreateLab();
   const [error, setError] = useState("");
   const [created, setCreated] = useState<CreatedLab | null>(null);
+  const busy = createLabMutation.isPending;
 
   const session = auth.session;
   const selectedClass = classId || session?.user.classIds[0] || "";
@@ -50,11 +50,10 @@ export function LabsPage() {
       );
       return;
     }
-    setBusy(true);
     try {
-      const result = await createLab(
-        selectedClass,
-        {
+      const result = await createLabMutation.mutateAsync({
+        classId: selectedClass,
+        body: {
           title,
           statement,
           opensAt: new Date(opensAt).toISOString(),
@@ -63,18 +62,14 @@ export function LabsPage() {
           tests,
           limits: { cpuTimeSeconds: cpu, memoryLimitMb: memory },
         },
-        session.token,
-      );
+      });
       setCreated(result);
     } catch (failure) {
-      if (failure instanceof ApiError && failure.status === 401) auth.clear();
       setError(
         failure instanceof Error
           ? failure.message
           : "Không thể tạo bài lab. Vui lòng kiểm tra lại thông tin.",
       );
-    } finally {
-      setBusy(false);
     }
   }
 

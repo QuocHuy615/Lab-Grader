@@ -7,16 +7,16 @@ import {
   useCallback,
   type ReactNode,
 } from "react";
-import * as api from "./api";
-import type { Session } from "./types";
-import { ApiError } from "../../lib/api-client";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMutationLogin, useMutationLogout } from "@/hooks";
 import {
-  browserSessionStorage,
-  clearSessionCredential,
-  loadSessionCredential,
-  saveSessionCredential,
-  restoreSession,
-} from "./session.persistence";
+  ApiError,
+  refreshAccessToken,
+  setUnauthorizedHandler,
+} from "@/services";
+import { getCurrentUser } from "@/services/apis";
+import { isTokenExpiring, tokenStorage } from "@/utils/tokenStorage";
+import type { Session } from "./types";
 
 interface AuthState {
   session: Session | null;
@@ -27,28 +27,41 @@ interface AuthState {
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [session, setSession] = useState<Session | null>(null);
   const current = useRef<Session | null>(null);
   const cancelRestore = useRef<() => void>(() => {});
   const [restoring, setRestoring] = useState(true);
   const [restoreError, setRestoreError] = useState("");
   const [restoreAttempt, setRestoreAttempt] = useState(0);
+
+  const loginMutation = useMutationLogin();
+  const logoutMutation = useMutationLogout();
+
   const clear = useCallback(() => {
     cancelRestore.current();
-    clearSessionCredential(browserSessionStorage());
+    tokenStorage.clearTokens();
     current.current = null;
     setSession(null);
     setRestoring(false);
     setRestoreError("");
-  }, []);
+    queryClient.clear();
+  }, [queryClient]);
+
   useEffect(() => {
-    const storage = browserSessionStorage();
-    const saved = loadSessionCredential(storage);
-    if (!saved) {
+    setUnauthorizedHandler(clear);
+    return () => setUnauthorizedHandler(null);
+  }, [clear]);
+
+  useEffect(() => {
+    let accessToken = tokenStorage.getAccessToken();
+    const refreshToken = tokenStorage.getRefreshToken();
+    if (!accessToken && !refreshToken) {
       setRestoreError("");
       setRestoring(false);
       return;
     }
+
     const controller = new AbortController();
     setRestoring(true);
     setRestoreError("");
@@ -64,11 +77,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       controller.abort();
     };
     cancelRestore.current = cancel;
-    void restoreSession(saved, api.currentUser, controller.signal)
+
+    (async () => {
+      if ((!accessToken || isTokenExpiring(accessToken)) && refreshToken) {
+        accessToken = await refreshAccessToken();
+      }
+      if (!accessToken || controller.signal.aborted) {
+        return null;
+      }
+      const user = await getCurrentUser(accessToken, controller.signal);
+      if (controller.signal.aborted) return null;
+      return {
+        token: accessToken,
+        accessToken,
+        refreshToken: tokenStorage.getRefreshToken() ?? undefined,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        user,
+      } satisfies Session;
+    })()
       .then((restored) => {
         if (controller.signal.aborted) return;
         clearTimeout(timer);
-        if (!restored) clearSessionCredential(storage);
+        if (!restored) {
+          tokenStorage.clearTokens();
+        }
         current.current = restored;
         setSession(restored);
         setRestoring(false);
@@ -77,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (controller.signal.aborted) return;
         clearTimeout(timer);
         if (error instanceof ApiError && error.status === 401) {
-          clearSessionCredential(storage);
+          tokenStorage.clearTokens();
           current.current = null;
           setSession(null);
         } else {
@@ -89,28 +121,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
     return cancel;
   }, [restoreAttempt]);
-  useEffect(() => {
-    if (!session) return;
-    const timeout = setTimeout(
-      clear,
-      Math.min(
-        2_147_483_647,
-        Math.max(0, Date.parse(session.expiresAt) - Date.now()),
-      ),
-    );
-    return () => clearTimeout(timeout);
-  }, [session, clear]);
+
   const state: AuthState = {
     session,
     async login(email, password) {
-      const result = await api.login(email, password);
+      const result = await loginMutation.mutateAsync({ email, password });
       cancelRestore.current();
-      saveSessionCredential(browserSessionStorage(), result);
-      current.current = result;
-      setSession(result);
+      const accessToken = result.accessToken ?? result.token;
+      tokenStorage.setAccessToken(accessToken);
+      if (result.refreshToken) {
+        tokenStorage.setRefreshToken(result.refreshToken);
+      }
+      const normalized: Session = {
+        ...result,
+        token: accessToken,
+        accessToken,
+      };
+      current.current = normalized;
+      setSession(normalized);
       setRestoring(false);
       setRestoreError("");
-      return result;
+      return normalized;
     },
     async logout() {
       const active = current.current;
@@ -118,7 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         clear();
         return;
       }
-      await api.logout(active.token);
+      await logoutMutation.mutateAsync(active.accessToken ?? active.token);
       if (current.current?.token === active.token) clear();
     },
     clear,

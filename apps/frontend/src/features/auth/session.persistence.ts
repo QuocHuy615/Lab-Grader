@@ -48,6 +48,7 @@ export function loadSessionCredential(
   clearSessionCredential(storage);
   return null;
 }
+
 export function saveSessionCredential(
   storage: StorageLike | undefined,
   value: SessionCredential,

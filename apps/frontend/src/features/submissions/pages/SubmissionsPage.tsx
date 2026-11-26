@@ -7,11 +7,14 @@ import {
 } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
-import { ApiError, requestJson } from "../../../lib/api-client";
-import { getSubmission, submitCode } from "../api";
+import { ApiError } from "../../../services";
+import {
+  useMutationSubmitCode,
+  useQueryLabs,
+  useQuerySubmission,
+} from "../../../hooks";
 import type { SubmissionReceipt } from "../types";
-import type { CatalogPage, LabSummary } from "../../catalog/types";
-import { watchSubmission } from "../submission.polling";
+import type { LabSummary } from "../../catalog/types";
 import { SubmissionResult } from "../SubmissionResult";
 
 interface StoredSubmission {
@@ -159,22 +162,30 @@ function SubmissionForm({ token }: { token: string }) {
   const [labId, setLabId] = useState(params.get("labId") ?? "");
   const [source, setSource] = useState("");
   const [lookup, setLookup] = useState("");
+  const [trackedId, setTrackedId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [fileBusy, setFileBusy] = useState(false);
   const [error, setError] = useState("");
   const [trackingError, setTrackingError] = useState("");
-  const [trackingEpoch, setTrackingEpoch] = useState(0);
-  const [labs, setLabs] = useState<LabSummary[]>([]);
-  const [loadingLabs, setLoadingLabs] = useState(true);
   const [manualLabInput, setManualLabInput] = useState(false);
   const [savedSubmissions, setSavedSubmissions] = useState<
     Record<string, StoredSubmission>
   >(() => getStoredSubmissions(auth.session?.user.userId));
-  const stopTracking = useRef<() => void>(() => {});
-  const manualRead = useRef<AbortController | null>(null);
   const receiptPanel = useRef<HTMLDivElement | null>(null);
   const autoScrollOnReceipt = useRef(false);
   const bytes = new TextEncoder().encode(source).byteLength;
+
+  const labsQuery = useQueryLabs(token);
+  const labs: LabSummary[] = labsQuery.data?.items ?? [];
+  const loadingLabs = labsQuery.isLoading;
+
+  const submitMutation = useMutationSubmitCode();
+  const trackedQuery = useQuerySubmission(trackedId, token, {
+    enabled: Boolean(trackedId),
+    pollWhenPending: true,
+  });
+
+  const busy = fileBusy || submitMutation.isPending || trackedQuery.isFetching;
 
   function revealReceipt() {
     receiptPanel.current?.focus({ preventScroll: true });
@@ -188,66 +199,66 @@ function SubmissionForm({ token }: { token: string }) {
     setLabId(selectedId);
     setParams({ labId: selectedId });
     setError("");
+    setTrackingError("");
     const stored = savedSubmissions[selectedId];
     if (stored) {
       setLookup(stored.submissionId);
-      setBusy(true);
-      getSubmission(stored.submissionId, token)
-        .then((latest) => {
-          setReceipt(latest);
-          const updated: StoredSubmission = {
-            submissionId: latest.submissionId,
-            labId: latest.labId,
-            submittedAt: latest.submittedAt,
-            status: latest.status,
-            verdict: latest.result?.verdict,
-          };
-          saveStoredSubmission(auth.session?.user.userId, updated);
-          setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
-          setTrackingEpoch((v) => v + 1);
-        })
-        .catch(() => {
-          setReceipt({
-            submissionId: stored.submissionId,
-            labId: stored.labId,
-            language: "cpp17",
-            status: stored.status as SubmissionReceipt["status"],
-            submittedAt: stored.submittedAt,
-          });
-        })
-        .finally(() => setBusy(false));
+      setReceipt({
+        submissionId: stored.submissionId,
+        labId: stored.labId,
+        language: "cpp17",
+        status: stored.status as SubmissionReceipt["status"],
+        submittedAt: stored.submittedAt,
+      });
+      setTrackedId(stored.submissionId);
     } else {
+      setTrackedId(null);
       setReceipt(null);
       setLookup("");
     }
   }
 
-  // Load student's enrolled labs
+  // Select initial lab once labs finish loading
   useEffect(() => {
-    const controller = new AbortController();
-    requestJson<CatalogPage<LabSummary>>("/labs", {
-      token,
-      signal: controller.signal,
-    })
-      .then((data) => {
-        if (!controller.signal.aborted) {
-          setLabs(data.items);
-          setLoadingLabs(false);
-          const initialLab =
-            params.get("labId") ||
-            (data.items.length > 0 ? data.items[0].labId : "");
-          if (initialLab && !labId) {
-            handleSelectLab(initialLab);
-          } else if (labId && !receipt) {
-            handleSelectLab(labId);
-          }
-        }
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) setLoadingLabs(false);
-      });
-    return () => controller.abort();
-  }, [token]);
+    if (!labs.length) return;
+    const initialLab = params.get("labId") || labs[0].labId;
+    if (initialLab && !labId) {
+      handleSelectLab(initialLab);
+    } else if (labId && !receipt && !trackedId) {
+      handleSelectLab(labId);
+    }
+  }, [labs]);
+
+  // Sync tracked submission updates from React Query into receipt & local storage
+  useEffect(() => {
+    const next = trackedQuery.data;
+    if (!next) return;
+    setReceipt(next);
+    setTrackingError("");
+    const updated: StoredSubmission = {
+      submissionId: next.submissionId,
+      labId: next.labId,
+      submittedAt: next.submittedAt,
+      status: next.status,
+      verdict: next.result?.verdict,
+    };
+    saveStoredSubmission(auth.session?.user.userId, updated);
+    setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
+  }, [trackedQuery.data]);
+
+  // Handle query errors while polling/fetching submission
+  useEffect(() => {
+    if (!trackedQuery.isError) return;
+    const failure = trackedQuery.error;
+    if (failure instanceof ApiError) {
+      if (failure.status === 403 || failure.status === 404) {
+        setReceipt(null);
+      }
+    }
+    setTrackingError(
+      "Tự động cập nhật đã dừng. Hãy nhấn Tra cứu ngay để tải lại kết quả.",
+    );
+  }, [trackedQuery.isError, trackedQuery.error]);
 
   // Reveal a newly received/looked-up submission once on explicit action. Poll updates
   // or passive lab browsing must not pull the student away or jump the viewport.
@@ -258,43 +269,8 @@ function SubmissionForm({ token }: { token: string }) {
     }
   }, [receipt?.submissionId]);
 
-  useEffect(() => () => manualRead.current?.abort(), []);
-  useEffect(() => {
-    if (!receipt) return;
-    const stop = watchSubmission({
-      initial: receipt,
-      load: (id, signal) => getSubmission(id, token, signal),
-      onUpdate: (next) => {
-        setReceipt(next);
-        setTrackingError("");
-        const updated: StoredSubmission = {
-          submissionId: next.submissionId,
-          labId: next.labId,
-          submittedAt: next.submittedAt,
-          status: next.status,
-          verdict: next.result?.verdict,
-        };
-        saveStoredSubmission(auth.session?.user.userId, updated);
-        setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
-      },
-      onError: (failure) => {
-        if (failure instanceof ApiError) {
-          if (failure.status === 401) auth.clear();
-          if (failure.status === 403 || failure.status === 404)
-            setReceipt(null);
-        }
-        setTrackingError(
-          "Tự động cập nhật đã dừng. Hãy nhấn Tra cứu ngay để tải lại kết quả.",
-        );
-      },
-    });
-    stopTracking.current = stop;
-    return stop;
-  }, [receipt?.submissionId, token, trackingEpoch]);
-
   function report(error: unknown, submitting = false) {
     if (error instanceof ApiError) {
-      if (error.status === 401) auth.clear();
       const message =
         error.status === 409
           ? "Bài lab chưa mở nhận bài hoặc đã quá hạn chót nộp bài (Deadline)."
@@ -321,7 +297,7 @@ function SubmissionForm({ token }: { token: string }) {
       setError("Dung lượng file vượt quá giới hạn 64 KiB.");
       return;
     }
-    setBusy(true);
+    setFileBusy(true);
     try {
       const text = new TextDecoder("utf-8", {
         fatal: true,
@@ -334,7 +310,7 @@ function SubmissionForm({ token }: { token: string }) {
         "File tải lên phải là mã nguồn UTF-8 hợp lệ và không chứa ký tự NUL.",
       );
     } finally {
-      setBusy(false);
+      setFileBusy(false);
     }
   }
 
@@ -354,15 +330,16 @@ function SubmissionForm({ token }: { token: string }) {
       setError("Mã nguồn phải là chuỗi UTF-8 không rỗng, tối đa 64 KiB.");
       return;
     }
-    stopTracking.current();
-    manualRead.current?.abort();
     setTrackingError("");
-    setBusy(true);
     autoScrollOnReceipt.current = true;
     try {
-      const result = await submitCode(labId.trim(), source, token);
+      const result = await submitMutation.mutateAsync({
+        labId: labId.trim(),
+        source,
+      });
       setReceipt(result);
       setLookup(result.submissionId);
+      setTrackedId(result.submissionId);
       const newStored: StoredSubmission = {
         submissionId: result.submissionId,
         labId: result.labId,
@@ -371,61 +348,32 @@ function SubmissionForm({ token }: { token: string }) {
       };
       saveStoredSubmission(auth.session?.user.userId, newStored);
       setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
-      setTrackingEpoch((value) => value + 1);
-    } catch (error) {
-      report(error, true);
+    } catch (err) {
+      report(err, true);
       if (receipt)
         setTrackingError(
           "Tự động cập nhật đã dừng. Bạn có thể tra cứu lại mã bài đã nhận.",
         );
-    } finally {
-      setBusy(false);
     }
   }
 
   async function refresh(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (!/^sub-[a-f0-9]{32}$/.test(lookup.trim())) {
+    const targetId = lookup.trim();
+    if (!/^sub-[a-f0-9]{32}$/.test(targetId)) {
       setError("Mã bài nộp không đúng định dạng (định dạng đúng: sub-...).");
       return;
     }
-    stopTracking.current();
-    manualRead.current?.abort();
-    const controller = new AbortController();
-    manualRead.current = controller;
     setTrackingError("");
-    setBusy(true);
     autoScrollOnReceipt.current = true;
-    try {
-      const next = await getSubmission(lookup.trim(), token, controller.signal);
-      if (!controller.signal.aborted) {
-        setReceipt(next);
-        const updated: StoredSubmission = {
-          submissionId: next.submissionId,
-          labId: next.labId,
-          submittedAt: next.submittedAt,
-          status: next.status,
-          verdict: next.result?.verdict,
-        };
-        saveStoredSubmission(auth.session?.user.userId, updated);
-        setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
-        setTrackingEpoch((value) => value + 1);
+    if (trackedId === targetId) {
+      const res = await trackedQuery.refetch();
+      if (res.isError) {
+        report(res.error);
       }
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        report(error);
-        setTrackingError(
-          "Không tải được kết quả. Nhấn Tra cứu ngay để thử lại.",
-        );
-        if (
-          error instanceof ApiError &&
-          (error.status === 403 || error.status === 404)
-        )
-          setReceipt(null);
-      }
-    } finally {
-      if (!controller.signal.aborted) setBusy(false);
+    } else {
+      setTrackedId(targetId);
     }
   }
 

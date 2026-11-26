@@ -6,6 +6,8 @@ export interface SessionUser {
 }
 export interface Session {
   token: string;
+  accessToken?: string;
+  refreshToken?: string;
   expiresAt: string;
   user: SessionUser;
 }

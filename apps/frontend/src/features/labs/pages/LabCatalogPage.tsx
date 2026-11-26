@@ -1,13 +1,13 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { Plus, ArrowLeft } from "lucide-react";
 import {
+  apiErrorMessage,
   CatalogGate,
   LabCards,
   MoreButton,
   ReadState,
-  useCatalogList,
 } from "../../catalog/CatalogUi";
-import type { LabSummary } from "../../catalog/types";
+import { useInfiniteLabs } from "../../../hooks";
 
 export function LabCatalogPage() {
   const [params] = useSearchParams();
@@ -60,10 +60,6 @@ export function LabList({
 }) {
   const [params] = useSearchParams();
   const mine = role === "ta" && params.get("mine") === "1";
-  const query = new URLSearchParams();
-  if (classId) query.set("classId", classId);
-  if (mine) query.set("mine", "1");
-  const path = `/labs${query.size ? `?${query}` : ""}`;
   return (
     <section className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-lg border border-slate-200 shadow-xs">
@@ -87,16 +83,38 @@ export function LabList({
           </Link>
         )}
       </div>
-      <LabRows key={`${token}:${path}`} path={path} token={token} />
+      <LabRows
+        key={`${token}:${classId ?? ""}:${mine ? "1" : "0"}`}
+        classId={classId}
+        mine={mine}
+        token={token}
+      />
     </section>
   );
 }
-function LabRows({ path, token }: { path: string; token: string }) {
-  const list = useCatalogList<LabSummary>(path, token);
+function LabRows({
+  classId,
+  mine,
+  token,
+}: {
+  classId?: string;
+  mine: boolean;
+  token: string;
+}) {
+  const query = useInfiniteLabs(token, { classId, mine });
+  const items = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const lastPage = query.data?.pages[query.data.pages.length - 1];
+  const next = lastPage?.nextCursor ?? null;
+  const loading = query.isLoading || query.isFetchingNextPage;
+  const error = query.isError ? apiErrorMessage(query.error) : "";
   return (
     <>
-      <ReadState {...list} />
-      {!list.loading && !list.error && !list.items.length && (
+      <ReadState
+        loading={loading}
+        error={error}
+        retry={() => void query.refetch()}
+      />
+      {!loading && !error && !items.length && (
         <div className="bg-white rounded-lg border border-slate-200 p-12 text-center text-slate-500 shadow-xs">
           <p className="m-0 text-sm">
             Chưa có bài lab phù hợp. Sinh viên sẽ thấy bài khi đến giờ mở nhận
@@ -104,8 +122,13 @@ function LabRows({ path, token }: { path: string; token: string }) {
           </p>
         </div>
       )}
-      <LabCards items={list.items} />
-      <MoreButton {...list} />
+      <LabCards items={items} />
+      <MoreButton
+        next={next}
+        loading={loading}
+        error={error}
+        loadMore={() => void query.fetchNextPage()}
+      />
     </>
   );
 }

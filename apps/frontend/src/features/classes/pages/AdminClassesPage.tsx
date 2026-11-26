@@ -1,24 +1,14 @@
-import {
-  useEffect,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
-import { ApiError, requestJson } from "../../../lib/api-client";
+import { ApiError } from "../../../services";
 import {
-  ReadState,
-  useCatalogList,
-  useCatalogRead,
-  dateTime,
-} from "../../catalog/CatalogUi";
-import type {
-  AdminClassSummary,
-  AssignedTa,
-  TaAssignment,
-} from "../admin.types";
+  useInfiniteAdminClasses,
+  useInfiniteAdminClassTas,
+  useMutationAssignClassTa,
+  useQueryAdminClassDetail,
+} from "../../../hooks";
+import { apiErrorMessage, ReadState, dateTime } from "../../catalog/CatalogUi";
 import "../students.css";
 
 function AdminGate({ children }: { children: (token: string) => ReactNode }) {
@@ -75,7 +65,12 @@ function More({
   ) : null;
 }
 function AdminClassList({ token }: { token: string }) {
-  const list = useCatalogList<AdminClassSummary>("/admin/classes", token);
+  const query = useInfiniteAdminClasses(token);
+  const items = query.data?.pages.flatMap((p) => p.items) ?? [];
+  const lastPage = query.data?.pages[query.data.pages.length - 1];
+  const next = lastPage?.nextCursor ?? null;
+  const loading = query.isLoading || query.isFetchingNextPage;
+  const error = query.isError ? apiErrorMessage(query.error) : "";
   return (
     <div className="space-y-6">
       <header className="page-header">
@@ -83,12 +78,14 @@ function AdminClassList({ token }: { token: string }) {
         <h1>Phân công trợ giảng</h1>
         <p>Chọn lớp để xem và thêm trợ giảng phụ trách.</p>
       </header>
-      <ReadState {...list} />
-      {!list.loading && !list.error && !list.items.length && (
-        <p>Chưa có lớp học.</p>
-      )}
+      <ReadState
+        loading={loading}
+        error={error}
+        retry={() => void query.refetch()}
+      />
+      {!loading && !error && !items.length && <p>Chưa có lớp học.</p>}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {list.items.map((c) => (
+        {items.map((c) => (
           <article className="form-card min-w-0" key={c.classId}>
             <h2 className="break-words">{c.name}</h2>
             <p>{c.taCount} trợ giảng được phân công</p>
@@ -101,7 +98,14 @@ function AdminClassList({ token }: { token: string }) {
           </article>
         ))}
       </div>
-      <More list={list} />
+      <More
+        list={{
+          next,
+          loading,
+          error,
+          loadMore: () => void query.fetchNextPage(),
+        }}
+      />
     </div>
   );
 }
@@ -120,47 +124,48 @@ export function AdminClassTasPage() {
   );
 }
 function AdminClassTas({ token, classId }: { token: string; classId: string }) {
-  const auth = useAuth();
-  const path = `/admin/classes/${encodeURIComponent(classId)}`;
-  const detail = useCatalogRead<AdminClassSummary>(path, token);
-  const list = useCatalogList<AssignedTa>(path + "/tas", token);
+  const detailQuery = useQueryAdminClassDetail(classId, token);
+  const listQuery = useInfiniteAdminClassTas(classId, token);
+  const assignMutation = useMutationAssignClassTa(classId);
+
+  const rawItems = listQuery.data?.pages.flatMap((p) => p.items) ?? [];
+  const lastPage = listQuery.data?.pages[listQuery.data.pages.length - 1];
+  const next = lastPage?.nextCursor ?? null;
+  const listLoading = listQuery.isLoading || listQuery.isFetchingNextPage;
+  const listErrorStatus =
+    listQuery.error instanceof ApiError ? listQuery.error.status : null;
+  const listError = listQuery.isError ? apiErrorMessage(listQuery.error) : "";
+  const items =
+    listErrorStatus === 403 || listErrorStatus === 404 ? [] : rawItems;
+
+  const detailError = detailQuery.isError
+    ? apiErrorMessage(detailQuery.error)
+    : "";
+
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [denied, setDenied] = useState(false);
-  const pending = useRef<AbortController | null>(null);
-  useEffect(() => () => pending.current?.abort(), []);
+
+  const busy = assignMutation.isPending;
   // Both reads must authorize the admin/class before exposing a write form.
-  const canManage = !denied && !!detail.data && !list.error;
+  const canManage = !denied && !!detailQuery.data && !listError;
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending.current || !canManage || list.loading) return;
-    const controller = new AbortController();
-    pending.current = controller;
-    setBusy(true);
+    if (busy || !canManage || listLoading) return;
     setError("");
     setSuccess("");
     try {
-      const result = await requestJson<TaAssignment>(path + "/tas", {
-        method: "POST",
-        token,
-        body: { email: email.trim() },
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted) return;
+      const result = await assignMutation.mutateAsync(email.trim());
       setSuccess(
         result.added
           ? `Đã phân công ${result.ta.email} vào lớp.`
           : `${result.ta.email} đã được phân công vào lớp này.`,
       );
       setEmail("");
-      list.refresh();
-      detail.retry();
     } catch (failure: unknown) {
-      if (controller.signal.aborted) return;
       if (failure instanceof ApiError && failure.status === 401) {
-        auth.clear();
         return;
       }
       if (failure instanceof ApiError && failure.status === 403) {
@@ -175,11 +180,8 @@ function AdminClassTas({ token, classId }: { token: string; classId: string }) {
               ? "Email không hợp lệ. Vui lòng kiểm tra lại."
               : "Chưa xác nhận được kết quả phân công. Kiểm tra danh sách trước khi thử lại.",
         );
-      list.refresh();
-      detail.retry();
-    } finally {
-      if (pending.current === controller) pending.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      void listQuery.refetch();
+      void detailQuery.refetch();
     }
   }
   return (
@@ -187,15 +189,19 @@ function AdminClassTas({ token, classId }: { token: string; classId: string }) {
       <Link className="btn btn-outline" to="/admin/classes">
         ← Danh sách lớp
       </Link>
-      <ReadState {...detail} />
+      <ReadState
+        loading={detailQuery.isLoading}
+        error={detailError}
+        retry={() => void detailQuery.refetch()}
+      />
       {!denied &&
-        list.errorStatus !== 403 &&
-        list.errorStatus !== 404 &&
-        detail.data && (
+        listErrorStatus !== 403 &&
+        listErrorStatus !== 404 &&
+        detailQuery.data && (
           <header className="page-header">
             <span className="eyebrow">PHÂN CÔNG TRỢ GIẢNG</span>
-            <h1 className="break-words">{detail.data.name}</h1>
-            <p>{detail.data.taCount} trợ giảng được phân công</p>
+            <h1 className="break-words">{detailQuery.data.name}</h1>
+            <p>{detailQuery.data.taCount} trợ giảng được phân công</p>
           </header>
         )}
       <section
@@ -203,7 +209,11 @@ function AdminClassTas({ token, classId }: { token: string; classId: string }) {
         aria-label="Trợ giảng phụ trách"
       >
         <h2>Trợ giảng phụ trách</h2>
-        <ReadState {...list} />
+        <ReadState
+          loading={listLoading}
+          error={listError}
+          retry={() => void listQuery.refetch()}
+        />
         {canManage && (
           <>
             <p>
@@ -228,7 +238,7 @@ function AdminClassTas({ token, classId }: { token: string; classId: string }) {
               <button
                 className="btn btn-primary"
                 type="submit"
-                disabled={busy || list.loading || !email.trim()}
+                disabled={busy || listLoading || !email.trim()}
               >
                 {busy ? "Đang phân công…" : "Thêm trợ giảng"}
               </button>
@@ -238,10 +248,10 @@ function AdminClassTas({ token, classId }: { token: string; classId: string }) {
                 {success}
               </p>
             )}
-            {!list.loading && !list.error && !list.items.length && (
+            {!listLoading && !listError && !items.length && (
               <p>Lớp chưa có trợ giảng.</p>
             )}
-            {!!list.items.length && (
+            {!!items.length && (
               <div className="overflow-x-auto">
                 <table className="class-roster-table">
                   <caption>Danh sách trợ giảng của lớp</caption>
@@ -252,7 +262,7 @@ function AdminClassTas({ token, classId }: { token: string; classId: string }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {list.items.map((ta) => (
+                    {items.map((ta) => (
                       <tr key={ta.userId}>
                         <td className="break-all">{ta.email}</td>
                         <td>{dateTime(ta.assignedAt)}</td>
@@ -262,7 +272,14 @@ function AdminClassTas({ token, classId }: { token: string; classId: string }) {
                 </table>
               </div>
             )}
-            <More list={list} />
+            <More
+              list={{
+                next,
+                loading: listLoading,
+                error: listError,
+                loadMore: () => void listQuery.fetchNextPage(),
+              }}
+            />
           </>
         )}
         {error && <p role="alert">{error}</p>}
