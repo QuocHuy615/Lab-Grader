@@ -42,3 +42,16 @@
 .class-roster-table th:first-child {
   width: 60%;
 }
+.class-students .class-roster-table {
+  table-layout: auto;
+  margin: 0;
+}
+.class-students .class-roster-table th:first-child {
+  width: 4rem;
+}
+.class-students .class-roster-table th,
+.class-students .class-roster-table td {
+  padding: 0.75rem 1rem;
+  border-bottom: none;
+  vertical-align: middle;
+}

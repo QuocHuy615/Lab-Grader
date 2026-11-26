@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthProvider";
+import logoUrl from "../../../assets/logo.png";
 import "../login.css";
 import { loginDestination } from "../login.destination";
 
@@ -86,8 +87,8 @@ export function LoginPage() {
       <main className="auth-content">
         <div className="auth-card">
           <div className="auth-card-header">
-            <div className="auth-logo-badge">
-              <span className="logo-brackets">&lt;/&gt;</span>
+            <div className="inline-flex items-center justify-center gap-2">
+              <img src={logoUrl} alt="LeeTKOB" className="auth-logo-img" />
               <span className="logo-text">LeeTKOB</span>
             </div>
             <h1>
@@ -348,13 +349,6 @@ export function LoginPage() {
               </button>
             </form>
           )}
-
-          <div className="auth-card-footer">
-            <p>
-              Phiên đăng nhập được mã hóa an toàn qua HTTP-only bearer token và
-              có hiệu lực trong 1 giờ.
-            </p>
-          </div>
         </div>
       </main>
     </div>

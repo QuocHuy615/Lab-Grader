@@ -8,7 +8,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-emerald-800 text-white shadow hover:bg-emerald-700 active:bg-emerald-900",
+          "bg-emerald-600 text-white shadow-sm hover:bg-emerald-700 active:bg-emerald-800",
         destructive:
           "bg-red-600 text-white shadow-sm hover:bg-red-500 active:bg-red-700",
         outline:

@@ -5,7 +5,7 @@
   background:
     radial-gradient(
       circle at 10% 20%,
-      rgba(21, 69, 56, 0.05) 0%,
+      rgba(5, 150, 105, 0.05) 0%,
       transparent 40%
     ),
     radial-gradient(
@@ -38,7 +38,7 @@
 .auth-page .blob-1 {
   width: 450px;
   height: 450px;
-  background: rgba(21, 69, 56, 0.15);
+  background: rgba(5, 150, 105, 0.15);
   top: -100px;
   left: -100px;
 }
@@ -114,6 +114,14 @@
   margin-bottom: 16px;
 }
 
+.auth-page .auth-logo-img {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  flex-shrink: 0;
+  display: block;
+}
+
 .auth-page .logo-brackets {
   font-family: var(--font-mono);
   font-weight: 700;
@@ -125,7 +133,7 @@
   font-weight: 700;
   color: var(--color-primary);
   letter-spacing: -0.3px;
-  font-size: 0.9375rem;
+  font-size: 1.5rem;
 }
 
 .auth-page .auth-card-header h1 {
@@ -212,7 +220,7 @@
 .auth-page textarea:focus,
 .auth-page select:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(21, 69, 56, 0.12);
+  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15);
 }
 
 .auth-page .password-toggle-btn {
@@ -322,14 +330,14 @@
   width: 52px;
   height: 52px;
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, var(--color-primary) 0%, #205c4d 100%);
+  background: linear-gradient(135deg, var(--color-primary) 0%, #047857 100%);
   color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 1.5rem;
   font-weight: 700;
-  box-shadow: 0 4px 10px rgba(21, 69, 56, 0.25);
+  box-shadow: 0 4px 10px rgba(5, 150, 105, 0.25);
 }
 
 .auth-page .user-meta .user-email {
