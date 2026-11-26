@@ -24,6 +24,7 @@ function summary(l: LabSummary): LabSummary {
     title: l.title,
     opensAt: l.opensAt,
     deadline: l.deadline,
+    ...(l.maxScore !== undefined ? { maxScore: l.maxScore } : {}),
     availability: l.availability,
     createdByMe: l.createdByMe,
   };

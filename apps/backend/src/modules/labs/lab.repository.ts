@@ -20,9 +20,22 @@ interface LabRow {
   statement: string;
   opens_at: Date;
   deadline: Date;
+  max_score_units: number;
   cpu_time_seconds: number;
   memory_limit_mb: number;
   created_at: Date;
+}
+
+function scoreUnits(score: number): number {
+  const units = Math.round(score * 100);
+  if (
+    !Number.isFinite(score) ||
+    score < 1 ||
+    score > 100 ||
+    units / 100 !== score
+  )
+    throw new RangeError("maxScore must be from 1 to 100 in hundredths.");
+  return units;
 }
 
 function deductionUnits(deduction: number): number {
@@ -86,15 +99,16 @@ export async function createLab(
     );
     if (membership.rowCount === 0) throw new LabCreationError("forbidden");
 
+    const maxScoreUnits = scoreUnits(input.maxScore ?? 10);
     const {
       rows: [lab],
     } = await client.query<LabRow>(
       `INSERT INTO leetkob.labs
          (class_id, created_by, title, statement, opens_at, deadline,
-          cpu_time_seconds, memory_limit_mb, created_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          max_score_units, cpu_time_seconds, memory_limit_mb, created_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        RETURNING lab_id, class_id, title, statement, opens_at, deadline,
-                 cpu_time_seconds, memory_limit_mb, created_at`,
+                 max_score_units, cpu_time_seconds, memory_limit_mb, created_at`,
       [
         input.classId,
         input.actorId,
@@ -102,6 +116,7 @@ export async function createLab(
         input.statement,
         input.opensAt,
         input.deadline,
+        maxScoreUnits,
         input.limits.cpuTimeSeconds,
         input.limits.memoryLimitMb,
         clock(),
@@ -139,6 +154,7 @@ export async function createLab(
       statement: lab.statement,
       opensAt: lab.opens_at.toISOString(),
       deadline: lab.deadline.toISOString(),
+      maxScore: lab.max_score_units / 100,
       constraints,
       testCount: input.tests.length,
       limits: {

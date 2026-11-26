@@ -22,6 +22,7 @@ export function LabsPage() {
   );
   const [constraints, setConstraints] = useState([{ text: "", deduction: 3 }]);
   const [tests, setTests] = useState([{ input: "", expectedOutput: "" }]);
+  const [maxScore, setMaxScore] = useState(10);
   const [cpu, setCpu] = useState(1);
   const [memory, setMemory] = useState(256);
   const createLabMutation = useMutationCreateLab();
@@ -58,6 +59,7 @@ export function LabsPage() {
           statement,
           opensAt: new Date(opensAt).toISOString(),
           deadline: new Date(deadline).toISOString(),
+          maxScore,
           constraints,
           tests,
           limits: { cpuTimeSeconds: cpu, memoryLimitMb: memory },
@@ -214,6 +216,10 @@ export function LabsPage() {
               <span className="meta-value font-mono">{created.labId}</span>
             </div>
             <div className="meta-box">
+              <span className="meta-label">Thang điểm tối đa</span>
+              <span className="meta-value">{created.maxScore} điểm</span>
+            </div>
+            <div className="meta-box">
               <span className="meta-label">Số lượng Ràng buộc</span>
               <span className="meta-value">
                 {created.constraints.length} ràng buộc
@@ -338,6 +344,23 @@ export function LabsPage() {
               onChange={(e) => setStatement(e.target.value)}
               required
               maxLength={65536}
+              disabled={busy}
+            />
+          </div>
+
+          <div className="form-group">
+            <label htmlFor="lab-max-score">
+              Thang điểm tối đa (1 – 100 điểm)
+            </label>
+            <input
+              id="lab-max-score"
+              type="number"
+              min={1}
+              max={100}
+              step="0.5"
+              value={maxScore}
+              onChange={(e) => setMaxScore(Number(e.target.value))}
+              required
               disabled={busy}
             />
           </div>

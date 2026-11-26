@@ -65,6 +65,7 @@ interface LabRow {
   title: string;
   opens_at: Date;
   deadline: Date;
+  max_score_units: number;
   created_by_me: boolean;
   statement?: string;
   test_count?: number;
@@ -80,6 +81,7 @@ function summary(row: LabRow, actor: CatalogActor): LabSummary {
     title: row.title,
     opensAt: row.opens_at.toISOString(),
     deadline: row.deadline.toISOString(),
+    maxScore: row.max_score_units / 100,
     createdByMe: actor.role === "ta" && row.created_by_me,
     availability:
       actor.now < row.opens_at
@@ -98,7 +100,7 @@ async function labs(
   if (filters.classId) await assertClass(db, actor, filters.classId);
   return (
     await db.query<LabRow>(
-      `SELECT l.lab_id,l.class_id,c.name AS class_name,l.title,l.opens_at,l.deadline,
+      `SELECT l.lab_id,l.class_id,c.name AS class_name,l.title,l.opens_at,l.deadline,l.max_score_units,
       l.created_by=$1 AS created_by_me
       ${
         id

@@ -12,6 +12,7 @@ export interface CreateLabInput {
   statement: string;
   opensAt: string;
   deadline: string;
+  maxScore?: number;
   constraints: readonly { text: string; deduction: number }[];
   tests: readonly { input: string; expectedOutput: string }[];
   limits: { cpuTimeSeconds: number; memoryLimitMb: number };
@@ -24,6 +25,7 @@ export interface CreatedLab {
   statement: string;
   opensAt: string;
   deadline: string;
+  maxScore: number;
   constraints: { constraintId: string; text: string; deduction: number }[];
   testCount: number;
   limits: { cpuTimeSeconds: number; memoryLimitMb: number };

@@ -181,6 +181,12 @@ export function LabCards({ items }: { items: LabSummary[] }) {
                   {dateTime(lab.deadline)}
                 </span>
               </div>
+              <div className="flex items-center justify-between pt-1 border-t border-slate-200/70">
+                <span className="text-slate-400 text-[11px]">Thang điểm:</span>
+                <span className="font-mono text-[11px] font-semibold text-emerald-700">
+                  {lab.maxScore ?? 10} điểm
+                </span>
+              </div>
             </div>
           </div>
 

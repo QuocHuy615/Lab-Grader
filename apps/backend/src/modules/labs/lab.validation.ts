@@ -91,11 +91,26 @@ export function validateCreateLabBody(
     "constraints",
     "tests",
   ];
-  const body = object(value, [...fields, "limits"], fields);
+  const body = object(value, [...fields, "limits", "maxScore"], fields);
   const title = text(body.title, 200, true);
   const statement = text(body.statement, 65_536, false);
   const opensAt = timestamp(body.opensAt);
   const deadline = timestamp(body.deadline);
+  let maxScore = 10;
+  if (body.maxScore !== undefined) {
+    if (
+      typeof body.maxScore !== "number" ||
+      !Number.isFinite(body.maxScore) ||
+      body.maxScore < 1 ||
+      body.maxScore > 100 ||
+      Math.round(body.maxScore * 100) / 100 !== body.maxScore
+    ) {
+      throw new LabValidationError(
+        "maxScore must be a finite number from 1 to 100 in hundredths.",
+      );
+    }
+    maxScore = body.maxScore;
+  }
   if (
     Date.parse(deadline) <= Date.parse(opensAt) ||
     Date.parse(deadline) <= now.getTime()
@@ -161,6 +176,7 @@ export function validateCreateLabBody(
     statement,
     opensAt,
     deadline,
+    maxScore,
     constraints,
     tests,
     limits: {

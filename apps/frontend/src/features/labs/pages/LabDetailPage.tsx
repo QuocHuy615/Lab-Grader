@@ -107,6 +107,9 @@ function Detail({
                 )}
               </div>
 
+              <span className="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
+                {lab.maxScore ?? 10} điểm
+              </span>
               <span className="font-mono text-xs text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
                 {lab.labId}
               </span>
