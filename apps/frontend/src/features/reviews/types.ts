@@ -55,6 +55,13 @@ export interface ReviewDetail {
   decision: Decision | null;
   history: { version: number; previousVerdict: string; decision: Decision }[];
 }
+export interface PublishLabResult {
+  labId: string;
+  publishedAt: string;
+  gradedCount: number;
+  alreadyPublished: boolean;
+}
+
 export interface ReviewDecisionInput {
   verdict: "pass" | "violation";
   evidence: Evidence[];

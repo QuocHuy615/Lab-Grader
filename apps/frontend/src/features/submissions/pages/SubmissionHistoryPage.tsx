@@ -3,7 +3,6 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   BookOpen,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -23,8 +22,9 @@ import {
   useQuerySubmissionHistory,
 } from "../../../hooks";
 import type { LabSummary } from "../../catalog/types";
+import { SelectDropdown } from "@/components/ui/select-dropdown";
 import { dateTime } from "../../catalog/CatalogUi";
-import { SubmissionResult } from "../SubmissionResult";
+import { PublishedGradeCard, SubmissionResult } from "../SubmissionResult";
 import type { SubmissionHistoryItem, SubmissionReceipt } from "../types";
 
 const statusMeta: Record<
@@ -242,17 +242,6 @@ function StudentHistoryView({ token }: { token: string }) {
         </Link>
       </header>
 
-      <div className="bg-emerald-50/70 border border-emerald-200 rounded-lg px-4 py-3 text-xs text-emerald-900 flex flex-wrap items-center gap-2">
-        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-        <span>
-          <strong>Quy tắc tính bài (FAQ-02 / FAQ-03):</strong> Trước hạn, lần
-          nộp hợp lệ mới nhất theo giờ server nhận bài là{" "}
-          <strong>tạm tính</strong>. Khi hết hạn, hệ thống <strong>chốt</strong>{" "}
-          lần nộp hợp lệ cuối cùng trước hạn bất kể verdict. Kết quả soát ràng
-          buộc chỉ hiện sau khi TA công bố điểm.
-        </span>
-      </div>
-
       {/* Filter bar */}
       <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-xs flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 flex-wrap flex-1 min-w-[220px]">
@@ -263,20 +252,23 @@ function StudentHistoryView({ token }: { token: string }) {
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <span>Lọc theo bài lab:</span>
           </label>
-          <select
-            id="history-lab-filter"
-            value={labFilter}
-            onChange={(e) => handleLabFilterChange(e.target.value)}
-            disabled={labsLoading}
-            className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-800 focus:bg-white focus:outline-none focus:border-emerald-600 min-w-[220px] max-w-full"
-          >
-            <option value="">Tất cả bài lab của tôi</option>
-            {labs.map((lab) => (
-              <option key={lab.labId} value={lab.labId}>
-                {lab.title} ({lab.className})
-              </option>
-            ))}
-          </select>
+          <div className="w-full sm:w-80 min-w-0">
+            <SelectDropdown
+              id="history-lab-filter"
+              ariaLabel="Lọc theo bài lab"
+              value={labFilter}
+              onChange={handleLabFilterChange}
+              disabled={labsLoading}
+              placeholder="Tất cả bài lab của tôi"
+              options={[
+                { value: "", label: "Tất cả bài lab của tôi" },
+                ...labs.map((lab) => ({
+                  value: lab.labId,
+                  label: `${lab.title} (${lab.className})`,
+                })),
+              ]}
+            />
+          </div>
         </div>
 
         <button
@@ -672,6 +664,10 @@ function StudentHistoryView({ token }: { token: string }) {
 
                   {detail.status === "completed" && detail.result && (
                     <SubmissionResult result={detail.result} />
+                  )}
+
+                  {detail.publishedGrade && (
+                    <PublishedGradeCard grade={detail.publishedGrade} />
                   )}
 
                   {selectedItem && (

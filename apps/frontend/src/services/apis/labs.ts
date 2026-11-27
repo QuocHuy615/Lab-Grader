@@ -11,14 +11,12 @@ export function getLabs(
   options?: { classId?: string; mine?: boolean; after?: string },
   signal?: AbortSignal,
 ): Promise<CatalogPage<LabSummary>> {
-  const path = options?.classId
-    ? `${API_ROUTE.CLASSES.DETAIL.API}/${encodeURIComponent(options.classId)}${API_ROUTE.LABS.LIST.API}`
-    : API_ROUTE.LABS.LIST.API;
   const params: Record<string, string> = {};
+  if (options?.classId) params.classId = options.classId;
   if (options?.mine) params.mine = "1";
   if (options?.after) params.after = options.after;
   return axiosInstance.get<CatalogPage<LabSummary>, CatalogPage<LabSummary>>(
-    path,
+    API_ROUTE.LABS.LIST.API,
     {
       params: Object.keys(params).length ? params : undefined,
       signal,

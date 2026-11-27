@@ -110,9 +110,11 @@ function Detail({
               <span className="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
                 {lab.maxScore ?? 10} điểm
               </span>
-              <span className="font-mono text-xs text-slate-400 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-                {lab.labId}
-              </span>
+              {lab.createdBy && (
+                <span className="font-mono text-xs text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
+                  Mã GV: {lab.createdBy}
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight m-0">
@@ -270,7 +272,7 @@ function Detail({
                   <Link
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 !bg-emerald-600 hover:!bg-emerald-700 !text-white text-white shadow-xs transition-all cursor-pointer"
                     style={{ color: "#ffffff" }}
-                    to={`/reviews?labId=${encodeURIComponent(lab.labId)}`}
+                    to={`/reviews/${encodeURIComponent(lab.labId)}`}
                   >
                     <CheckCircle2
                       className="w-4 h-4"

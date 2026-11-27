@@ -35,5 +35,6 @@ export const API_ROUTE = {
     LIST: { API: "/reviews", API_KEY: "reviews-list" },
     DETAIL: { API: "/reviews", API_KEY: "reviews-detail" },
     DECISION: { API: "/decisions", API_KEY: "reviews-decision" },
+    PUBLISH: { API: "/publish", API_KEY: "reviews-publish" },
   },
 } as const;

@@ -1,5 +1,6 @@
 import { API_ROUTE } from "@/constants";
 import type {
+  PublishLabResult,
   ReviewDecisionInput,
   ReviewDetail,
   ReviewList,
@@ -43,5 +44,11 @@ export function saveReview(
   return axiosInstance.post<ReviewDetail, ReviewDetail>(
     `${API_ROUTE.LABS.DETAIL.API}/${encodeURIComponent(labId)}${API_ROUTE.REVIEWS.LIST.API}/${encodeURIComponent(reviewId)}${API_ROUTE.REVIEWS.DECISION.API}`,
     input,
+  );
+}
+
+export function publishLabGrades(labId: string): Promise<PublishLabResult> {
+  return axiosInstance.post<PublishLabResult, PublishLabResult>(
+    `${API_ROUTE.LABS.DETAIL.API}/${encodeURIComponent(labId)}${API_ROUTE.REVIEWS.PUBLISH.API}`,
   );
 }

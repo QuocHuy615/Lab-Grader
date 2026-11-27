@@ -1,3 +1,19 @@
+export interface PublishedGradeViolation {
+  constraintId: string;
+  constraintText: string;
+  deduction: number;
+  reason: string;
+}
+
+export interface PublishedGradeView {
+  maxScore: number;
+  baseScore: number;
+  totalDeduction: number;
+  finalScore: number;
+  publishedAt: string;
+  violations: PublishedGradeViolation[];
+}
+
 export interface SubmissionReceipt {
   submissionId: string;
   labId: string;
@@ -8,6 +24,7 @@ export interface SubmissionReceipt {
     verdict: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE";
     tests: { position: number; verdict: "AC" | "WA" | "TLE" | "MLE" | "RE" }[];
   };
+  publishedGrade?: PublishedGradeView;
 }
 
 export interface SubmissionHistoryItem {
@@ -24,6 +41,7 @@ export interface SubmissionHistoryItem {
   verdict?: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE";
   isCounted: boolean;
   countedState: "provisional" | "final" | null;
+  publishedGrade?: PublishedGradeView;
 }
 
 export interface SubmissionHistoryPageData {

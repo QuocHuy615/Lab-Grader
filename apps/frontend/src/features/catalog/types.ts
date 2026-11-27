@@ -13,6 +13,8 @@ export interface LabSummary {
   opensAt: string;
   deadline: string;
   maxScore?: number;
+  createdBy?: string;
+  publishedAt?: string | null;
   availability: "upcoming" | "open" | "closed";
   createdByMe: boolean;
 }

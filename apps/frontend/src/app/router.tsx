@@ -11,7 +11,11 @@ import { LabCatalogPage } from "../features/labs/pages/LabCatalogPage";
 import { LabDetailPage } from "../features/labs/pages/LabDetailPage";
 import { SubmissionsPage } from "../features/submissions/pages/SubmissionsPage";
 import { SubmissionHistoryPage } from "../features/submissions/pages/SubmissionHistoryPage";
-import { ReviewsPage } from "../features/reviews/pages/ReviewsPage";
+import {
+  LabReviewQueuePage,
+  ReviewDetailPage,
+  ReviewsPage,
+} from "../features/reviews/pages/ReviewsPage";
 import { FeaturePage } from "../components/FeaturePage";
 import {
   AdminClassesPage,
@@ -40,6 +44,8 @@ export const router = createBrowserRouter([
       { path: "submissions", element: <SubmissionsPage /> },
       { path: "submissions/history", element: <SubmissionHistoryPage /> },
       { path: "reviews", element: <ReviewsPage /> },
+      { path: "reviews/:labId", element: <LabReviewQueuePage /> },
+      { path: "reviews/:labId/:reviewId", element: <ReviewDetailPage /> },
       {
         path: "*",
         element: (
