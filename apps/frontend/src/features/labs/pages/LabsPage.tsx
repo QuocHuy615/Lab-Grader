@@ -253,7 +253,7 @@ export function LabsPage() {
             </Link>
           </p>
           <div className="success-footer-note">
-            <Link to={`/reviews?labId=${encodeURIComponent(created.labId)}`}>
+            <Link to={`/reviews/${encodeURIComponent(created.labId)}`}>
               Mở hàng chờ TA của lab này
             </Link>
             <svg

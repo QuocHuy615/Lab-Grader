@@ -18,16 +18,25 @@ import type { Session } from "../features/auth/types";
 import logoUrl from "../assets/logo.png";
 import "./shell.css";
 
-const navigation = [
+type UserRole = Session["user"]["role"];
+
+const navigation: {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+  roles?: readonly UserRole[];
+}[] = [
   {
     to: "/admin/classes",
     label: "Phân công trợ giảng",
     icon: <Users className="w-4 h-4 shrink-0" />,
+    roles: ["admin"],
   },
   {
     to: "/admin/users",
     label: "Quản lý tài khoản",
     icon: <UserCog className="w-4 h-4 shrink-0" />,
+    roles: ["admin"],
   },
   {
     to: "/",
@@ -38,26 +47,31 @@ const navigation = [
     to: "/classes",
     label: "Lớp học",
     icon: <Users className="w-4 h-4 shrink-0" />,
+    roles: ["student", "ta"],
   },
   {
     to: "/labs",
     label: "Bài lab",
     icon: <BookOpen className="w-4 h-4 shrink-0" />,
+    roles: ["student", "ta"],
   },
   {
     to: "/submissions",
     label: "Nộp bài C++",
     icon: <Code2 className="w-4 h-4 shrink-0" />,
+    roles: ["student"],
   },
   {
     to: "/submissions/history",
     label: "Lịch sử bài nộp",
     icon: <History className="w-4 h-4 shrink-0" />,
+    roles: ["student"],
   },
   {
     to: "/reviews",
     label: "Hàng chờ duyệt",
     icon: <CheckSquare className="w-4 h-4 shrink-0" />,
+    roles: ["ta"],
   },
 ];
 
@@ -186,22 +200,47 @@ function UserHeaderMenu({
           </div>
 
           <div className="py-1">
-            <Link
-              to="/classes"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
-            >
-              <Users className="w-4 h-4 text-slate-400" />
-              <span>Lớp học của bạn</span>
-            </Link>
-            <Link
-              to="/labs"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
-            >
-              <BookOpen className="w-4 h-4 text-slate-400" />
-              <span>Danh sách bài lab</span>
-            </Link>
+            {(session.user.role === "student" ||
+              session.user.role === "ta") && (
+              <>
+                <Link
+                  to="/classes"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                >
+                  <Users className="w-4 h-4 text-slate-400" />
+                  <span>Lớp học của bạn</span>
+                </Link>
+                <Link
+                  to="/labs"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                >
+                  <BookOpen className="w-4 h-4 text-slate-400" />
+                  <span>Danh sách bài lab</span>
+                </Link>
+              </>
+            )}
+            {session.user.role === "admin" && (
+              <>
+                <Link
+                  to="/admin/classes"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                >
+                  <Users className="w-4 h-4 text-slate-400" />
+                  <span>Phân công trợ giảng</span>
+                </Link>
+                <Link
+                  to="/admin/users"
+                  onClick={() => setOpen(false)}
+                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                >
+                  <UserCog className="w-4 h-4 text-slate-400" />
+                  <span>Quản lý tài khoản</span>
+                </Link>
+              </>
+            )}
             {session.user.role === "ta" && (
               <Link
                 to="/reviews"
@@ -236,9 +275,9 @@ function UserHeaderMenu({
 
 export function App() {
   const auth = useAuth();
+  const role = auth.session?.user.role;
   const visibleNavigation = navigation.filter(
-    (item) =>
-      item.to !== "/admin/classes" || auth.session?.user.role === "admin",
+    (item) => !item.roles || (role !== undefined && item.roles.includes(role)),
   );
   const location = useLocation();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -264,7 +303,13 @@ export function App() {
     });
   };
 
-  const currentTitle = routeTitles[location.pathname] || "LeeTKOB Lab Grader";
+  const currentTitle =
+    routeTitles[location.pathname] ||
+    (/^\/reviews\/[^/]+\/[^/]+/.test(location.pathname)
+      ? "Thẩm định mã nguồn"
+      : location.pathname.startsWith("/reviews/")
+        ? "Hàng chờ duyệt bài lab"
+        : "LeeTKOB Lab Grader");
 
   async function logout() {
     setLoggingOut(true);

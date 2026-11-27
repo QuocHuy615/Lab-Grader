@@ -15,7 +15,8 @@ import {
 } from "../../../hooks";
 import type { SubmissionReceipt } from "../types";
 import type { LabSummary } from "../../catalog/types";
-import { SubmissionResult } from "../SubmissionResult";
+import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { PublishedGradeCard, SubmissionResult } from "../SubmissionResult";
 
 interface StoredSubmission {
   submissionId: string;
@@ -161,7 +162,6 @@ function SubmissionForm({ token }: { token: string }) {
   const [params, setParams] = useSearchParams();
   const [labId, setLabId] = useState(params.get("labId") ?? "");
   const [source, setSource] = useState("");
-  const [lookup, setLookup] = useState("");
   const [trackedId, setTrackedId] = useState<string | null>(null);
   const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
   const [fileBusy, setFileBusy] = useState(false);
@@ -202,7 +202,6 @@ function SubmissionForm({ token }: { token: string }) {
     setTrackingError("");
     const stored = savedSubmissions[selectedId];
     if (stored) {
-      setLookup(stored.submissionId);
       setReceipt({
         submissionId: stored.submissionId,
         labId: stored.labId,
@@ -214,7 +213,6 @@ function SubmissionForm({ token }: { token: string }) {
     } else {
       setTrackedId(null);
       setReceipt(null);
-      setLookup("");
     }
   }
 
@@ -338,7 +336,6 @@ function SubmissionForm({ token }: { token: string }) {
         source,
       });
       setReceipt(result);
-      setLookup(result.submissionId);
       setTrackedId(result.submissionId);
       const newStored: StoredSubmission = {
         submissionId: result.submissionId,
@@ -354,26 +351,6 @@ function SubmissionForm({ token }: { token: string }) {
         setTrackingError(
           "Tự động cập nhật đã dừng. Bạn có thể tra cứu lại mã bài đã nhận.",
         );
-    }
-  }
-
-  async function refresh(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    const targetId = lookup.trim();
-    if (!/^sub-[a-f0-9]{32}$/.test(targetId)) {
-      setError("Mã bài nộp không đúng định dạng (định dạng đúng: sub-...).");
-      return;
-    }
-    setTrackingError("");
-    autoScrollOnReceipt.current = true;
-    if (trackedId === targetId) {
-      const res = await trackedQuery.refetch();
-      if (res.isError) {
-        report(res.error);
-      }
-    } else {
-      setTrackedId(targetId);
     }
   }
 
@@ -425,10 +402,12 @@ function SubmissionForm({ token }: { token: string }) {
                         <span>
                           Lớp: <strong>{item.className}</strong>
                         </span>
-                        <span>
-                          Mã lab:{" "}
-                          <code className="font-mono">{item.labId}</code>
-                        </span>
+                        {item.createdBy && (
+                          <span>
+                            Mã giáo viên:{" "}
+                            <code className="font-mono">{item.createdBy}</code>
+                          </span>
+                        )}
                         <span>
                           Hạn nộp:{" "}
                           {new Date(item.deadline).toLocaleString("vi-VN")}
@@ -517,13 +496,7 @@ function SubmissionForm({ token }: { token: string }) {
                   {new Date(savedSubmissions[labId].submittedAt).toLocaleString(
                     "vi-VN",
                   )}
-                  ).
-                  <br />
-                  Mã bài nộp:{" "}
-                  <code className="font-mono">
-                    {savedSubmissions[labId].submissionId}
-                  </code>
-                  . Kết quả chấm tự động hiển thị bên cạnh.
+                  ). Kết quả chấm tự động hiển thị bên cạnh.
                 </div>
                 <span className="badge-pill">Đã lưu tự động</span>
               </div>
@@ -547,21 +520,20 @@ function SubmissionForm({ token }: { token: string }) {
             <div className="form-group">
               <label htmlFor="submission-lab">Bài thực hành (Lab)</label>
               {labs.length > 0 && !manualLabInput ? (
-                <select
+                <SelectDropdown
                   id="submission-lab"
+                  ariaLabel="Bài thực hành (Lab)"
                   value={labId}
-                  onChange={(event) => handleSelectLab(event.target.value)}
+                  onChange={handleSelectLab}
                   disabled={busy}
-                  required
-                >
-                  <option value="">-- Chọn bài lab từ danh sách --</option>
-                  {labs.map((l) => (
-                    <option key={l.labId} value={l.labId}>
-                      {l.title} ({l.className} • {l.labId})
-                      {savedSubmissions[l.labId] ? " [Đã nộp]" : " [Chưa nộp]"}
-                    </option>
-                  ))}
-                </select>
+                  placeholder="-- Chọn bài lab từ danh sách --"
+                  options={labs.map((l) => ({
+                    value: l.labId,
+                    label: `${l.title} (${l.className})${
+                      savedSubmissions[l.labId] ? " [Đã nộp]" : " [Chưa nộp]"
+                    }`,
+                  }))}
+                />
               ) : (
                 <input
                   id="submission-lab"
@@ -720,7 +692,7 @@ function SubmissionForm({ token }: { token: string }) {
                     <polyline points="16 18 22 12 16 6" />
                     <polyline points="8 6 2 12 8 18" />
                   </svg>
-                  <span>Nộp bài chấm Sandbox</span>
+                  <span>Nộp bài</span>
                 </>
               )}
             </button>
@@ -757,18 +729,6 @@ function SubmissionForm({ token }: { token: string }) {
 
               <div className="receipt-details">
                 <div className="receipt-item">
-                  <span className="receipt-label">Mã bài nộp:</span>
-                  <span className="receipt-value font-mono selectable">
-                    {receipt.submissionId}
-                  </span>
-                </div>
-                <div className="receipt-item">
-                  <span className="receipt-label">Mã bài lab:</span>
-                  <span className="receipt-value font-mono">
-                    {receipt.labId}
-                  </span>
-                </div>
-                <div className="receipt-item">
                   <span className="receipt-label">Thời điểm nhận:</span>
                   <span className="receipt-value">
                     {new Date(receipt.submittedAt).toLocaleString("vi-VN")}
@@ -784,6 +744,9 @@ function SubmissionForm({ token }: { token: string }) {
                 </p>
               </div>
               {receipt.result && <SubmissionResult result={receipt.result} />}
+              {receipt.publishedGrade && (
+                <PublishedGradeCard grade={receipt.publishedGrade} />
+              )}
               {(receipt.status === "queued" || receipt.status === "running") &&
                 !trackingError && (
                   <p className="submission-tracking">
@@ -817,43 +780,17 @@ function SubmissionForm({ token }: { token: string }) {
               </div>
               <h3>Biên nhận nộp bài</h3>
               <p>
-                Sau khi nộp thành công, thông tin mã bài và trạng thái chấm sẽ
-                xuất hiện tại đây.
+                Sau khi nộp thành công, trạng thái chấm và kết quả sẽ xuất hiện
+                tại đây.
               </p>
             </div>
           )}
 
-          {/* Lookup submission */}
           {trackingError && (
             <p className="submission-tracking-error" role="alert">
               {trackingError}
             </p>
           )}
-          <form className="form-card lookup-card" onSubmit={refresh}>
-            <h3>Tra cứu trạng thái bài nộp</h3>
-            <p className="lookup-desc">
-              Kiểm tra kết quả chạy của một bài nộp đã gửi trước đó.
-            </p>
-            <div className="form-group">
-              <label htmlFor="submission-lookup">Mã bài nộp cần xem</label>
-              <input
-                id="submission-lookup"
-                className="font-mono"
-                value={lookup}
-                onChange={(event) => setLookup(event.target.value)}
-                placeholder="Nhập mã: sub-..."
-                required
-                disabled={busy}
-              />
-            </div>
-            <button
-              className="btn btn-outline btn-block"
-              type="submit"
-              disabled={busy || !lookup.trim()}
-            >
-              Tra cứu ngay
-            </button>
-          </form>
         </div>
       </div>
     </div>
