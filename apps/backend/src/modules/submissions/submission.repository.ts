@@ -3,11 +3,42 @@ import { withTransaction } from "../../db/pool.js";
 import { validateJudgeResult } from "../../worker/worker.validation.js";
 import {
   SubmissionError,
+  type PublishedGradeView,
+  type PublishedGradeViolation,
   type SubmissionHistoryItem,
   type SubmissionReceipt,
   type SubmissionStore,
   type SubmissionView,
 } from "./submission.types.js";
+
+function toPublishedGrade(row: {
+  pg_max_score_units: number | null;
+  pg_base_score_units: number | null;
+  pg_deduction_units: number | null;
+  pg_final_score_units: number | null;
+  pg_published_at: Date | null;
+  pg_violations: unknown;
+}): PublishedGradeView | undefined {
+  if (
+    row.pg_max_score_units === null ||
+    row.pg_base_score_units === null ||
+    row.pg_deduction_units === null ||
+    row.pg_final_score_units === null ||
+    !row.pg_published_at
+  ) {
+    return undefined;
+  }
+  return {
+    maxScore: row.pg_max_score_units / 100,
+    baseScore: row.pg_base_score_units / 100,
+    totalDeduction: row.pg_deduction_units / 100,
+    finalScore: row.pg_final_score_units / 100,
+    publishedAt: row.pg_published_at.toISOString(),
+    violations: Array.isArray(row.pg_violations)
+      ? (row.pg_violations as PublishedGradeViolation[])
+      : [],
+  };
+}
 
 interface LabWindow {
   class_id: string;
@@ -101,16 +132,30 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
           result_verdict: unknown;
           result_tests: unknown;
           test_positions: number[];
+          pg_max_score_units: number | null;
+          pg_base_score_units: number | null;
+          pg_deduction_units: number | null;
+          pg_final_score_units: number | null;
+          pg_published_at: Date | null;
+          pg_violations: unknown;
         }
       >(
         `SELECT s.submission_id, s.lab_id, s.language, s.submitted_at, j.status,
           (u.role = 'student' AND EXISTS (
             SELECT 1 FROM leetkob.class_memberships m WHERE m.class_id = l.class_id AND m.user_id = s.student_id
           )) AS allowed, r.verdict AS result_verdict, r.tests AS result_tests,
-          ARRAY(SELECT t.position FROM leetkob.test_cases t WHERE t.lab_id=s.lab_id ORDER BY t.position) AS test_positions
+          ARRAY(SELECT t.position FROM leetkob.test_cases t WHERE t.lab_id=s.lab_id ORDER BY t.position) AS test_positions,
+          pg.max_score_units AS pg_max_score_units,
+          pg.base_score_units AS pg_base_score_units,
+          pg.deduction_units AS pg_deduction_units,
+          pg.final_score_units AS pg_final_score_units,
+          pg.published_at AS pg_published_at,
+          pg.violations AS pg_violations
          FROM leetkob.submissions s JOIN leetkob.judge_jobs j USING (submission_id)
          JOIN leetkob.labs l USING (lab_id) JOIN leetkob.users u ON u.user_id = s.student_id
          LEFT JOIN leetkob.judge_results r ON r.submission_id=s.submission_id AND r.job_id=j.job_id
+         LEFT JOIN leetkob.published_grades pg
+           ON pg.lab_id = s.lab_id AND pg.user_id = s.student_id AND pg.submission_id = s.submission_id
          WHERE s.submission_id = $1 AND s.student_id = $2`,
         [submissionId, actorId],
       );
@@ -123,6 +168,8 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
           { verdict: row.result_verdict, tests: row.result_tests },
           row.test_positions,
         );
+      const publishedGrade = toPublishedGrade(row);
+      if (publishedGrade) view.publishedGrade = publishedGrade;
       return view;
     },
     async listOwn({ actorId, now, labId, after }) {
@@ -160,6 +207,12 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
           result_tests: unknown;
           test_positions: number[];
           is_counted: boolean;
+          pg_max_score_units: number | null;
+          pg_base_score_units: number | null;
+          pg_deduction_units: number | null;
+          pg_final_score_units: number | null;
+          pg_published_at: Date | null;
+          pg_violations: unknown;
         }>(
           `WITH counted AS (
              SELECT DISTINCT ON (s2.lab_id)
@@ -194,7 +247,13 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
                WHERE t.lab_id = s.lab_id
                ORDER BY t.position
              ) AS test_positions,
-             (ct.counted_submission_id = s.submission_id) AS is_counted
+             (ct.counted_submission_id = s.submission_id) AS is_counted,
+             pg.max_score_units AS pg_max_score_units,
+             pg.base_score_units AS pg_base_score_units,
+             pg.deduction_units AS pg_deduction_units,
+             pg.final_score_units AS pg_final_score_units,
+             pg.published_at AS pg_published_at,
+             pg.violations AS pg_violations
            FROM leetkob.submissions s
            JOIN leetkob.judge_jobs j USING (submission_id)
            JOIN leetkob.labs l USING (lab_id)
@@ -204,6 +263,8 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
            LEFT JOIN counted ct ON ct.lab_id = s.lab_id
            LEFT JOIN leetkob.judge_results r
              ON r.submission_id = s.submission_id AND r.job_id = j.job_id
+           LEFT JOIN leetkob.published_grades pg
+             ON pg.lab_id = s.lab_id AND pg.user_id = s.student_id AND pg.submission_id = s.submission_id
            WHERE s.student_id = $1
              AND l.opens_at <= $2
              AND ($3::text IS NULL OR s.lab_id = $3)
@@ -253,6 +314,8 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
             );
             item.verdict = validated.verdict;
           }
+          const publishedGrade = toPublishedGrade(row);
+          if (publishedGrade) item.publishedGrade = publishedGrade;
           return item;
         });
 

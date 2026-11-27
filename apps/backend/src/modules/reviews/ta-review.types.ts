@@ -43,6 +43,13 @@ export interface ReviewDetail extends ReviewProposal {
     decision: ReviewDecision;
   }[];
 }
+export interface PublishLabResult {
+  labId: string;
+  publishedAt: string;
+  gradedCount: number;
+  alreadyPublished: boolean;
+}
+
 export interface TaReviewStore {
   listAll(
     labId: string,
@@ -73,20 +80,23 @@ export interface TaReviewStore {
     actorId: string,
     input: ReviewDecisionInput,
   ): Promise<ReviewDetail>;
+  publish?(labId: string, actorId: string): Promise<PublishLabResult>;
 }
 export class ReviewError extends Error {
   constructor(
     public readonly code:
       "not-found" | "forbidden" | "conflict" | "invalid-request",
+    customMessage?: string,
   ) {
     super(
-      code === "forbidden"
-        ? "Only an assigned TA may access this queue."
-        : code === "not-found"
-          ? "Lab or counted review not found."
-          : code === "conflict"
-            ? "The review changed. Reload before deciding."
-            : "Invalid review decision or evidence.",
+      customMessage ??
+        (code === "forbidden"
+          ? "Only an assigned TA may access this queue."
+          : code === "not-found"
+            ? "Lab or counted review not found."
+            : code === "conflict"
+              ? "The review changed. Reload before deciding."
+              : "Invalid review decision or evidence."),
     );
   }
 }

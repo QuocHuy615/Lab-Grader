@@ -6,8 +6,25 @@ export interface SubmissionReceipt {
   status: "queued" | "running" | "completed" | "failed";
   submittedAt: string;
 }
+export interface PublishedGradeViolation {
+  constraintId: string;
+  constraintText: string;
+  deduction: number;
+  reason: string;
+}
+
+export interface PublishedGradeView {
+  maxScore: number;
+  baseScore: number;
+  totalDeduction: number;
+  finalScore: number;
+  publishedAt: string;
+  violations: PublishedGradeViolation[];
+}
+
 export interface SubmissionView extends SubmissionReceipt {
   result?: JudgeResult;
+  publishedGrade?: PublishedGradeView;
 }
 
 export interface SubmissionHistoryItem {
@@ -24,6 +41,7 @@ export interface SubmissionHistoryItem {
   verdict?: JudgeResult["verdict"];
   isCounted: boolean;
   countedState: "provisional" | "final" | null;
+  publishedGrade?: PublishedGradeView;
 }
 
 export interface SubmissionHistoryPage {

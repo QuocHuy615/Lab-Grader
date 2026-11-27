@@ -23,6 +23,9 @@ export function publicSubmission(value: SubmissionView): SubmissionView {
       Array.isArray(result?.tests) ? result.tests.map((_test, i) => i + 1) : [],
     );
   }
+  if (value.publishedGrade) {
+    view.publishedGrade = value.publishedGrade;
+  }
   return view;
 }
 
@@ -51,6 +54,9 @@ export function publicSubmissionHistoryItem(
     if (!value.verdict || !VERDICTS.has(value.verdict))
       throw new Error("Completed submission is missing a valid verdict.");
     item.verdict = value.verdict;
+  }
+  if (value.publishedGrade) {
+    item.publishedGrade = value.publishedGrade;
   }
   return item;
 }

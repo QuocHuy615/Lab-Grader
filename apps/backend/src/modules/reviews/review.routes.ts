@@ -113,6 +113,27 @@ export function createReviewRouter(dependencies: AppDependencies) {
       response.set("Cache-Control", "no-store").json(detail);
     },
   );
+  router.all(/^\/labs\/[^/]+\/publish$/, guard("POST"));
+  router.post("/labs/:labId/publish", async (request, response) => {
+    const labId = String(request.params.labId ?? "");
+    if (!/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId)) {
+      throw new ReviewError("not-found");
+    }
+    if (
+      [...new URL(request.originalUrl, "http://localhost").searchParams.keys()]
+        .length
+    ) {
+      throw new ReviewError("invalid-request");
+    }
+    const principal = response.locals.principal;
+    if (!principal.userId) throw new ReviewError("forbidden");
+    if (!dependencies.reviewStore?.publish) throw new ReviewError("not-found");
+    const result = await dependencies.reviewStore.publish(
+      labId,
+      principal.userId,
+    );
+    response.set("Cache-Control", "no-store").json(result);
+  });
   const errors: ErrorRequestHandler = (error, request, response, next) => {
     if (error instanceof ReviewError)
       problem(response, request.path, error.code, error.message);

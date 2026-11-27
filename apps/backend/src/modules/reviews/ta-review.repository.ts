@@ -284,5 +284,128 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
         return detail(client, labId, id);
       });
     },
+    async publish(labId, actorId) {
+      return withTransaction(pool, async (client) => {
+        await authorize(client, labId, actorId, true);
+        const labRes = await client.query<{
+          lab_id: string;
+          opens_at: Date;
+          deadline: Date;
+          max_score_units: number;
+          published_at: Date | null;
+        }>(
+          `SELECT lab_id, opens_at, deadline, max_score_units, published_at
+           FROM leetkob.labs WHERE lab_id = $1 FOR UPDATE`,
+          [labId],
+        );
+        const lab = labRes.rows[0];
+        if (!lab) throw new ReviewError("not-found");
+
+        if (lab.published_at) {
+          const existingCount = await client.query<{ total: number }>(
+            "SELECT count(*)::int AS total FROM leetkob.published_grades WHERE lab_id = $1",
+            [labId],
+          );
+          return {
+            labId,
+            publishedAt: lab.published_at.toISOString(),
+            gradedCount: existingCount.rows[0]?.total ?? 0,
+            alreadyPublished: true,
+          };
+        }
+
+        const pendingRes = await client.query<{ pending: number }>(
+          reviewCandidates +
+            "SELECT count(*)::int AS pending FROM active WHERE NOT COALESCE(decided, false) AND (verdict IN ('violation','unsure') OR selected)",
+          [labId],
+        );
+        if ((pendingRes.rows[0]?.pending ?? 0) > 0) {
+          throw new ReviewError(
+            "conflict",
+            "Vẫn còn bài nộp chưa thẩm định xong trong hàng chờ.",
+          );
+        }
+
+        const countedRes = await client.query<{
+          student_id: string;
+          submission_id: string;
+          verdict: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE";
+        }>(
+          `SELECT DISTINCT ON (s.student_id)
+             s.student_id, s.submission_id, r.verdict
+           FROM leetkob.submissions s
+           JOIN leetkob.judge_jobs j USING (submission_id)
+           JOIN leetkob.judge_results r ON r.submission_id = s.submission_id AND r.job_id = j.job_id
+           WHERE s.lab_id = $1
+             AND s.submitted_at >= $2
+             AND s.submitted_at < $3
+             AND j.status = 'completed'
+           ORDER BY s.student_id, s.submitted_at DESC, s.submission_no DESC`,
+          [labId, lab.opens_at, lab.deadline],
+        );
+
+        const now = new Date();
+        for (const sub of countedRes.rows) {
+          const baseScoreUnits = sub.verdict === "AC" ? lab.max_score_units : 0;
+          const violationsRes = await client.query<{
+            constraint_id: string;
+            constraint_text: string;
+            deduction_units: number;
+            reason: string;
+          }>(
+            `SELECT rd.constraint_id, c.text AS constraint_text, c.deduction_units, rd.reason
+             FROM leetkob.review_decisions rd
+             JOIN leetkob.constraints c
+               ON c.lab_id = $1 AND c.constraint_id = rd.constraint_id
+             WHERE rd.submission_id = $2 AND rd.verdict = 'violation'
+             ORDER BY c.position`,
+            [labId, sub.submission_id],
+          );
+
+          const deductionUnits = violationsRes.rows.reduce(
+            (sum, v) => sum + v.deduction_units,
+            0,
+          );
+          const finalScoreUnits = Math.max(0, baseScoreUnits - deductionUnits);
+          const violations = violationsRes.rows.map((v) => ({
+            constraintId: v.constraint_id,
+            constraintText: v.constraint_text,
+            deduction: v.deduction_units / 100,
+            reason: v.reason,
+          }));
+
+          await client.query(
+            `INSERT INTO leetkob.published_grades
+               (lab_id, user_id, submission_id, max_score_units, base_score_units, deduction_units, final_score_units, verdict, violations, published_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10)
+             ON CONFLICT (lab_id, user_id) DO NOTHING`,
+            [
+              labId,
+              sub.student_id,
+              sub.submission_id,
+              lab.max_score_units,
+              baseScoreUnits,
+              deductionUnits,
+              finalScoreUnits,
+              sub.verdict,
+              JSON.stringify(violations),
+              now,
+            ],
+          );
+        }
+
+        await client.query(
+          "UPDATE leetkob.labs SET published_at = $2, published_by = $3 WHERE lab_id = $1",
+          [labId, now, actorId],
+        );
+
+        return {
+          labId,
+          publishedAt: now.toISOString(),
+          gradedCount: countedRes.rows.length,
+          alreadyPublished: false,
+        };
+      });
+    },
   };
 }
