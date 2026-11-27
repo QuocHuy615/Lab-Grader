@@ -1,6 +1,10 @@
 import { createHash, randomBytes } from "node:crypto";
 import jwt from "jsonwebtoken";
-import { hashPassword, verifyPassword } from "./auth.password.js";
+import {
+  hashPassword,
+  needsPasswordRehash,
+  verifyPassword,
+} from "./auth.password.js";
 import type { AuthStore } from "./auth.types.js";
 
 export class AuthenticationError extends Error {
@@ -120,6 +124,27 @@ export function createAuthService(
         throw new AuthenticationError();
       const user = await store.resolveSession(tokenHash(sessionToken), now);
       if (!user) throw new AuthenticationError();
+
+      if (
+        store.updatePasswordHash &&
+        needsPasswordRehash(record.passwordHash)
+      ) {
+        const upgradedHash = await hashPassword(password);
+        await store.updatePasswordHash(
+          record.userId,
+          record.passwordHash,
+          upgradedHash,
+        );
+      }
+
+      if (store.updatePasswordHash && needsPasswordRehash(record.passwordHash)) {
+        const upgradedHash = await hashPassword(password);
+        await store.updatePasswordHash(
+          record.userId,
+          record.passwordHash,
+          upgradedHash,
+        );
+      }
 
       if (accessSecret && refreshSecret) {
         const nowSeconds = Math.floor(time / 1000);

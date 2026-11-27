@@ -929,7 +929,7 @@ test("seed creates five real hashed accounts in three classes and reruns without
   );
   assert.equal(before.rowCount, 5);
   for (const row of before.rows) {
-    assert.match(row.password_hash, /^scrypt\$/);
+    assert.match(row.password_hash, /^\$2[aby]\$/);
     assert.ok(
       !authCredentials.some((entry) => entry.password === row.password_hash),
     );

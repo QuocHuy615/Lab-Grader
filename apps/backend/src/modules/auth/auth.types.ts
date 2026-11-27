@@ -35,4 +35,9 @@ export interface AuthStore {
     now: Date,
   ): Promise<SessionUser | undefined>;
   revokeSession(tokenHash: string, now: Date): Promise<void>;
+  updatePasswordHash?(
+    userId: string,
+    expectedOldHash: string,
+    newHash: string,
+  ): Promise<void>;
 }

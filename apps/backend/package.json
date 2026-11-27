@@ -15,11 +15,13 @@
     "test:db": "node --import tsx --test integration/database.integration.mjs integration/worker.integration.mjs integration/reviews.integration.mjs integration/catalog.integration.mjs integration/class-students.integration.mjs integration/admin-classes.integration.mjs"
   },
   "dependencies": {
+    "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
     "pg": "8.23.1"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/pg": "8.23.1"

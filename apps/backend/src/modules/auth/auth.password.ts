@@ -1,35 +1,48 @@
-import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { scrypt, timingSafeEqual } from "node:crypto";
+import bcrypt from "bcryptjs";
 
-// OWASP scrypt configuration: 32 MiB, r=8, p=3. No native npm dependency.
-const parameters = { N: 32_768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
-function derive(password: string, salt: Buffer) {
+const BCRYPT_ROUNDS = 10;
+const BCRYPT_PATTERN = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
+
+// Legacy scrypt fallback so existing seeded accounts remain verifiable.
+const legacyScryptParams = { N: 32_768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 };
+function deriveLegacyScrypt(password: string, salt: Buffer) {
   return new Promise<Buffer>((resolve, reject) => {
-    scrypt(password, salt, 64, parameters, (error, key) => {
+    scrypt(password, salt, 64, legacyScryptParams, (error, key) => {
       if (error) reject(error);
       else resolve(key);
     });
   });
 }
 
+export function needsPasswordRehash(encoded: string): boolean {
+  return !BCRYPT_PATTERN.test(encoded);
+}
+
 export async function hashPassword(password: string): Promise<string> {
-  if (!password || Buffer.byteLength(password, "utf8") > 1024)
+  if (!password || Buffer.byteLength(password, "utf8") > 1024) {
     throw new Error("Password length is invalid.");
-  const salt = randomBytes(16);
-  const key = await derive(password, salt);
-  return `scrypt$32768$8$3$${salt.toString("hex")}$${key.toString("hex")}`;
+  }
+  return bcrypt.hash(password, BCRYPT_ROUNDS);
 }
 
 export async function verifyPassword(
   password: string,
   encoded: string,
 ): Promise<boolean> {
-  const match = /^scrypt\$32768\$8\$3\$([a-f0-9]{32})\$([a-f0-9]{128})$/.exec(
-    encoded,
-  );
-  if (!match || !password || Buffer.byteLength(password, "utf8") > 1024)
+  if (!password || Buffer.byteLength(password, "utf8") > 1024) {
     return false;
+  }
+  if (BCRYPT_PATTERN.test(encoded)) {
+    return bcrypt.compare(password, encoded);
+  }
+  const legacyMatch =
+    /^scrypt\$32768\$8\$3\$([a-f0-9]{32})\$([a-f0-9]{128})$/.exec(encoded);
+  if (!legacyMatch) {
+    return false;
+  }
   return timingSafeEqual(
-    await derive(password, Buffer.from(match[1], "hex")),
-    Buffer.from(match[2], "hex"),
+    await deriveLegacyScrypt(password, Buffer.from(legacyMatch[1], "hex")),
+    Buffer.from(legacyMatch[2], "hex"),
   );
 }

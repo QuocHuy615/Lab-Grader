@@ -118,7 +118,7 @@ async function fixture() {
 test("password hashing uses random salts and constant-time verification", async () => {
   const second = await hashPassword(password);
   assert.notEqual(second, passwordHash);
-  assert.match(second, /^scrypt\$32768\$8\$3\$/);
+  assert.match(second, /^\$2[aby]\$10\$/);
   assert.equal(await verifyPassword(password, second), true);
   assert.equal(
     await verifyPassword(randomBytes(24).toString("hex"), second),

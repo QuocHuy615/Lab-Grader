@@ -63,5 +63,11 @@ export function createPostgresAuthStore(pool: Pool): AuthStore {
         [tokenHash, now],
       );
     },
+    async updatePasswordHash(userId, expectedOldHash, newHash) {
+      await pool.query(
+        "UPDATE leetkob.users SET password_hash = $3 WHERE user_id = $1 AND password_hash = $2",
+        [userId, expectedOldHash, newHash],
+      );
+    },
   };
 }

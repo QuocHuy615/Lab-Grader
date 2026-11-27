@@ -1,6 +1,10 @@
 import type { Pool } from "pg";
 import { withTransaction } from "../../db/pool.js";
-import { hashPassword, verifyPassword } from "./auth.password.js";
+import {
+  hashPassword,
+  needsPasswordRehash,
+  verifyPassword,
+} from "./auth.password.js";
 
 export const seedAccounts = [
   { email: "admin@leetkob.test", role: "admin" },
@@ -68,6 +72,12 @@ export async function seedTestAccounts(
           throw new Error(
             "Existing seed identity differs; no account was reset.",
           );
+        if (needsPasswordRehash(rows[0].password_hash)) {
+          await client.query(
+            "UPDATE leetkob.users SET password_hash = $2 WHERE user_id = $1",
+            [rows[0].user_id, secret.hash],
+          );
+        }
         users.set(account.email, rows[0].user_id);
       } else {
         const inserted = await client.query<{ user_id: string }>(
