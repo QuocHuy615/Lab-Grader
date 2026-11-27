@@ -12,6 +12,8 @@ export interface AuthLocals {
 export interface SessionUser extends Principal {
   userId: string;
   email: string;
+  userCode?: string | null;
+  fullName?: string | null;
 }
 
 export interface AuthRecord {

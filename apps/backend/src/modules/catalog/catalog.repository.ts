@@ -67,6 +67,8 @@ interface LabRow {
   deadline: Date;
   max_score_units: number;
   created_by: string;
+  creator_code: string | null;
+  creator_name: string | null;
   published_at: Date | null;
   created_by_me: boolean;
   statement?: string;
@@ -85,6 +87,8 @@ function summary(row: LabRow, actor: CatalogActor): LabSummary {
     deadline: row.deadline.toISOString(),
     maxScore: row.max_score_units / 100,
     createdBy: row.created_by,
+    creatorCode: row.creator_code,
+    creatorName: row.creator_name,
     publishedAt: row.published_at ? row.published_at.toISOString() : null,
     createdByMe: actor.role === "ta" && row.created_by_me,
     availability:
@@ -104,7 +108,8 @@ async function labs(
   if (filters.classId) await assertClass(db, actor, filters.classId);
   return (
     await db.query<LabRow>(
-      `SELECT l.lab_id,l.class_id,c.name AS class_name,l.title,l.opens_at,l.deadline,l.max_score_units,l.created_by,l.published_at,
+      `SELECT l.lab_id,l.class_id,c.name AS class_name,l.title,l.opens_at,l.deadline,l.max_score_units,l.created_by,
+      creator.user_code AS creator_code, creator.full_name AS creator_name, l.published_at,
       l.created_by=$1 AS created_by_me
       ${
         id
@@ -115,6 +120,7 @@ async function labs(
           : ""
       }
      FROM leetkob.labs l JOIN leetkob.classes c USING(class_id)
+     LEFT JOIN leetkob.users creator ON creator.user_id=l.created_by
      JOIN leetkob.class_memberships m ON m.class_id=l.class_id AND m.user_id=$1
      WHERE ($2::text IS NULL OR l.class_id=$2) AND ($3::text IS NULL OR l.lab_id=$3)
        AND ($4='ta' OR l.opens_at <= $5) AND (NOT $6::boolean OR l.created_by=$1)

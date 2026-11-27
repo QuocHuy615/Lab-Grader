@@ -6,6 +6,8 @@ export interface AdminClassSummary {
 export interface AssignedTa {
   userId: string;
   email: string;
+  userCode?: string | null;
+  fullName?: string | null;
   assignedAt: string;
 }
 export interface AdminPage<T> {

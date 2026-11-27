@@ -73,9 +73,11 @@ export function createPostgresAdminClassStore(pool: Pool): AdminClassStore {
         const result = await db.query<{
           user_id: string;
           email: string;
+          user_code: string | null;
+          full_name: string | null;
           created_at: Date;
         }>(
-          `SELECT u.user_id,u.email,m.created_at
+          `SELECT u.user_id,u.email,u.user_code,u.full_name,m.created_at
         FROM leetkob.class_memberships m JOIN leetkob.users u USING(user_id)
         WHERE m.class_id=$1 AND u.role='ta' AND u.email COLLATE "C">$2
         ORDER BY u.email COLLATE "C" LIMIT 51`,
@@ -85,6 +87,8 @@ export function createPostgresAdminClassStore(pool: Pool): AdminClassStore {
           result.rows.map((row) => ({
             userId: row.user_id,
             email: row.email,
+            userCode: row.user_code,
+            fullName: row.full_name,
             assignedAt: row.created_at.toISOString(),
           })),
           (ta) => ta.email,
@@ -96,9 +100,11 @@ export function createPostgresAdminClassStore(pool: Pool): AdminClassStore {
         const target = await db.query<{
           user_id: string;
           email: string;
+          user_code: string | null;
+          full_name: string | null;
           role: string;
         }>(
-          "SELECT user_id,email,role FROM leetkob.users WHERE email=$1 FOR SHARE",
+          "SELECT user_id,email,user_code,full_name,role FROM leetkob.users WHERE email=$1 FOR SHARE",
           [email],
         );
         const ta = target.rows[0];
@@ -121,6 +127,8 @@ export function createPostgresAdminClassStore(pool: Pool): AdminClassStore {
           ta: {
             userId: ta.user_id,
             email: ta.email,
+            userCode: ta.user_code,
+            fullName: ta.full_name,
             assignedAt: row.created_at.toISOString(),
           },
           added: inserted.rowCount === 1,

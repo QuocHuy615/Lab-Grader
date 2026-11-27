@@ -137,7 +137,10 @@ export function createAuthService(
         );
       }
 
-      if (store.updatePasswordHash && needsPasswordRehash(record.passwordHash)) {
+      if (
+        store.updatePasswordHash &&
+        needsPasswordRehash(record.passwordHash)
+      ) {
         const upgradedHash = await hashPassword(password);
         await store.updatePasswordHash(
           record.userId,

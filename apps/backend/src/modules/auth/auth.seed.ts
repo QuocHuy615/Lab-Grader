@@ -7,12 +7,45 @@ import {
 } from "./auth.password.js";
 
 export const seedAccounts = [
-  { email: "admin@leetkob.test", role: "admin" },
-  { email: "ta1@leetkob.test", role: "ta" },
-  { email: "ta2@leetkob.test", role: "ta" },
-  { email: "student1@leetkob.test", role: "student" },
-  { email: "student2@leetkob.test", role: "student" },
+  {
+    email: "admin@leetkob.test",
+    role: "admin",
+    userCode: "AD001",
+    fullName: "Admin leetkob",
+  },
+  {
+    email: "ta1@leetkob.test",
+    role: "ta",
+    userCode: "GV001",
+    fullName: "Trần Hoàng Nam",
+  },
+  {
+    email: "ta2@leetkob.test",
+    role: "ta",
+    userCode: "GV002",
+    fullName: "Lê Thị Thu Hà",
+  },
+  {
+    email: "student1@leetkob.test",
+    role: "student",
+    userCode: "23120001",
+    fullName: "Phạm Gia Huy",
+  },
+  {
+    email: "student2@leetkob.test",
+    role: "student",
+    userCode: "23120002",
+    fullName: "Võ Ngọc Khánh Linh",
+  },
 ] as const;
+
+const legacySeedNames = new Set([
+  "Quản trị viên hệ thống",
+  "Giảng viên 1",
+  "Giảng viên 2",
+  "Sinh viên 1",
+  "Sinh viên 2",
+]);
 
 export interface SeedCredential {
   email: string;
@@ -60,8 +93,10 @@ export async function seedTestAccounts(
         user_id: string;
         role: string;
         password_hash: string;
+        user_code: string | null;
+        full_name: string | null;
       }>(
-        "SELECT user_id, role, password_hash FROM leetkob.users WHERE email = $1 FOR UPDATE",
+        "SELECT user_id, role, password_hash, user_code, full_name FROM leetkob.users WHERE email = $1 FOR UPDATE",
         [account.email],
       );
       if (rows[0]) {
@@ -78,11 +113,27 @@ export async function seedTestAccounts(
             [rows[0].user_id, secret.hash],
           );
         }
+        if (
+          !rows[0].user_code ||
+          !rows[0].full_name ||
+          legacySeedNames.has(rows[0].full_name)
+        ) {
+          await client.query(
+            "UPDATE leetkob.users SET user_code = COALESCE(user_code, $2), full_name = $3 WHERE user_id = $1",
+            [rows[0].user_id, account.userCode, account.fullName],
+          );
+        }
         users.set(account.email, rows[0].user_id);
       } else {
         const inserted = await client.query<{ user_id: string }>(
-          "INSERT INTO leetkob.users (email, password_hash, role) VALUES ($1, $2, $3) RETURNING user_id",
-          [account.email, secret.hash, account.role],
+          "INSERT INTO leetkob.users (email, password_hash, role, user_code, full_name) VALUES ($1, $2, $3, $4, $5) RETURNING user_id",
+          [
+            account.email,
+            secret.hash,
+            account.role,
+            account.userCode,
+            account.fullName,
+          ],
         );
         users.set(account.email, inserted.rows[0].user_id);
       }

@@ -15,6 +15,8 @@ import {
 const publicTa = (ta: AssignedTa) => ({
   userId: ta.userId,
   email: ta.email,
+  ...(ta.userCode !== undefined ? { userCode: ta.userCode } : {}),
+  ...(ta.fullName !== undefined ? { fullName: ta.fullName } : {}),
   assignedAt: ta.assignedAt,
 });
 export function createAdminClassRouter(dependencies: AppDependencies) {

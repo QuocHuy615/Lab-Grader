@@ -37,10 +37,12 @@ export function createPostgresAuthStore(pool: Pool): AuthStore {
       const { rows } = await pool.query<{
         user_id: string;
         email: string;
+        user_code: string | null;
+        full_name: string | null;
         role: SessionUser["role"];
         class_ids: string[];
       }>(
-        `SELECT u.user_id, u.email, u.role,
+        `SELECT u.user_id, u.email, u.user_code, u.full_name, u.role,
            ARRAY(SELECT m.class_id FROM leetkob.class_memberships m
                  WHERE m.user_id = u.user_id ORDER BY m.class_id) AS class_ids
          FROM leetkob.auth_sessions s JOIN leetkob.users u USING (user_id)
@@ -52,6 +54,8 @@ export function createPostgresAuthStore(pool: Pool): AuthStore {
         ? {
             userId: user.user_id,
             email: user.email,
+            userCode: user.user_code,
+            fullName: user.full_name,
             role: user.role,
             classIds: user.class_ids,
           }

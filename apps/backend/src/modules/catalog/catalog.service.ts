@@ -26,6 +26,8 @@ function summary(l: LabSummary): LabSummary {
     deadline: l.deadline,
     ...(l.maxScore !== undefined ? { maxScore: l.maxScore } : {}),
     ...(l.createdBy !== undefined ? { createdBy: l.createdBy } : {}),
+    ...(l.creatorCode !== undefined ? { creatorCode: l.creatorCode } : {}),
+    ...(l.creatorName !== undefined ? { creatorName: l.creatorName } : {}),
     ...(l.publishedAt !== undefined ? { publishedAt: l.publishedAt } : {}),
     availability: l.availability,
     createdByMe: l.createdByMe,

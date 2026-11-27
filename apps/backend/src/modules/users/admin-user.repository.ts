@@ -11,6 +11,8 @@ import {
 interface UserRow {
   user_id: string;
   email: string;
+  user_code: string | null;
+  full_name: string | null;
   role: UserRole;
   locked_at: Date | null;
   created_at: Date;
@@ -21,6 +23,8 @@ function toItem(row: UserRow): AdminUserItem {
   return {
     userId: row.user_id,
     email: row.email,
+    userCode: row.user_code ?? null,
+    fullName: row.full_name ?? null,
     role: row.role,
     isLocked: row.locked_at !== null,
     lockedAt: row.locked_at ? row.locked_at.toISOString() : null,
@@ -53,7 +57,9 @@ export function createPostgresAdminUserStore(pool: Pool): AdminUserStore {
 
       if (query.search) {
         params.push(`%${query.search.toLowerCase()}%`);
-        conditions.push(`u.email LIKE $${params.length}`);
+        conditions.push(
+          `(u.email LIKE $${params.length} OR lower(coalesce(u.user_code, '')) LIKE $${params.length} OR lower(coalesce(u.full_name, '')) LIKE $${params.length})`,
+        );
       }
       if (query.role) {
         params.push(query.role);
@@ -79,7 +85,7 @@ export function createPostgresAdminUserStore(pool: Pool): AdminUserStore {
 
       const listParams = [...params, query.pageSize, offset];
       const { rows } = await pool.query<UserRow>(
-        `SELECT u.user_id, u.email, u.role, u.locked_at, u.created_at,
+        `SELECT u.user_id, u.email, u.user_code, u.full_name, u.role, u.locked_at, u.created_at,
            (SELECT count(*)::int FROM leetkob.class_memberships m WHERE m.user_id = u.user_id) AS class_count
          FROM leetkob.users u
          ${whereSql}
@@ -121,7 +127,7 @@ export function createPostgresAdminUserStore(pool: Pool): AdminUserStore {
           `UPDATE leetkob.users u
            SET locked_at = CASE WHEN $2::boolean THEN COALESCE(u.locked_at, now()) ELSE NULL END
            WHERE u.user_id = $1
-           RETURNING u.user_id, u.email, u.role, u.locked_at, u.created_at,
+           RETURNING u.user_id, u.email, u.user_code, u.full_name, u.role, u.locked_at, u.created_at,
              (SELECT count(*)::int FROM leetkob.class_memberships m WHERE m.user_id = u.user_id) AS class_count`,
           [targetUserId, locked],
         );

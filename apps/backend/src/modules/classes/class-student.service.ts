@@ -5,7 +5,13 @@ import {
 } from "./class-student.types.js";
 
 function publicStudent(value: ClassStudent): ClassStudent {
-  return { userId: value.userId, email: value.email, joinedAt: value.joinedAt };
+  return {
+    userId: value.userId,
+    email: value.email,
+    ...(value.userCode !== undefined ? { userCode: value.userCode } : {}),
+    ...(value.fullName !== undefined ? { fullName: value.fullName } : {}),
+    joinedAt: value.joinedAt,
+  };
 }
 export function createClassStudentService(
   store: ClassStudentStore | undefined,
