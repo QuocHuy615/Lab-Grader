@@ -105,10 +105,21 @@ export function LoginPage() {
             <div className="auth-session-details">
               <div className="user-profile-summary">
                 <div className="user-avatar-large">
-                  {auth.session.user.email[0]?.toUpperCase() ?? "U"}
+                  {(
+                    auth.session.user.fullName?.trim()[0] ??
+                    auth.session.user.email[0] ??
+                    "U"
+                  ).toUpperCase()}
                 </div>
                 <div className="user-meta">
-                  <div className="user-email">{auth.session.user.email}</div>
+                  <div className="user-email">
+                    {auth.session.user.fullName || auth.session.user.email}
+                  </div>
+                  {auth.session.user.fullName && (
+                    <div className="text-xs text-slate-500">
+                      {auth.session.user.email}
+                    </div>
+                  )}
                   <span className={`role-pill role-${auth.session.user.role}`}>
                     {roleLabels[auth.session.user.role] ||
                       auth.session.user.role}
@@ -118,9 +129,9 @@ export function LoginPage() {
 
               <div className="session-info-grid">
                 <div className="info-item">
-                  <span className="info-label">Mã người dùng:</span>
+                  <span className="info-label">Mã số:</span>
                   <span className="info-value font-mono">
-                    {auth.session.user.userId}
+                    {auth.session.user.userCode || auth.session.user.userId}
                   </span>
                 </div>
                 <div className="info-item">

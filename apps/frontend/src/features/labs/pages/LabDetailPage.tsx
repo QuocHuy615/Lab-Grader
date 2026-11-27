@@ -110,9 +110,12 @@ function Detail({
               <span className="font-mono text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
                 {lab.maxScore ?? 10} điểm
               </span>
-              {lab.createdBy && (
+              {(lab.creatorCode || lab.creatorName || lab.createdBy) && (
                 <span className="font-mono text-xs text-slate-500 bg-slate-50 px-2 py-0.5 rounded border border-slate-200">
-                  Mã GV: {lab.createdBy}
+                  GV:{" "}
+                  {lab.creatorCode && lab.creatorName
+                    ? `${lab.creatorCode} · ${lab.creatorName}`
+                    : lab.creatorCode || lab.creatorName || lab.createdBy}
                 </span>
               )}
             </div>

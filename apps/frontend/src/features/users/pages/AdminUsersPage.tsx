@@ -210,21 +210,21 @@ function AdminUsersContent({
       )}
 
       {/* Search & Filters */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-xs flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[220px]">
+      <div className="bg-white rounded-lg border border-slate-200 p-3.5 shadow-xs flex flex-col md:flex-row md:items-center gap-2.5">
+        <div className="relative flex-1 min-w-0">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="search"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Tìm theo email tài khoản…"
-            aria-label="Tìm theo email tài khoản"
+            placeholder="Tìm theo mã số, họ tên, email…"
+            aria-label="Tìm theo mã số, họ tên, email"
             style={{ paddingLeft: "36px" }}
             className="w-full pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <select
             aria-label="Lọc theo vai trò"
             value={roleFilter}
@@ -232,7 +232,8 @@ function AdminUsersContent({
               setRoleFilter(e.target.value as "" | UserRole);
               setPage(1);
             }}
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600"
+            style={{ width: "auto" }}
+            className="!w-auto px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600 cursor-pointer"
           >
             <option value="">Tất cả vai trò</option>
             <option value="student">Sinh viên</option>
@@ -247,34 +248,19 @@ function AdminUsersContent({
               setStatusFilter(e.target.value as "" | UserLockStatusFilter);
               setPage(1);
             }}
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600"
+            style={{ width: "auto" }}
+            className="!w-auto px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600 cursor-pointer"
           >
             <option value="">Tất cả trạng thái</option>
             <option value="active">Đang hoạt động</option>
             <option value="locked">Đã khóa</option>
           </select>
 
-          <select
-            aria-label="Số tài khoản mỗi trang"
-            value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value));
-              setPage(1);
-            }}
-            className="px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600"
-          >
-            {PAGE_SIZE_OPTIONS.map((size) => (
-              <option key={size} value={size}>
-                {size} / trang
-              </option>
-            ))}
-          </select>
-
           {hasFilters && (
             <button
               type="button"
               onClick={resetFilters}
-              className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer"
+              className="px-3 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-md transition-colors cursor-pointer whitespace-nowrap"
             >
               Xóa bộ lọc
             </button>
@@ -294,6 +280,12 @@ function AdminUsersContent({
             <table className="w-full text-left text-sm text-slate-700">
               <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
                 <tr>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Mã số
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Họ và tên
+                  </th>
                   <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                     Email
                   </th>
@@ -321,7 +313,7 @@ function AdminUsersContent({
                 {items.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={8}
                       className="px-5 py-10 text-center text-sm text-slate-500"
                     >
                       Không tìm thấy tài khoản nào phù hợp với điều kiện lọc.
@@ -336,9 +328,15 @@ function AdminUsersContent({
                         key={user.userId}
                         className="hover:bg-slate-50/70 transition-colors"
                       >
-                        <td className="px-5 py-3.5">
+                        <td className="px-5 py-3.5 whitespace-nowrap font-mono text-xs text-slate-600">
+                          {user.userCode || "—"}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap font-medium text-slate-900">
+                          {user.fullName || "—"}
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap">
                           <div className="flex items-center gap-2">
-                            <span className="font-medium text-slate-900 break-all">
+                            <span className="font-medium text-slate-700">
                               {user.email}
                             </span>
                             {isSelf && (
@@ -431,6 +429,22 @@ function AdminUsersContent({
                 <strong>{pagination.total}</strong> tài khoản)
               </span>
               <div className="flex items-center gap-2">
+                <select
+                  aria-label="Số tài khoản mỗi trang"
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  style={{ width: "auto" }}
+                  className="!w-auto px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600 cursor-pointer"
+                >
+                  {PAGE_SIZE_OPTIONS.map((size) => (
+                    <option key={size} value={size}>
+                      {size} / trang
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   disabled={pagination.page <= 1 || usersQuery.isFetching}

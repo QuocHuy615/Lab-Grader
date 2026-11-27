@@ -402,10 +402,18 @@ function SubmissionForm({ token }: { token: string }) {
                         <span>
                           Lớp: <strong>{item.className}</strong>
                         </span>
-                        {item.createdBy && (
+                        {(item.creatorCode ||
+                          item.creatorName ||
+                          item.createdBy) && (
                           <span>
-                            Mã giáo viên:{" "}
-                            <code className="font-mono">{item.createdBy}</code>
+                            GV:{" "}
+                            <strong className="font-medium text-slate-700">
+                              {item.creatorCode && item.creatorName
+                                ? `${item.creatorCode} · ${item.creatorName}`
+                                : item.creatorCode ||
+                                  item.creatorName ||
+                                  item.createdBy}
+                            </strong>
                           </span>
                         )}
                         <span>

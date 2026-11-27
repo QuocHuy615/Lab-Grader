@@ -4,6 +4,8 @@ export type UserLockStatusFilter = "active" | "locked";
 export interface AdminUserItem {
   userId: string;
   email: string;
+  userCode: string | null;
+  fullName: string | null;
   role: UserRole;
   isLocked: boolean;
   lockedAt: string | null;

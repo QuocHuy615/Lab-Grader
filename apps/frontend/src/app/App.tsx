@@ -147,7 +147,13 @@ function UserHeaderMenu({
     };
   }, [open]);
 
-  const initial = session.user.email[0]?.toUpperCase() ?? "U";
+  const displayName =
+    session.user.fullName?.trim() || session.user.email.split("@")[0];
+  const initial = (
+    displayName[0] ??
+    session.user.email[0] ??
+    "U"
+  ).toUpperCase();
   const roleLabel = roleNames[session.user.role] || session.user.role;
 
   return (
@@ -164,11 +170,13 @@ function UserHeaderMenu({
           {initial}
         </div>
         <div className="hidden sm:flex flex-col items-start text-left leading-tight">
-          <span className="text-xs font-semibold text-slate-800 max-w-[130px] truncate">
-            {session.user.email.split("@")[0]}
+          <span className="text-xs font-semibold text-slate-800 max-w-[140px] truncate">
+            {displayName}
           </span>
           <span className="text-[10px] text-slate-500 font-medium">
-            {roleLabel}
+            {session.user.userCode
+              ? `${session.user.userCode} · ${roleLabel}`
+              : roleLabel}
           </span>
         </div>
         <ChevronDown
@@ -187,9 +195,17 @@ function UserHeaderMenu({
             <div className="min-w-0 flex-1">
               <div
                 className="text-xs font-bold text-slate-900 truncate"
+                title={displayName}
+              >
+                {displayName}
+              </div>
+              <div
+                className="text-[11px] text-slate-500 truncate"
                 title={session.user.email}
               >
-                {session.user.email}
+                {session.user.userCode
+                  ? `${session.user.userCode} · ${session.user.email}`
+                  : session.user.email}
               </div>
               <span
                 className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold role-badge-sm role-${session.user.role}`}

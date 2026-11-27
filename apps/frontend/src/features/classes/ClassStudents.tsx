@@ -236,6 +236,12 @@ export function ClassStudents({
                         <th scope="col" className="px-4 py-3 w-16">
                           STT
                         </th>
+                        <th scope="col" className="px-4 py-3 whitespace-nowrap">
+                          Mã SV
+                        </th>
+                        <th scope="col" className="px-4 py-3 whitespace-nowrap">
+                          Họ và tên
+                        </th>
                         <th scope="col" className="px-4 py-3">
                           Email sinh viên
                         </th>
@@ -248,7 +254,7 @@ export function ClassStudents({
                       {pagedStudents.length === 0 ? (
                         <tr>
                           <td
-                            colSpan={3}
+                            colSpan={5}
                             className="px-4 py-8 text-center text-xs text-slate-500"
                           >
                             Không tìm thấy sinh viên nào khớp với "{search}".
@@ -263,7 +269,13 @@ export function ClassStudents({
                             <td className="px-4 py-3 text-xs font-mono text-slate-400">
                               {startIndex + index + 1}
                             </td>
-                            <td className="px-4 py-3 font-medium text-slate-800 break-all">
+                            <td className="px-4 py-3 text-xs font-mono text-slate-600 whitespace-nowrap">
+                              {student.userCode || "—"}
+                            </td>
+                            <td className="px-4 py-3 font-medium text-slate-900 whitespace-nowrap">
+                              {student.fullName || "—"}
+                            </td>
+                            <td className="px-4 py-3 text-slate-700 break-all">
                               {student.email}
                             </td>
                             <td className="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">

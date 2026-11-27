@@ -84,20 +84,59 @@ function AdminClassList({ token }: { token: string }) {
         retry={() => void query.refetch()}
       />
       {!loading && !error && !items.length && <p>Chưa có lớp học.</p>}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {items.map((c) => (
-          <article className="form-card min-w-0" key={c.classId}>
-            <h2 className="break-words">{c.name}</h2>
-            <p>{c.taCount} trợ giảng được phân công</p>
-            <Link
-              className="btn btn-primary"
-              to={`/admin/classes/${encodeURIComponent(c.classId)}`}
-            >
-              Quản lý trợ giảng
-            </Link>
-          </article>
-        ))}
-      </div>
+      {!!items.length && (
+        <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-slate-700">
+              <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                <tr>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Tên lớp học
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Mã lớp
+                  </th>
+                  <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
+                    Trợ giảng phân công
+                  </th>
+                  <th
+                    scope="col"
+                    className="px-5 py-3.5 text-right whitespace-nowrap"
+                  >
+                    Thao tác
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((c) => (
+                  <tr
+                    key={c.classId}
+                    className="hover:bg-slate-50/70 transition-colors"
+                  >
+                    <td className="px-5 py-3.5 font-semibold text-slate-900">
+                      {c.name}
+                    </td>
+                    <td className="px-5 py-3.5 whitespace-nowrap font-mono text-xs text-slate-600">
+                      {c.classId}
+                    </td>
+                    <td className="px-5 py-3.5 whitespace-nowrap text-xs text-slate-600">
+                      {c.taCount} trợ giảng
+                    </td>
+                    <td className="px-5 py-3.5 whitespace-nowrap text-right">
+                      <Link
+                        className="inline-flex items-center px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors"
+                        to={`/admin/classes/${encodeURIComponent(c.classId)}`}
+                      >
+                        Quản lý trợ giảng
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
       <More
         list={{
           next,
@@ -257,15 +296,33 @@ function AdminClassTas({ token, classId }: { token: string; classId: string }) {
                   <caption>Danh sách trợ giảng của lớp</caption>
                   <thead>
                     <tr>
-                      <th scope="col">Email</th>
-                      <th scope="col">Ngày phân công</th>
+                      <th scope="col" className="whitespace-nowrap">
+                        Mã số
+                      </th>
+                      <th scope="col" className="whitespace-nowrap">
+                        Họ và tên
+                      </th>
+                      <th scope="col" className="whitespace-nowrap">
+                        Email
+                      </th>
+                      <th scope="col" className="whitespace-nowrap">
+                        Ngày phân công
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {items.map((ta) => (
                       <tr key={ta.userId}>
-                        <td className="break-all">{ta.email}</td>
-                        <td>{dateTime(ta.assignedAt)}</td>
+                        <td className="font-mono text-xs whitespace-nowrap">
+                          {ta.userCode || "—"}
+                        </td>
+                        <td className="whitespace-nowrap">
+                          {ta.fullName || "—"}
+                        </td>
+                        <td className="whitespace-nowrap">{ta.email}</td>
+                        <td className="whitespace-nowrap">
+                          {dateTime(ta.assignedAt)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
