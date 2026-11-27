@@ -296,16 +296,6 @@ were not restarted or stopped. No VPS changes.
 Rejected: No separate proposal rejected. No required checks were bypassed and no
 test/eval expectations were loosened.
 
-## 2026-11-23 — Simplify tool attribution
-
-Tool: Codex.
-
-Asked for: Use only Codex in the Tool field for Codex contributions.
-
-Changed: Simplified those Tool fields and recorded the convention in AGENTS.md.
-
-Kept: Existing attribution to other assistants and the user's current edits.
-
 ## 2026-11-23 — Student submissions and durable judge queue
 
 Tool: Codex.
@@ -1528,69 +1518,6 @@ changing the configured model or provider billing.
 
 Validation: 24 checker tests and backend typecheck passed with fake providers.
 
-## 2026-11-24 — Clarify review deduction display for passing submissions
-
-Tool: Codex.
-
-Changed: In the TA review table and inspection drawer, clarified the distinction
-between a constraint's configured penalty rule and the submission's actual applied
-deduction. Passing submissions display 0 đ applied deduction alongside the rule
-amount (quy định: -Xđ), while violations display the active deduction in red.
-Propagated optional decisionVerdict from listAll so reviewed items reflect their
-confirmed outcome.
-
-Rejected: Hardcoding penalty amounts regardless of verdict or altering existing
-review-queue contract item schemas.
-
-Validation: All 645 tests passed. Format check, lint, workspaces typecheck and
-frontend build passed.
-
-## 2026-11-24 — Partial Gemini 3.6 Flash dev evaluation
-
-Tool: Codex.
-
-Changed: Committed the actual Free-tier dev attempt, predictions, prompts/schema,
-provider metadata, scorer reports and cost arithmetic. Twenty calls yielded
-16 timeouts, three provider errors and one valid decision before HTTP 429.
-The other 27 semantic pairs were not called. Unknown usage/IDs remain null.
-
-Rejected: Presenting this as full model coverage, filling missing usage with zero,
-or enabling paid billing to continue. Free tariff is USD 0; invoice is unverified.
-
-Validation: Scorer exit 1: 0 wrongful, 43.24% recall, 45.10% unsure. All 645 tests
-and quality/build checks passed; artifact credential scan passed.
-
-## 2026-11-24 — Diagnose permanent provider rejection and preserve usage
-
-Tool: Codex.
-
-Changed: Classified permanent HTTP 400/401/403/404/410/422/429 as a closed CLI
-allowance, with explicit status and exit 3. Added response-ID/outcome progress.
-Typed provider failures retain returned metadata even for truncated responses;
-verdicts still fail to unsure. The old Flash-Lite run had 47 generic errors;
-subsequent diagnosis identified model availability HTTP 404.
-
-Rejected: Repeating permanently rejected calls, treating metadata lookup as proof
-of generation access, or fabricating missing request IDs/token usage.
-
-Validation: 50 fake/loopback regression tests and backend typecheck passed.
-
-## 2026-11-24 — Preserve rejected Flash-Lite run and manual rerun guide
-
-Tool: Codex.
-
-Changed: Retained the failed 2.5 Flash-Lite attempt with all 102 predictions,
-47 provider errors, zero provider IDs/usage and explicit failure diagnosis.
-Added a manual PowerShell guide with an explicit replacement model, bounded
-30-second timeout and separate terminal. Added Docker CLI coverage for one
-mocked 404 request, closed allowance and exit 3.
-
-Rejected: Calling rejected requests a successful model evaluation, editing
-historical predictions/labels, or treating untested replacement access as proven.
-
-Validation: 655 unit/HTTP tests, all quality/build checks and three Docker checks
-passed. Manual commands parse without execution; artifact credential scan passed.
-
 ## 2026-11-24 — UI header avatar dropdown and lab card contrast upgrade
 
 Tool: Codex.
@@ -1611,25 +1538,3 @@ the blind-grading contract requirement.
 Validation: 655 unit/HTTP tests passed. Prettier check, ESLint, backend and
 frontend typecheck, and Vite production build all succeeded with zero errors.
 
-## 2026-11-24 — Admin class TA assignment
-
-Tool: Codex.
-
-Asked for: Add an admin page to assign existing TAs to classes.
-
-Changed: Added admin-only class lists/details, paginated TA rosters and
-transactional email assignment using existing memberships. Added the admin
-interface, navigation and safe login return paths. Duplicate assignments preserve
-the original timestamp; current admin and target TA roles are locked through
-commit. No migration or account creation is needed.
-
-Rejected: Trusting client roles/class IDs, changing account roles during
-assignment and automatic POST retries. Fixed empty-query probes to use raw HTTP
-because fetch strips the trailing question mark, keeping the same 400 assertions.
-The UI smoke initially waited for an empty form's disabled submit button; fixed
-the harness to fill the input before waiting for submission availability.
-
-Validation: 736 unit/HTTP tests and 110 PostgreSQL tests passed, including 13
-admin database cases. Lint, format, typechecks and both builds passed. Isolated
-Chrome UI checks passed with a synthetic API at 390px; no screenshots or live
-model calls. Concurrent frontend/log changes were preserved.
