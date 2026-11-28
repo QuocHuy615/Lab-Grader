@@ -1,0 +1,35 @@
+@media (max-width: 600px) {
+  .app-topbar {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-inline: 16px;
+  }
+
+  .topbar-left {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .topbar-breadcrumb {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .app-topbar .topbar-right {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    gap: 12px;
+  }
+
+  .app-topbar .topbar-user-badge {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-topbar .topbar-email {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,0 +1,806 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ChangeEvent,
+} from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useAuth } from "../../auth/AuthProvider";
+import { ApiError } from "../../../services";
+import {
+  useMutationSubmitCode,
+  useQueryLabs,
+  useQuerySubmission,
+} from "../../../hooks";
+import type { SubmissionReceipt } from "../types";
+import type { LabSummary } from "../../catalog/types";
+import { SelectDropdown } from "@/components/ui/select-dropdown";
+import { PublishedGradeCard, SubmissionResult } from "../SubmissionResult";
+
+interface StoredSubmission {
+  submissionId: string;
+  labId: string;
+  submittedAt: string;
+  status: string;
+  verdict?: string;
+}
+
+function getStoredSubmissions(
+  userId?: string,
+): Record<string, StoredSubmission> {
+  try {
+    const key = `leetkob_submissions_${userId || "student"}`;
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveStoredSubmission(
+  userId: string | undefined,
+  sub: StoredSubmission,
+) {
+  try {
+    const key = `leetkob_submissions_${userId || "student"}`;
+    const all = getStoredSubmissions(userId);
+    all[sub.labId] = sub;
+    localStorage.setItem(key, JSON.stringify(all));
+  } catch {
+    // ignore
+  }
+}
+
+const statuses: Record<string, { label: string; class: string }> = {
+  queued: { label: "Đang chờ chấm", class: "status-queued" },
+  running: { label: "Đang biên dịch & chấm Sandbox", class: "status-running" },
+  completed: { label: "Đã có kết quả chấm test", class: "status-completed" },
+  failed: { label: "Xử lý thất bại", class: "status-failed" },
+};
+
+const SAMPLE_CODE = `// LeeTKOB Solution C++17
+#include <iostream>
+#include <vector>
+#include <numeric>
+
+int main() {
+    std::ios_base::sync_with_stdio(false);
+    std::cin.tie(NULL);
+
+    int n;
+    if (!(std::cin >> n)) return 0;
+
+    std::vector<long long> a(n);
+    long long sum = 0;
+    for (int i = 0; i < n; ++i) {
+        std::cin >> a[i];
+        sum += a[i];
+    }
+
+    std::cout << sum << "\\n";
+    return 0;
+}
+`;
+
+export function SubmissionsPage() {
+  const { session } = useAuth();
+  const location = useLocation();
+
+  if (!session) {
+    return (
+      <div className="submission-auth-guard">
+        <div className="auth-guard-card">
+          <div className="guard-icon">
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+            >
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" y1="12" x2="3" y2="12" />
+            </svg>
+          </div>
+          <h2>Yêu cầu đăng nhập Sinh viên</h2>
+          <p>
+            Bạn cần đăng nhập bằng tài khoản Sinh viên để nộp bài làm C++ và
+            nhận mã biên nhận.
+          </p>
+          <Link
+            to="/login"
+            state={{ returnTo: location.pathname + location.search }}
+            className="btn btn-primary btn-lg"
+          >
+            Đến trang đăng nhập →
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (session.user.role !== "student") {
+    return (
+      <div className="submission-auth-guard">
+        <div className="auth-guard-card">
+          <div className="guard-icon warning">
+            <svg
+              width="48"
+              height="48"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.75"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+          </div>
+          <h2>Dành cho tài khoản Sinh viên</h2>
+          <p>
+            Tài khoản hiện tại của bạn là{" "}
+            <strong>{session.user.role.toUpperCase()}</strong>. Chức năng nộp
+            bài thi được cấu hình riêng cho sinh viên thực hành.
+          </p>
+          <Link to="/labs" className="btn btn-outline">
+            Quay lại trang quản lý lab
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return <SubmissionForm key={session.token} token={session.token} />;
+}
+
+function SubmissionForm({ token }: { token: string }) {
+  const auth = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [labId, setLabId] = useState(params.get("labId") ?? "");
+  const [source, setSource] = useState("");
+  const [trackedId, setTrackedId] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
+  const [fileBusy, setFileBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [trackingError, setTrackingError] = useState("");
+  const [manualLabInput, setManualLabInput] = useState(false);
+  const [savedSubmissions, setSavedSubmissions] = useState<
+    Record<string, StoredSubmission>
+  >(() => getStoredSubmissions(auth.session?.user.userId));
+  const receiptPanel = useRef<HTMLDivElement | null>(null);
+  const autoScrollOnReceipt = useRef(false);
+  const bytes = new TextEncoder().encode(source).byteLength;
+
+  const labsQuery = useQueryLabs(token);
+  const labs: LabSummary[] = labsQuery.data?.items ?? [];
+  const loadingLabs = labsQuery.isLoading;
+
+  const submitMutation = useMutationSubmitCode();
+  const trackedQuery = useQuerySubmission(trackedId, token, {
+    enabled: Boolean(trackedId),
+    pollWhenPending: true,
+  });
+
+  const busy = fileBusy || submitMutation.isPending || trackedQuery.isFetching;
+
+  function revealReceipt() {
+    receiptPanel.current?.focus({ preventScroll: true });
+    receiptPanel.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  }
+
+  function handleSelectLab(selectedId: string) {
+    setLabId(selectedId);
+    setParams({ labId: selectedId });
+    setError("");
+    setTrackingError("");
+    const stored = savedSubmissions[selectedId];
+    if (stored) {
+      setReceipt({
+        submissionId: stored.submissionId,
+        labId: stored.labId,
+        language: "cpp17",
+        status: stored.status as SubmissionReceipt["status"],
+        submittedAt: stored.submittedAt,
+      });
+      setTrackedId(stored.submissionId);
+    } else {
+      setTrackedId(null);
+      setReceipt(null);
+    }
+  }
+
+  // Select initial lab once labs finish loading
+  useEffect(() => {
+    if (!labs.length) return;
+    const initialLab = params.get("labId") || labs[0].labId;
+    if (initialLab && !labId) {
+      handleSelectLab(initialLab);
+    } else if (labId && !receipt && !trackedId) {
+      handleSelectLab(labId);
+    }
+  }, [labs]);
+
+  // Sync tracked submission updates from React Query into receipt & local storage
+  useEffect(() => {
+    const next = trackedQuery.data;
+    if (!next) return;
+    setReceipt(next);
+    setTrackingError("");
+    const updated: StoredSubmission = {
+      submissionId: next.submissionId,
+      labId: next.labId,
+      submittedAt: next.submittedAt,
+      status: next.status,
+      verdict: next.result?.verdict,
+    };
+    saveStoredSubmission(auth.session?.user.userId, updated);
+    setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
+  }, [trackedQuery.data]);
+
+  // Handle query errors while polling/fetching submission
+  useEffect(() => {
+    if (!trackedQuery.isError) return;
+    const failure = trackedQuery.error;
+    if (failure instanceof ApiError) {
+      if (failure.status === 403 || failure.status === 404) {
+        setReceipt(null);
+      }
+    }
+    setTrackingError(
+      "Tự động cập nhật đã dừng. Hãy nhấn Tra cứu ngay để tải lại kết quả.",
+    );
+  }, [trackedQuery.isError, trackedQuery.error]);
+
+  // Reveal a newly received/looked-up submission once on explicit action. Poll updates
+  // or passive lab browsing must not pull the student away or jump the viewport.
+  useEffect(() => {
+    if (receipt?.submissionId && autoScrollOnReceipt.current) {
+      revealReceipt();
+      autoScrollOnReceipt.current = false;
+    }
+  }, [receipt?.submissionId]);
+
+  function report(error: unknown, submitting = false) {
+    if (error instanceof ApiError) {
+      const message =
+        error.status === 409
+          ? "Bài lab chưa mở nhận bài hoặc đã quá hạn chót nộp bài (Deadline)."
+          : error.status === 404
+            ? "Không tìm thấy mã lab hoặc bạn không có quyền xem bài nộp này."
+            : error.status === 400 || error.status === 413
+              ? "Vui lòng kiểm tra mã lab, mã bài nộp và mã nguồn UTF-8 tối đa 64 KiB."
+              : error.message;
+      setError(message);
+    } else {
+      setError(
+        submitting
+          ? "Chưa xác nhận được máy chủ đã nhận bài. Không tự động gửi lại; vui lòng kiểm tra kết nối mạng."
+          : "Không thể tải trạng thái bài nộp. Vui lòng thử lại.",
+      );
+    }
+  }
+
+  async function upload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setError("");
+    if (file.size > 65_536) {
+      setError("Dung lượng file vượt quá giới hạn 64 KiB.");
+      return;
+    }
+    setFileBusy(true);
+    try {
+      const text = new TextDecoder("utf-8", {
+        fatal: true,
+        ignoreBOM: true,
+      }).decode(await file.arrayBuffer());
+      if (text.includes("\0")) throw new Error("NUL");
+      setSource(text);
+    } catch {
+      setError(
+        "File tải lên phải là mã nguồn UTF-8 hợp lệ và không chứa ký tự NUL.",
+      );
+    } finally {
+      setFileBusy(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    if (!/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId.trim())) {
+      setError("Mã bài lab không hợp lệ (định dạng đúng: lab-...).");
+      return;
+    }
+    if (
+      !source.trim() ||
+      bytes > 65_536 ||
+      /[\uD800-\uDFFF]/u.test(source) ||
+      source.includes("\0")
+    ) {
+      setError("Mã nguồn phải là chuỗi UTF-8 không rỗng, tối đa 64 KiB.");
+      return;
+    }
+    setTrackingError("");
+    autoScrollOnReceipt.current = true;
+    try {
+      const result = await submitMutation.mutateAsync({
+        labId: labId.trim(),
+        source,
+      });
+      setReceipt(result);
+      setTrackedId(result.submissionId);
+      const newStored: StoredSubmission = {
+        submissionId: result.submissionId,
+        labId: result.labId,
+        submittedAt: result.submittedAt,
+        status: result.status,
+      };
+      saveStoredSubmission(auth.session?.user.userId, newStored);
+      setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
+    } catch (err) {
+      report(err, true);
+      if (receipt)
+        setTrackingError(
+          "Tự động cập nhật đã dừng. Bạn có thể tra cứu lại mã bài đã nhận.",
+        );
+    }
+  }
+
+  return (
+    <div className="submission-workspace">
+      <header className="page-header">
+        <span className="eyebrow">CỔNG NỘP BÀI THỰC HÀNH</span>
+        <h1>Nộp bài mã nguồn C++17</h1>
+        <p className="page-description">
+          Nhập mã lab do Trợ giảng cung cấp, dán code hoặc tải file{" "}
+          <code>.cpp</code> lên để chấm tự động qua Docker Sandbox.
+        </p>
+      </header>
+
+      {/* Student Labs Overview */}
+      <section className="form-card student-labs-section">
+        <div className="card-top-bar">
+          <div>
+            <h2>Danh sách Bài Lab của bạn</h2>
+            <p className="page-description">
+              Theo dõi tình trạng nộp bài và xem kết quả trực tiếp không cần
+              nhập mã tra cứu.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            {loadingLabs && (
+              <span className="review-muted">Đang tải danh sách bài lab…</span>
+            )}
+            <Link to="/submissions/history" className="btn btn-outline btn-sm">
+              Lịch sử bài nộp
+            </Link>
+          </div>
+        </div>
+
+        {labs.length > 0 ? (
+          <div className="student-labs-grid">
+            {labs.map((item) => {
+              const sub = savedSubmissions[item.labId];
+              const isSelected = labId === item.labId;
+              return (
+                <div
+                  key={item.labId}
+                  className={`student-lab-card ${isSelected ? "selected" : ""}`}
+                >
+                  <div className="student-lab-header">
+                    <div>
+                      <h3 className="student-lab-title">{item.title}</h3>
+                      <div className="student-lab-meta">
+                        <span>
+                          Lớp: <strong>{item.className}</strong>
+                        </span>
+                        {(item.creatorCode ||
+                          item.creatorName ||
+                          item.createdBy) && (
+                          <span>
+                            GV:{" "}
+                            <strong className="font-medium text-slate-700">
+                              {item.creatorCode && item.creatorName
+                                ? `${item.creatorCode} · ${item.creatorName}`
+                                : item.creatorCode ||
+                                  item.creatorName ||
+                                  item.createdBy}
+                            </strong>
+                          </span>
+                        )}
+                        <span>
+                          Hạn nộp:{" "}
+                          {new Date(item.deadline).toLocaleString("vi-VN")}
+                        </span>
+                      </div>
+                    </div>
+                    <div>
+                      {sub ? (
+                        <span
+                          className={`submission-status-pill ${
+                            sub.verdict === "AC"
+                              ? "verdict-ac"
+                              : sub.verdict === "WA" || sub.verdict === "CE"
+                                ? "verdict-wa"
+                                : sub.status === "completed"
+                                  ? "submitted"
+                                  : "queued"
+                          }`}
+                        >
+                          {sub.verdict
+                            ? `Đã nộp • ${sub.verdict}`
+                            : sub.status === "completed"
+                              ? "Đã nộp • Xong"
+                              : "Đã nộp • Đang chấm"}
+                        </span>
+                      ) : (
+                        <span className="submission-status-pill unsubmitted">
+                          Chưa nộp bài
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="student-lab-footer">
+                    {sub ? (
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() => {
+                          autoScrollOnReceipt.current = true;
+                          handleSelectLab(item.labId);
+                        }}
+                      >
+                        {isSelected
+                          ? "Đang xem kết quả"
+                          : "Xem kết quả bài nộp"}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => {
+                          autoScrollOnReceipt.current = false;
+                          handleSelectLab(item.labId);
+                        }}
+                      >
+                        Nộp bài giải ngay
+                      </button>
+                    )}
+                    <Link
+                      to={`/labs/${encodeURIComponent(item.labId)}`}
+                      className="catalog-muted"
+                    >
+                      Xem chi tiết đề →
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : !loadingLabs ? (
+          <p className="review-muted">
+            Hiện chưa có bài lab nào đang mở trong các lớp bạn tham gia.
+          </p>
+        ) : null}
+      </section>
+
+      <div className="submission-grid">
+        {/* Left column: Submit code */}
+        <div className="submission-main">
+          <form className="form-card submission-card" onSubmit={submit}>
+            {savedSubmissions[labId] && (
+              <div className="submission-history-banner">
+                <div>
+                  <strong>Bạn đã nộp bài cho lab này</strong> (
+                  {new Date(savedSubmissions[labId].submittedAt).toLocaleString(
+                    "vi-VN",
+                  )}
+                  ). Kết quả chấm tự động hiển thị bên cạnh.
+                </div>
+                <span className="badge-pill">Đã lưu tự động</span>
+              </div>
+            )}
+
+            <div className="card-top-bar">
+              <div className="editor-file-badge">
+                <span className="file-icon">&lt;/&gt;</span>
+                <span className="file-title">main.cpp</span>
+                <span className="compiler-tag">g++ 12 • -std=c++17 -O2</span>
+              </div>
+              <button
+                type="button"
+                className="btn-link-action"
+                onClick={() => setSource(SAMPLE_CODE)}
+              >
+                + Tải code mẫu
+              </button>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="submission-lab">Bài thực hành (Lab)</label>
+              {labs.length > 0 && !manualLabInput ? (
+                <SelectDropdown
+                  id="submission-lab"
+                  ariaLabel="Bài thực hành (Lab)"
+                  value={labId}
+                  onChange={handleSelectLab}
+                  disabled={busy}
+                  placeholder="-- Chọn bài lab từ danh sách --"
+                  options={labs.map((l) => ({
+                    value: l.labId,
+                    label: `${l.title} (${l.className})${
+                      savedSubmissions[l.labId] ? " [Đã nộp]" : " [Chưa nộp]"
+                    }`,
+                  }))}
+                />
+              ) : (
+                <input
+                  id="submission-lab"
+                  className="font-mono"
+                  value={labId}
+                  onChange={(event) => {
+                    setLabId(event.target.value);
+                    setParams({ labId: event.target.value });
+                  }}
+                  placeholder="ví dụ: lab-example-01"
+                  required
+                  disabled={busy}
+                />
+              )}
+              <div
+                style={{
+                  marginTop: "6px",
+                  display: "flex",
+                  gap: "12px",
+                  fontSize: "0.8125rem",
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn-link-action"
+                  onClick={() => setManualLabInput(!manualLabInput)}
+                >
+                  {manualLabInput
+                    ? "← Chọn từ danh sách bài lab"
+                    : "Tự nhập mã lab thủ công..."}
+                </button>
+                {/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId.trim()) && (
+                  <Link to={`/labs/${encodeURIComponent(labId.trim())}`}>
+                    Xem đề bài và ràng buộc →
+                  </Link>
+                )}
+              </div>
+            </div>
+
+            <div className="file-upload-zone">
+              <input
+                id="submission-file"
+                type="file"
+                accept=".cpp,.cc,.cxx,.txt"
+                onChange={upload}
+                disabled={busy}
+                className="hidden-file-input"
+              />
+              <label htmlFor="submission-file" className="file-upload-label">
+                <svg
+                  width="24"
+                  height="24"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>
+                  Kéo thả file C++ vào đây hoặc{" "}
+                  <strong>nhấn để chọn file</strong>
+                </span>
+                <span className="upload-hint">
+                  Hỗ trợ .cpp, .cc, .cxx (Tối đa 64 KiB)
+                </span>
+              </label>
+            </div>
+
+            <div className="form-group">
+              <div className="source-label-row">
+                <label htmlFor="submission-source">
+                  Trình soạn thảo mã nguồn
+                </label>
+                <span
+                  className={`byte-counter ${bytes > 65536 ? "byte-overflow" : ""}`}
+                >
+                  {bytes.toLocaleString("vi-VN")} / 65.536 byte UTF-8
+                </span>
+              </div>
+              <div className="editor-frame">
+                <textarea
+                  id="submission-source"
+                  className="code-editor-area"
+                  rows={15}
+                  spellCheck={false}
+                  placeholder="// Nhập hoặc dán toàn bộ mã nguồn bài giải C++ vào đây...&#10;#include <iostream>&#10;&#10;int main() {&#10;    std::cout << 42 << std::endl;&#10;    return 0;&#10;}"
+                  value={source}
+                  onChange={(event) => setSource(event.target.value)}
+                  disabled={busy}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="submission-notice-box">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="16" x2="12" y2="12" />
+                <line x1="12" y1="8" x2="12.01" y2="8" />
+              </svg>
+              <p>
+                Mã nguồn sẽ được biên dịch và chạy trong Docker Sandbox cô lập.
+                Hệ thống tự động loại bỏ thông tin cá nhân và chú thích trước
+                khi chuyển cho mô hình AI kiểm tra ràng buộc thuật toán.
+              </p>
+            </div>
+
+            {error && (
+              <div className="auth-alert error" role="alert">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="8" x2="12" y2="12" />
+                  <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              className="btn btn-primary btn-lg btn-block"
+              type="submit"
+              disabled={busy || !source.trim() || bytes > 65_536}
+            >
+              {busy ? (
+                <>
+                  <span className="spinner" />
+                  <span>Đang gửi mã nguồn lên hệ thống…</span>
+                </>
+              ) : (
+                <>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  >
+                    <polyline points="16 18 22 12 16 6" />
+                    <polyline points="8 6 2 12 8 18" />
+                  </svg>
+                  <span>Nộp bài</span>
+                </>
+              )}
+            </button>
+            {receipt && (
+              <button
+                type="button"
+                className="btn btn-outline btn-block"
+                onClick={revealReceipt}
+              >
+                Xem biên nhận và kết quả
+              </button>
+            )}
+          </form>
+        </div>
+
+        {/* Right column: Status & Lookup */}
+        <div className="submission-sidebar">
+          {receipt ? (
+            <div
+              className="form-card receipt-card"
+              role="status"
+              aria-label="Biên nhận bài nộp"
+              ref={receiptPanel}
+              tabIndex={-1}
+            >
+              <div className="receipt-header">
+                <span className="receipt-badge">BIÊN NHẬN BÀI NỘP</span>
+                <span
+                  className={`status-pill ${statuses[receipt.status]?.class ?? ""}`}
+                >
+                  {statuses[receipt.status]?.label ?? receipt.status}
+                </span>
+              </div>
+
+              <div className="receipt-details">
+                <div className="receipt-item">
+                  <span className="receipt-label">Thời điểm nhận:</span>
+                  <span className="receipt-value">
+                    {new Date(receipt.submittedAt).toLocaleString("vi-VN")}
+                  </span>
+                </div>
+              </div>
+
+              <div className="receipt-tip">
+                <p>
+                  ✓ Hệ thống đã <strong>tự động lưu bài nộp</strong> này vào tài
+                  khoản của bạn. Lần tới khi bạn mở bài lab này, kết quả sẽ tự
+                  động hiển thị mà không cần tra cứu lại bằng mã.
+                </p>
+              </div>
+              {receipt.result && <SubmissionResult result={receipt.result} />}
+              {receipt.publishedGrade && (
+                <PublishedGradeCard grade={receipt.publishedGrade} />
+              )}
+              {(receipt.status === "queued" || receipt.status === "running") &&
+                !trackingError && (
+                  <p className="submission-tracking">
+                    Tự động cập nhật mỗi 2 giây. Không cần nộp lại bài.
+                  </p>
+                )}
+              {receipt.status === "failed" && (
+                <p className="submission-failure">
+                  Quá trình chấm gặp lỗi hệ thống. Đây không phải verdict bài
+                  làm. Hãy liên hệ TA và cung cấp mã bài nộp.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="form-card receipt-placeholder">
+              <div className="ph-icon">
+                <svg
+                  width="36"
+                  height="36"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                >
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                  <polyline points="10 9 9 9 8 9" />
+                </svg>
+              </div>
+              <h3>Biên nhận nộp bài</h3>
+              <p>
+                Sau khi nộp thành công, trạng thái chấm và kết quả sẽ xuất hiện
+                tại đây.
+              </p>
+            </div>
+          )}
+
+          {trackingError && (
+            <p className="submission-tracking-error" role="alert">
+              {trackingError}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

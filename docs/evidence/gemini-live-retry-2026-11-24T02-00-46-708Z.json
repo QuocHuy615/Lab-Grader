@@ -1,0 +1,70 @@
+{
+  "kind": "single-live-Gemini-retry",
+  "performedAt": "2026-11-24T02:00:46.708Z",
+  "requestedModel": "gemini-3.8-flash",
+  "httpStatus": 503,
+  "requestAttempts": 1,
+  "syntheticDataOnly": true,
+  "scope": "Provider and semantic guardrails only; not queue, database or dev-set evaluation.",
+  "report": {
+    "decisions": [
+      {
+        "constraintId": "C1",
+        "verdict": "unsure",
+        "evidence": [],
+        "reason": "provider-error",
+        "explanation": ""
+      }
+    ],
+    "calls": [
+      {
+        "constraintId": "C1",
+        "input": {
+          "statement": "Read integer n and print the sum from 1 to n. The solution must use recursion.",
+          "constraint": {
+            "constraintId": "C1",
+            "text": "Use recursion to calculate the sum."
+          },
+          "code": [
+            {
+              "line": 1,
+              "text": "#include <iostream>"
+            },
+            {
+              "line": 2,
+              "text": "int main() {"
+            },
+            {
+              "line": 3,
+              "text": "  int n; std::cin >> n; int total = 0;"
+            },
+            {
+              "line": 4,
+              "text": "  for (int i = 1; i <= n; ++i) total += i;"
+            },
+            {
+              "line": 5,
+              "text": "  std::cout << total;"
+            },
+            {
+              "line": 6,
+              "text": "}"
+            },
+            {
+              "line": 7,
+              "text": ""
+            }
+          ]
+        },
+        "metadata": {
+          "requestId": null,
+          "model": null,
+          "inputTokens": null,
+          "outputTokens": null
+        },
+        "elapsedMs": 1485,
+        "outcome": "provider-error"
+      }
+    ]
+  }
+}
