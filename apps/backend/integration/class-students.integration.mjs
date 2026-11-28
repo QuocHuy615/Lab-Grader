@@ -157,7 +157,9 @@ test("TA sees only current student accounts and only whitelisted identity fields
   );
   assert.deepEqual(Object.keys(r.body.items[0]).sort(), [
     "email",
+    "fullName",
     "joinedAt",
+    "userCode",
     "userId",
   ]);
   assert.equal(r.body.nextCursor, null);

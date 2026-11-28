@@ -114,7 +114,7 @@ before(async () => {
 beforeEach(async () => {
   assert.match(databaseName, /^leetkob_test_[a-f0-9]{24}$/);
   await admin.query(
-    "TRUNCATE leetkob.review_events,leetkob.review_decisions,leetkob.judge_results,leetkob.judge_jobs,leetkob.submissions RESTART IDENTITY",
+    "TRUNCATE leetkob.published_grades,leetkob.review_events,leetkob.review_decisions,leetkob.judge_results,leetkob.judge_jobs,leetkob.submissions RESTART IDENTITY",
   );
 });
 after(async () => {

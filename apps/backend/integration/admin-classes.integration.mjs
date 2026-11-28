@@ -125,6 +125,8 @@ test("assignment persists once, retains timestamp and grants TA catalog access",
     assert.deepEqual(Object.keys(first.body.ta).sort(), [
       "assignedAt",
       "email",
+      "fullName",
+      "userCode",
       "userId",
     ]);
     const second = await assign();

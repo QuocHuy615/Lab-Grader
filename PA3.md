@@ -11,13 +11,13 @@
 
 These accounts hold synthetic test data only and are intentionally provided for grading on the public deployment (with API spending cap enforced on the server).
 
-| Role | Code | Email | Password | Class(es) |
-| --- | --- | --- | --- | --- |
-| Admin | `AD001` | `admin@leetkob.test` | `<TODO: public-demo-password>` | — |
-| TA 1 | `GV001` | `ta1@leetkob.test` | `<TODO: public-demo-password>` | `class-pa3-a`, `class-pa3-c` |
-| TA 2 | `GV002` | `ta2@leetkob.test` | `<TODO: public-demo-password>` | `class-pa3-b` |
-| Student 1 | `23120001` | `student1@leetkob.test` | `<TODO: public-demo-password>` | `class-pa3-a` |
-| Student 2 | `23120002` | `student2@leetkob.test` | `<TODO: public-demo-password>` | `class-pa3-a` |
+| Role      | Code       | Email                   | Password                       | Class(es)                    |
+| --------- | ---------- | ----------------------- | ------------------------------ | ---------------------------- |
+| Admin     | `AD001`    | `admin@leetkob.test`    | `<TODO: public-demo-password>` | —                            |
+| TA 1      | `GV001`    | `ta1@leetkob.test`      | `<TODO: public-demo-password>` | `class-pa3-a`, `class-pa3-c` |
+| TA 2      | `GV002`    | `ta2@leetkob.test`      | `<TODO: public-demo-password>` | `class-pa3-b`                |
+| Student 1 | `23120001` | `student1@leetkob.test` | `<TODO: public-demo-password>` | `class-pa3-a`                |
+| Student 2 | `23120002` | `student2@leetkob.test` | `<TODO: public-demo-password>` | `class-pa3-a`                |
 
 ## 3. Repository, Tag, and CI Run
 
