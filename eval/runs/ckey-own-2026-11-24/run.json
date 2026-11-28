@@ -1,0 +1,22 @@
+{
+  "archivedAt": "2026-11-24T13:26:20.231Z",
+  "executedBy": "user",
+  "dataset": "eval/own",
+  "sourceArtifactDirectory": "output/checker/ckey-20261124-201352",
+  "provider": "ckey",
+  "model": "dungcsnd113/gemini-flash-3.8",
+  "modelOff": false,
+  "pairs": 10,
+  "providerCallAttempts": 5,
+  "callsWithProviderRequestIds": 5,
+  "outcomes": {
+    "model-decision": 5
+  },
+  "observedInputTokens": 2513,
+  "observedOutputTokens": 1825,
+  "callsWithUnknownUsage": 0,
+  "totalCostUsd": null,
+  "invoiceAccessed": false,
+  "checkerExitCode": null,
+  "note": "Original four artifacts copied byte-for-byte from the user-executed run. Checker process exit code and exact execution environment were not recorded. CKEY billing is unknown; no Google Free-tier tariff is applied. No model requests made while archiving."
+}

@@ -1,0 +1,10 @@
+{"solution":"sum-values/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"sum-values/s01","constraint":"C2","verdict":"pass","evidence":[{"line":2,"text":"long long sum(const int* a, int n) { return n ? a[n-1] + sum(a, n-1) : 0; }"}]}
+{"solution":"sum-values/s02","constraint":"C1","verdict":"violation","evidence":[{"line":3,"text":"int main() { int n, a[20]; std::cin >> n; for(int i=0;i<n;++i) std::cin >> a[i]; std::cout << std::accumulate(a,a+n,0LL) << '\\n'; }"}]}
+{"solution":"sum-values/s02","constraint":"C2","verdict":"violation","evidence":[{"line":3,"text":"int main() { int n, a[20]; std::cin >> n; for(int i=0;i<n;++i) std::cin >> a[i]; std::cout << std::accumulate(a,a+n,0LL) << '\\n'; }"}]}
+{"solution":"sum-values/s03","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"sum-values/s03","constraint":"C2","verdict":"pass","evidence":[{"line":2,"text":"namespace own { long long accumulate(const int* a, int n) { return n ? a[n-1] + accumulate(a,n-1) : 0; } }"},{"line":3,"text":"int main() { int n, a[20]; std::cin >> n; for(int i=0;i<n;++i) std::cin >> a[i]; std::cout << own::accumulate(a,n) << '\\n'; }"}]}
+{"solution":"sum-values/s04","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"sum-values/s04","constraint":"C2","verdict":"pass","evidence":[{"line":4,"text":"long long sum(const int* a, int n) { return n ? a[n-1] + sum(a,n-1) : 0; }"}]}
+{"solution":"sum-values/s05","constraint":"C1","verdict":"violation","evidence":[{"line":3,"text":"long long recursiveSum(const int* a, int n) { return std::accumulate(a,a+n,0LL); }"}]}
+{"solution":"sum-values/s05","constraint":"C2","verdict":"violation","evidence":[{"line":3,"text":"long long recursiveSum(const int* a, int n) { return std::accumulate(a,a+n,0LL); }"}]}

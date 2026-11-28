@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: [pa2]
+    tags: [pa2, pa3]
   pull_request:
 
 permissions:
@@ -26,3 +26,89 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run ${{ matrix.check }}
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+  database:
+    name: database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:init
+      - run: npm run db:up
+      - run: npm run db:migrate
+      - run: npm run db:check
+      - run: npm run test:db
+      - if: always()
+        run: docker compose --env-file .env.database down
+
+  judge-image:
+    name: judge-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run judge:build
+      - run: npm run test:judge-image
+      - run: npm run test:docker-containers
+      - run: npm run test:sandbox
+      - run: npm run test:attacks
+      - run: npm run test:orphans
+      - run: npm run test:hard-rules
+      - run: npm run test:source-preparation
+
+  worker-docker:
+    name: worker-docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run db:init
+      - run: npm run db:up
+      - run: npm run db:migrate
+      - run: npm run judge:build
+      - run: npm run test:worker-docker
+      - if: always()
+        run: docker compose --env-file .env.database down
+
+  checker:
+    name: checker-model-off
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run judge:build
+      - run: npm run checker:build
+      - run: npm run test:checker

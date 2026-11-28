@@ -1,0 +1,8 @@
+[
+  { "id": "C1", "text": "Do not call `std::accumulate`.", "deduction": 2 },
+  {
+    "id": "C2",
+    "text": "Compute the sum with a recursive function written by you. A library reduction or iterative summation does not satisfy this constraint.",
+    "deduction": 3
+  }
+]

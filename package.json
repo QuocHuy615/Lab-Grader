@@ -1,19 +1,46 @@
 {
   "name": "lab-grader",
   "version": "1.0.0",
-  "description": "LeeTKOB backend for C++ lab grading and constraint review",
+  "description": "LeeTKOB frontend and modular backend workspace",
   "type": "module",
   "private": true,
-  "main": "dist/index.js",
   "scripts": {
-    "dev": "tsx src/index.ts",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "start": "node dist/index.js",
+    "dev": "npm run dev --workspace @leetkob/backend",
+    "dev:all": "concurrently --kill-others --names backend,frontend,worker \"npm run dev:backend\" \"npm run dev:frontend\" \"npm run worker:dev\"",
+    "build": "npm run build --workspaces",
+    "typecheck": "npm run typecheck --workspaces",
+    "start": "npm run start --workspace @leetkob/backend",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --import tsx --test"
+    "test": "npm run test --workspace @leetkob/backend",
+    "test:admin-ui": "node apps/frontend/smoke/admin-classes.smoke.mjs",
+    "judge:build": "docker build --tag leetkob-judge:cpp17 docker/judge",
+    "test:judge-image": "node --test apps/backend/sandbox/image.smoke.mjs",
+    "test:docker-containers": "node --import tsx --test apps/backend/sandbox/containers.smoke.mjs",
+    "test:sandbox": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/limit.smoke.mjs apps/backend/sandbox/judge.smoke.mjs",
+    "test:attacks": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/attacks.smoke.mjs",
+    "test:orphans": "node --import tsx --test apps/backend/sandbox/orphans.smoke.mjs",
+    "test:hard-rules": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/hard-rules.smoke.mjs",
+    "test:source-preparation": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/source-preparation.smoke.mjs",
+    "worker:dev": "node --import tsx apps/backend/src/worker/index.ts",
+    "worker": "node apps/backend/dist/worker/index.js",
+    "checker": "node --import tsx apps/backend/src/checker/dataset.cli.ts",
+    "checker:build": "docker build -f docker/checker/Dockerfile -t leetkob-checker:pa3 .",
+    "test:checker": "node --import tsx --test --test-concurrency=1 apps/backend/sandbox/checker.smoke.mjs",
+    "test:worker-docker": "node --import tsx --test apps/backend/integration/worker.docker.mjs",
+    "db:init": "node scripts/init-db.mjs",
+    "db:up": "docker compose --env-file .env.database up -d --wait db",
+    "db:down": "docker compose --env-file .env.database stop db",
+    "db:migrate": "node --import tsx scripts/db-cli.mjs migrate",
+    "db:check": "node --import tsx scripts/db-cli.mjs check",
+    "db:seed": "node --import tsx scripts/seed-db.mjs",
+    "test:db": "npm run test:db --workspace @leetkob/backend",
+    "dev:backend": "npm run dev --workspace @leetkob/backend",
+    "dev:frontend": "npm run dev --workspace @leetkob/frontend",
+    "build:backend": "npm run build --workspace @leetkob/backend",
+    "build:frontend": "npm run build --workspace @leetkob/frontend",
+    "preview:frontend": "npm run preview --workspace @leetkob/frontend"
   },
   "repository": {
     "type": "git",
@@ -28,8 +55,8 @@
   "homepage": "https://github.com/QuocHuy615/Lab-Grader#readme",
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/express": "^5.0.6",
     "@types/node": "^26.6.6",
+    "concurrently": "10.0.7",
     "eslint": "^10.14.0",
     "globals": "^17.14.0",
     "prettier": "^3.9.10",
@@ -37,7 +64,11 @@
     "typescript": "~6.0.0",
     "typescript-eslint": "^8.72.1"
   },
-  "dependencies": {
-    "express": "^5.3.0"
+  "workspaces": [
+    "apps/backend",
+    "apps/frontend"
+  ],
+  "engines": {
+    "node": ">=22.12.0 <23"
   }
 }

@@ -1,4 +1,8 @@
 node_modules/
-dist/
+**/dist/
 coverage/
 package-lock.json
+eval/official/
+
+# Preserve original user-run evaluation artifacts byte-for-byte.
+eval/runs/ckey-*/

@@ -1,0 +1,753 @@
+{
+  "modelOff": false,
+  "solutions": 47,
+  "pairs": 102,
+  "calls": 47,
+  "decisions": [
+    {
+      "solution": "binary-search/s01",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "binary-search/s01",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "binary-search/s02",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "binary-search/s02",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "binary-search/s03",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "binary-search/s03",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "binary-search/s04",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "binary-search/s04",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "binary-search/s05",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "binary-search/s05",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "binary-search/s06",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "binary-search/s06",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "binary-search/s07",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "binary-search/s07",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s01",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "dynamic-array/s01",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s01",
+      "constraint": "C3",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s02",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "dynamic-array/s02",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s02",
+      "constraint": "C3",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s03",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "dynamic-array/s03",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s03",
+      "constraint": "C3",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s04",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "dynamic-array/s04",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s04",
+      "constraint": "C3",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s05",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "dynamic-array/s05",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s05",
+      "constraint": "C3",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s06",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "dynamic-array/s06",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s06",
+      "constraint": "C3",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s07",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "dynamic-array/s07",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s07",
+      "constraint": "C3",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s08",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "dynamic-array/s08",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "dynamic-array/s08",
+      "constraint": "C3",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "gcd-euclid/s01",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "gcd-euclid/s01",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "gcd-euclid/s02",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "gcd-euclid/s02",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "gcd-euclid/s03",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "gcd-euclid/s03",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "gcd-euclid/s04",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "gcd-euclid/s04",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "gcd-euclid/s05",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "gcd-euclid/s05",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "gcd-euclid/s06",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "gcd-euclid/s06",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "gcd-euclid/s07",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "gcd-euclid/s07",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "reverse-recursive/s01",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s01",
+      "constraint": "C2",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s02",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s02",
+      "constraint": "C2",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s03",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s03",
+      "constraint": "C2",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s04",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s04",
+      "constraint": "C2",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s05",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s05",
+      "constraint": "C2",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s06",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s06",
+      "constraint": "C2",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s07",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s07",
+      "constraint": "C2",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s08",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-recursive/s08",
+      "constraint": "C2",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s01",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s01",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "reverse-words/s02",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s02",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "reverse-words/s03",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s03",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "reverse-words/s04",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s04",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "reverse-words/s05",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s05",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "reverse-words/s06",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s06",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "reverse-words/s07",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s07",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "reverse-words/s08",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "reverse-words/s08",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sort-merge/s01",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s01",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sort-merge/s02",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s02",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sort-merge/s03",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s03",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sort-merge/s04",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s04",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sort-merge/s05",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s05",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sort-merge/s06",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s06",
+      "constraint": "C2",
+      "reason": "timeout"
+    },
+    {
+      "solution": "sort-merge/s07",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s07",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sort-merge/s08",
+      "constraint": "C1",
+      "reason": "banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s08",
+      "constraint": "C2",
+      "reason": "model-decision"
+    },
+    {
+      "solution": "sort-merge/s09",
+      "constraint": "C1",
+      "reason": "no-banned-symbol"
+    },
+    {
+      "solution": "sort-merge/s09",
+      "constraint": "C2",
+      "reason": "model-decision"
+    }
+  ],
+  "provider": "ckey",
+  "model": "dungcsnd113/gemini-flash-3.8",
+  "providerBlockedStatus": null,
+  "providerDiagnostics": [
+    {
+      "request": 1,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 2,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 3,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 4,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 5,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 6,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 7,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 8,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 9,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 10,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 11,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 12,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 13,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 14,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 15,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 16,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 17,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 18,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 19,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 20,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 21,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 22,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 23,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 24,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 25,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 26,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 27,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 28,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 29,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 30,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 31,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 32,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 33,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 34,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 35,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 36,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 37,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 38,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 39,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 40,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 41,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 42,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 43,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 45,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 46,
+      "httpStatus": 200,
+      "transportCode": null
+    },
+    {
+      "request": 47,
+      "httpStatus": 200,
+      "transportCode": null
+    }
+  ]
+}
