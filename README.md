@@ -539,6 +539,13 @@ An additional `database` job checks migrations and real PostgreSQL integration.
 A separate `build` job checks both application builds. Frontend configuration may
 contain public API URLs, never database credentials or model keys.
 
+Production deployment is manual: after the workflow change is merged into
+`main`, open GitHub **Actions → CI → Run workflow**, select **main**, and run it.
+All CI jobs must succeed before `deploy-production` starts. Pushes, pull requests,
+tags and manual runs on other branches do not deploy. The `production`
+environment needs the VPS SSH secrets and the VPS deployment script configured
+separately; this workflow change does not provision them.
+
 Branch protection is managed separately from the workflow. This refactor does
 not change remote rules or claim passing remote checks. Historical PA2 merge-gate
 evidence is recorded in [PA2.md](PA2.md).

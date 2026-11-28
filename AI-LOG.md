@@ -1,5 +1,19 @@
 # AI-LOG.md — CSC13114 LeeTKOB
 
+## 2026-11-28 — Manual production deployment
+
+Tool: Codex.
+
+Asked for: Deploy only when manually requested from GitHub Actions.
+
+Changed: Added workflow_dispatch and restricted production deployment to manual
+runs on main, retaining every existing CI dependency and deployment concurrency.
+
+Rejected: Deploying automatically on push or from another branch.
+
+Validation: Lint, format, typecheck and all 751 tests passed. No VPS deployment
+was triggered.
+
 ## 2026-11-21 — PA3 create-lab contract
 
 Tool: Codex.

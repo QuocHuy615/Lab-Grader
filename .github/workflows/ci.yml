@@ -5,6 +5,7 @@ on:
     branches: [main]
     tags: [pa2, pa3]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -116,7 +117,7 @@ jobs:
   deploy:
     name: deploy-production
     needs: [quality, build, database, judge-image, worker-docker, checker]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
