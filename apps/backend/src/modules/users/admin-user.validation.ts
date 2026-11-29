@@ -1,6 +1,8 @@
+import { emailAddress } from "../classes/class-student.validation.js";
 import {
   AdminUserValidationError,
   type AdminUserListQuery,
+  type CreateAdminUserInput,
   type UserLockStatusFilter,
   type UserRole,
 } from "./admin-user.types.js";
@@ -100,4 +102,81 @@ export function validateLockBody(body: unknown): boolean {
     throw new AdminUserValidationError("locked must be a boolean.");
   }
   return obj.locked;
+}
+
+const ALLOWED_CREATE_KEYS = new Set([
+  "email",
+  "password",
+  "role",
+  "fullName",
+  "userCode",
+]);
+
+export function validateCreateUserBody(body: unknown): CreateAdminUserInput {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new AdminUserValidationError("Request body must be a JSON object.");
+  }
+  const obj = body as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!ALLOWED_CREATE_KEYS.has(key)) {
+      throw new AdminUserValidationError(`Unknown field: ${key}`);
+    }
+  }
+
+  const email = emailAddress(obj.email);
+  if (!email || email.length < 3) {
+    throw new AdminUserValidationError("Valid email address is required.");
+  }
+
+  if (typeof obj.password !== "string") {
+    throw new AdminUserValidationError("Password is required.");
+  }
+  const password = obj.password;
+  if (password.length < 6 || password.length > 128 || !password.trim()) {
+    throw new AdminUserValidationError(
+      "Password must be between 6 and 128 characters.",
+    );
+  }
+
+  if (typeof obj.role !== "string" || !VALID_ROLES.has(obj.role as UserRole)) {
+    throw new AdminUserValidationError(
+      "Role must be one of admin, ta, or student.",
+    );
+  }
+
+  let fullName: string | null = null;
+  if (obj.fullName !== undefined && obj.fullName !== null) {
+    if (typeof obj.fullName !== "string") {
+      throw new AdminUserValidationError("fullName must be a string.");
+    }
+    const trimmed = obj.fullName.trim();
+    if (trimmed.length > 120) {
+      throw new AdminUserValidationError(
+        "fullName must not exceed 120 characters.",
+      );
+    }
+    fullName = trimmed.length > 0 ? trimmed : null;
+  }
+
+  let userCode: string | null = null;
+  if (obj.userCode !== undefined && obj.userCode !== null) {
+    if (typeof obj.userCode !== "string") {
+      throw new AdminUserValidationError("userCode must be a string.");
+    }
+    const trimmed = obj.userCode.trim();
+    if (trimmed.length > 32) {
+      throw new AdminUserValidationError(
+        "userCode must not exceed 32 characters.",
+      );
+    }
+    userCode = trimmed.length > 0 ? trimmed : null;
+  }
+
+  return {
+    email,
+    password,
+    role: obj.role as UserRole,
+    fullName,
+    userCode,
+  };
 }

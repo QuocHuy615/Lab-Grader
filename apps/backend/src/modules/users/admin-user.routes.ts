@@ -8,6 +8,7 @@ import {
 } from "./admin-user.types.js";
 import {
   parseAdminUsersQuery,
+  validateCreateUserBody,
   validateLockBody,
   validateUserIdParam,
 } from "./admin-user.validation.js";
@@ -60,7 +61,7 @@ export function createAdminUserRouter(dependencies: AppDependencies) {
   });
 
   for (const [path, methods] of [
-    [/^\/admin\/users$/, ["GET"]],
+    [/^\/admin\/users$/, ["GET", "POST"]],
     [/^\/admin\/users\/[^/]+\/lock$/, ["PATCH"]],
   ] as const) {
     router.all(
@@ -89,6 +90,16 @@ export function createAdminUserRouter(dependencies: AppDependencies) {
       const query = parseAdminUsersQuery(req.originalUrl);
       const result = await store().listUsers(res.locals.actorId, query);
       res.json(result);
+    }),
+  );
+
+  router.post(
+    "/admin/users",
+    boundedJsonBody(8192),
+    handler(async (req, res) => {
+      const input = validateCreateUserBody(req.body);
+      const created = await store().createUser(res.locals.actorId, input);
+      res.status(201).json(created);
     }),
   );
 

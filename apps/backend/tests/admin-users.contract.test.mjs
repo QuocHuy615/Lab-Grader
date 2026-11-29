@@ -126,6 +126,44 @@ async function fixture() {
         },
       };
     },
+    async createUser(actorId, input) {
+      const actor = users.find((u) => u.userId === actorId);
+      if (!actor || actor.role !== "admin" || actor.lockedAt !== null)
+        throw new AdminUserError("forbidden");
+      if (
+        users.some((u) => u.email === input.email) ||
+        (input.userCode &&
+          users.some(
+            (u) =>
+              u.userCode &&
+              u.userCode.toLowerCase() === input.userCode.toLowerCase(),
+          ))
+      ) {
+        throw new AdminUserError("conflict");
+      }
+      const created = {
+        userId: "44444444-4444-4444-8444-444444444444",
+        email: input.email,
+        userCode: input.userCode ?? null,
+        fullName: input.fullName ?? null,
+        role: input.role,
+        lockedAt: null,
+        createdAt: new Date("2026-11-23T00:00:00.000Z"),
+        classCount: 0,
+      };
+      users.push(created);
+      return {
+        userId: created.userId,
+        email: created.email,
+        userCode: created.userCode,
+        fullName: created.fullName,
+        role: created.role,
+        isLocked: false,
+        lockedAt: null,
+        createdAt: created.createdAt.toISOString(),
+        classCount: 0,
+      };
+    },
     async setUserLocked(actorId, targetUserId, locked) {
       const actor = users.find((u) => u.userId === actorId);
       if (!actor || actor.role !== "admin" || actor.lockedAt !== null)
@@ -302,10 +340,92 @@ test("admin user endpoints enforce role, self-lock guard, and input validation",
   assert.equal(
     (
       await fetch(f.base + "/admin/users", {
-        method: "POST",
+        method: "DELETE",
         headers: { Authorization: `Bearer ${adminLogin.token}` },
       })
     ).status,
     405,
   );
+});
+
+test("admin can create user accounts and rejects duplicates or invalid input", async () => {
+  const f = await fixture();
+  const { body: adminLogin } = await f.loginAs("admin@example.test");
+  const { body: taLogin } = await f.loginAs("ta1@example.test");
+
+  // Non-admin rejected
+  assert.equal(
+    (
+      await fetch(f.base + "/admin/users", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${taLogin.token}`,
+        },
+        body: JSON.stringify({
+          email: "newuser@example.test",
+          password: "secret123",
+          role: "student",
+        }),
+      })
+    ).status,
+    403,
+  );
+
+  // Invalid input rejected
+  assert.equal(
+    (
+      await fetch(f.base + "/admin/users", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${adminLogin.token}`,
+        },
+        body: JSON.stringify({
+          email: "bad-email",
+          password: "123",
+          role: "student",
+        }),
+      })
+    ).status,
+    400,
+  );
+
+  // Valid creation
+  const createRes = await fetch(f.base + "/admin/users", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${adminLogin.token}`,
+    },
+    body: JSON.stringify({
+      email: "  NewUser@example.test ",
+      password: "Password123!",
+      role: "ta",
+      fullName: "Nguyễn Văn A",
+      userCode: "GV099",
+    }),
+  });
+  assert.equal(createRes.status, 201);
+  const created = await createRes.json();
+  assert.equal(created.email, "newuser@example.test");
+  assert.equal(created.role, "ta");
+  assert.equal(created.fullName, "Nguyễn Văn A");
+  assert.equal(created.userCode, "GV099");
+  assert.equal(created.isLocked, false);
+
+  // Duplicate email rejected with 409
+  const dupRes = await fetch(f.base + "/admin/users", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${adminLogin.token}`,
+    },
+    body: JSON.stringify({
+      email: "newuser@example.test",
+      password: "Password123!",
+      role: "student",
+    }),
+  });
+  assert.equal(dupRes.status, 409);
 });

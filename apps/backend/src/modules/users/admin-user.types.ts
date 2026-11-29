@@ -32,10 +32,22 @@ export interface AdminUserPage {
   };
 }
 
+export interface CreateAdminUserInput {
+  email: string;
+  password: string;
+  role: UserRole;
+  fullName?: string | null;
+  userCode?: string | null;
+}
+
 export class AdminUserError extends Error {
   constructor(
     public readonly code:
-      "forbidden" | "not-found" | "invalid-request" | "service-unavailable",
+      | "forbidden"
+      | "not-found"
+      | "invalid-request"
+      | "conflict"
+      | "service-unavailable",
     message?: string,
   ) {
     super(
@@ -44,9 +56,11 @@ export class AdminUserError extends Error {
           ? "Only an active administrator may manage user accounts."
           : code === "not-found"
             ? "User account was not found."
-            : code === "service-unavailable"
-              ? "User management storage is not configured."
-              : "Invalid user management request."),
+            : code === "conflict"
+              ? "A user account with this email or user code already exists."
+              : code === "service-unavailable"
+                ? "User management storage is not configured."
+                : "Invalid user management request."),
     );
     this.name = "AdminUserError";
   }
@@ -61,6 +75,10 @@ export class AdminUserValidationError extends Error {
 
 export interface AdminUserStore {
   listUsers(actorId: string, query: AdminUserListQuery): Promise<AdminUserPage>;
+  createUser(
+    actorId: string,
+    input: CreateAdminUserInput,
+  ): Promise<AdminUserItem>;
   setUserLocked(
     actorId: string,
     targetUserId: string,
