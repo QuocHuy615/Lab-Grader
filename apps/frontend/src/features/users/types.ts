@@ -31,3 +31,11 @@ export interface AdminUserPage {
     nextPage: number | null;
   };
 }
+
+export interface CreateAdminUserPayload {
+  email: string;
+  password: string;
+  role: UserRole;
+  fullName?: string;
+  userCode?: string;
+}

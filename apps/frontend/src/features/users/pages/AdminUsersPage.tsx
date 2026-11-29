@@ -1,14 +1,16 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   ChevronLeft,
   ChevronRight,
   Lock,
+  Plus,
   RotateCcw,
   Search,
   ShieldAlert,
   Unlock,
   UserCog,
+  UserPlus,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthProvider";
 import {
@@ -21,7 +23,11 @@ import type {
   UserLockStatusFilter,
   UserRole,
 } from "@/features/users/types";
-import { useMutationSetUserLock, useQueryAdminUsers } from "@/hooks";
+import {
+  useMutationCreateAdminUser,
+  useMutationSetUserLock,
+  useQueryAdminUsers,
+} from "@/hooks";
 import { ApiError } from "@/services";
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
@@ -100,6 +106,12 @@ function AdminUsersContent({
     text: string;
   } | null>(null);
   const [pendingUserId, setPendingUserId] = useState<string | null>(null);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newRole, setNewRole] = useState<UserRole>("student");
+  const [newFullName, setNewFullName] = useState("");
+  const [newUserCode, setNewUserCode] = useState("");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -120,6 +132,38 @@ function AdminUsersContent({
     token,
   );
   const lockMutation = useMutationSetUserLock();
+  const createUserMutation = useMutationCreateAdminUser();
+
+  async function handleCreateUser(e: FormEvent) {
+    e.preventDefault();
+    setFeedback(null);
+    try {
+      const created = await createUserMutation.mutateAsync({
+        email: newEmail.trim().toLowerCase(),
+        password: newPassword,
+        role: newRole,
+        ...(newFullName.trim() ? { fullName: newFullName.trim() } : {}),
+        ...(newUserCode.trim() ? { userCode: newUserCode.trim() } : {}),
+      });
+      setNewEmail("");
+      setNewPassword("");
+      setNewRole("student");
+      setNewFullName("");
+      setNewUserCode("");
+      setShowCreateForm(false);
+      setPage(1);
+      setFeedback({
+        type: "success",
+        text: `Đã tạo tài khoản ${created.email} (${roleLabel[created.role]}).`,
+      });
+    } catch (failure) {
+      const text =
+        failure instanceof ApiError
+          ? failure.message
+          : "Không thể tạo tài khoản mới. Vui lòng thử lại.";
+      setFeedback({ type: "error", text });
+    }
+  }
 
   const data = usersQuery.data;
   const items = data?.items ?? [];
@@ -178,18 +222,142 @@ function AdminUsersContent({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void usersQuery.refetch()}
-          disabled={usersQuery.isFetching}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs transition-colors cursor-pointer"
-        >
-          <RotateCcw
-            className={`w-3.5 h-3.5 ${usersQuery.isFetching ? "animate-spin text-emerald-600" : "text-slate-500"}`}
-          />
-          <span>Làm mới</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCreateForm((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Tạo tài khoản mới</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void usersQuery.refetch()}
+            disabled={usersQuery.isFetching}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs transition-colors cursor-pointer"
+          >
+            <RotateCcw
+              className={`w-3.5 h-3.5 ${usersQuery.isFetching ? "animate-spin text-emerald-600" : "text-slate-500"}`}
+            />
+            <span>Làm mới</span>
+          </button>
+        </div>
       </header>
+
+      {showCreateForm && (
+        <form
+          onSubmit={(e) => void handleCreateUser(e)}
+          className="bg-white rounded-lg border border-slate-200 p-5 shadow-xs space-y-4"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2 m-0">
+              <UserPlus className="w-4 h-4 text-emerald-600" />
+              <span>Thêm tài khoản người dùng mới</span>
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              className="text-xs font-medium text-slate-500 hover:text-slate-700 cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="form-group m-0">
+              <label htmlFor="new-user-email">Email *</label>
+              <input
+                id="new-user-email"
+                type="email"
+                required
+                placeholder="vd: student3@leetkob.test"
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                disabled={createUserMutation.isPending}
+              />
+            </div>
+
+            <div className="form-group m-0">
+              <label htmlFor="new-user-password">
+                Mật khẩu (tối thiểu 6 ký tự) *
+              </label>
+              <input
+                id="new-user-password"
+                type="password"
+                required
+                minLength={6}
+                maxLength={128}
+                placeholder="Nhập mật khẩu..."
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                disabled={createUserMutation.isPending}
+              />
+            </div>
+
+            <div className="form-group m-0">
+              <label htmlFor="new-user-role">Vai trò *</label>
+              <select
+                id="new-user-role"
+                value={newRole}
+                onChange={(e) => setNewRole(e.target.value as UserRole)}
+                disabled={createUserMutation.isPending}
+              >
+                <option value="student">Sinh viên</option>
+                <option value="ta">Trợ giảng</option>
+                <option value="admin">Quản trị viên</option>
+              </select>
+            </div>
+
+            <div className="form-group m-0">
+              <label htmlFor="new-user-fullname">Họ và tên</label>
+              <input
+                id="new-user-fullname"
+                type="text"
+                maxLength={120}
+                placeholder="vd: Nguyễn Văn A"
+                value={newFullName}
+                onChange={(e) => setNewFullName(e.target.value)}
+                disabled={createUserMutation.isPending}
+              />
+            </div>
+
+            <div className="form-group m-0">
+              <label htmlFor="new-user-code">
+                Mã người dùng (MSSV / Mã GV)
+              </label>
+              <input
+                id="new-user-code"
+                type="text"
+                maxLength={32}
+                placeholder="vd: 23120003 hoặc GV003"
+                value={newUserCode}
+                onChange={(e) => setNewUserCode(e.target.value)}
+                disabled={createUserMutation.isPending}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              disabled={createUserMutation.isPending}
+              className="px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={createUserMutation.isPending}
+              className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+            >
+              {createUserMutation.isPending ? "Đang tạo..." : "Tạo tài khoản"}
+            </button>
+          </div>
+        </form>
+      )}
 
       {feedback && (
         <div

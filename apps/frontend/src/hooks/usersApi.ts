@@ -9,8 +9,13 @@ import type {
   AdminUserItem,
   AdminUserListParams,
   AdminUserPage,
+  CreateAdminUserPayload,
 } from "@/features/users/types";
-import { getAdminUsers, setAdminUserLock } from "@/services/apis";
+import {
+  createAdminUser,
+  getAdminUsers,
+  setAdminUserLock,
+} from "@/services/apis";
 
 export function useQueryAdminUsers(
   params: AdminUserListParams,
@@ -30,6 +35,26 @@ export function useQueryAdminUsers(
     queryFn: ({ signal }) => getAdminUsers(params, signal),
     enabled: enabled && Boolean(token),
     staleTime: 0,
+  });
+}
+
+export function useMutationCreateAdminUser(
+  options?: Omit<
+    UseMutationOptions<AdminUserItem, Error, CreateAdminUserPayload>,
+    "mutationFn"
+  >,
+) {
+  const qc = useQueryClient();
+  return useMutation<AdminUserItem, Error, CreateAdminUserPayload>({
+    mutationKey: [API_ROUTE.ADMIN.USERS.API_KEY, "create"],
+    mutationFn: (payload) => createAdminUser(payload),
+    ...options,
+    onSuccess: async (...args) => {
+      await qc.invalidateQueries({
+        queryKey: [API_ROUTE.ADMIN.USERS.API_KEY],
+      });
+      await options?.onSuccess?.(...args);
+    },
   });
 }
 
