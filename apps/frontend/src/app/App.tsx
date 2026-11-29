@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../features/auth/AuthProvider";
 import type { Session } from "../features/auth/types";
+import { ThemeToggle } from "../components/ui/theme-toggle";
 import logoUrl from "../assets/logo.png";
 import "./shell.css";
 
@@ -506,6 +507,8 @@ export function App() {
                 Sandbox: <strong>C++17 Active</strong>
               </span>
             </div>
+
+            <ThemeToggle />
 
             {auth.session ? (
               <UserHeaderMenu

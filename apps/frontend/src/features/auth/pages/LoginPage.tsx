@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthProvider";
+import { ThemeToggle } from "../../../components/ui/theme-toggle";
 import logoUrl from "../../../assets/logo.png";
 import "../login.css";
 import { loginDestination } from "../login.destination";
@@ -48,11 +49,6 @@ export function LoginPage() {
     }
   }
 
-  function handleDemoEmail(demoEmail: string) {
-    setEmail(demoEmail);
-    setError("");
-  }
-
   const roleLabels: Record<string, string> = {
     ta: "Trợ giảng",
     admin: "Quản trị viên",
@@ -66,7 +62,7 @@ export function LoginPage() {
         <div className="auth-blob blob-2" />
       </div>
 
-      <header className="auth-top-nav">
+      <header className="auth-top-nav flex items-center justify-between gap-3">
         <Link to="/" className="back-home-link">
           <svg
             width="18"
@@ -82,6 +78,7 @@ export function LoginPage() {
           </svg>
           <span>Trang chủ LeeTKOB</span>
         </Link>
+        <ThemeToggle />
       </header>
 
       <main className="auth-content">
@@ -293,40 +290,6 @@ export function LoginPage() {
                         <circle cx="12" cy="12" r="3" />
                       </svg>
                     )}
-                  </button>
-                </div>
-              </div>
-
-              <div className="demo-accounts-hint">
-                <span className="hint-label">Điền nhanh email mẫu:</span>
-                <div className="demo-chips">
-                  <button
-                    type="button"
-                    className="demo-chip chip-ta"
-                    onClick={() => handleDemoEmail("ta1@leetkob.test")}
-                  >
-                    TA 1
-                  </button>
-                  <button
-                    type="button"
-                    className="demo-chip chip-ta"
-                    onClick={() => handleDemoEmail("ta2@leetkob.test")}
-                  >
-                    TA 2
-                  </button>
-                  <button
-                    type="button"
-                    className="demo-chip chip-student"
-                    onClick={() => handleDemoEmail("student1@leetkob.test")}
-                  >
-                    Sinh viên 1
-                  </button>
-                  <button
-                    type="button"
-                    className="demo-chip chip-admin"
-                    onClick={() => handleDemoEmail("admin@leetkob.test")}
-                  >
-                    Admin
                   </button>
                 </div>
               </div>

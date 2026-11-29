@@ -6,6 +6,21 @@
     <meta name="theme-color" content="#163c34" />
     <link rel="icon" type="image/webp" href="/logo.webp" />
     <title>LeeTKOB · Quản lý lab C++</title>
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("leetkob_theme");
+          var dark =
+            t === "dark" ||
+            (!t && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) {
+            document.documentElement.classList.add("dark");
+            document.documentElement.dataset.theme = "dark";
+            document.documentElement.style.colorScheme = "dark";
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
