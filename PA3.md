@@ -2,8 +2,8 @@
 
 ## 1. Public Deployment
 
-- **URL:** `<https://labgrader.pro.vn>`
-- **Screen recording (<= 5 minutes):** `<TODO: https://link-to-recording>`
+- **URL:** https://labgrader.pro.vn
+- **Screen recording (<= 5 minutes):** https://youtu.be/BnPF5zE18wQ
 
 > Keep the deployment running from the PA3 deadline until PA4 marks are released.
 
@@ -21,9 +21,9 @@ These accounts hold synthetic test data only and are intentionally provided for 
 
 ## 3. Repository, Tag, and CI Run
 
-- **Public repository:** `<https://github.com/QuocHuy615/Lab-Grader>/<repo>>`
+- **Public repository:** https://github.com/QuocHuy615/Lab-Grader
 - **Submitted tag:** `pa3`
-- **CI run on `pa3` tag (including sandbox attack tests and `checker-model-off`):** `<TODO: https://github.com/<owner>/<repo>/actions/runs/<run-id>>`
+- **CI run on `pa3` tag (including sandbox attack tests and `checker-model-off`):** `<TODO: https://github.com/QuocHuy615/Lab-Grader/actions/runs/<run-id>>`
 
 ## 4. Checker Command, Docker Build, and `MODEL_OFF=1` Switch
 

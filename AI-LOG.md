@@ -847,3 +847,19 @@ assertions. Preserved the official dataset and recorded the Docker blocker.
 
 Validation: 641 unit/HTTP tests and local quality/build checks passed. Real AST,
 Docker checker, own-case AC checks and eval scoring await Engine/disk recovery.
+
+## 2026-11-29 — Frontend dark mode theme, scrollbar styling, and admin user/class creation
+
+Tool: Antigravity.
+
+Asked for: Add class-based dark mode across the frontend (including sidebar, overview, and lab detail surfaces), refine the vertical scrollbar and problem statement textarea height (`rows={12}`), and add admin capabilities to create new user accounts and classes.
+
+Changed:
+
+- Dark mode & UI refinements: Added `ThemeProvider` (`apps/frontend/src/config/ThemeProvider.tsx`), `ThemeToggle` (`apps/frontend/src/components/ui/theme-toggle.tsx`), inline FOUC-prevention script in `apps/frontend/index.html`, Tailwind v4 `@custom-variant dark` tokens and dark overrides in `apps/frontend/src/styles/global.css`, slim custom scrollbar rules, and increased `#lab-statement` to `rows={12}` (`min-h-[260px]`) in `apps/frontend/src/features/labs/pages/LabsPage.tsx`.
+- Admin create user (`POST /admin/users`): Added `CreateAdminUserInput`, `conflict` (`409`) handling, `validateCreateUserBody`, `createUser` repository method using `hashPassword` (bcrypt), contract tests in `apps/backend/tests/admin-users.contract.test.mjs`, and frontend form/hook in `AdminUsersPage.tsx`.
+- Admin create class (`POST /admin/classes`): Added `CreateAdminClassInput`, `createClassInput` validation (`^class-[a-z0-9][a-z0-9-]{0,59}$`), `createClass` repository method, contract tests in `apps/backend/tests/admin-classes.contract.test.mjs`, and frontend form/hook in `AdminClassesPage.tsx`.
+
+Rejected: Allowing non-admin roles or invalid `classId` slugs, or storing plaintext passwords.
+
+Validation: Ran `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build:frontend`, and `npm run test` (`754/754` pass, `0` fail).
