@@ -138,6 +138,7 @@ jobs:
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           MODEL_TIMEOUT_MS: "30000"
           MODEL_LAB_CALL_LIMIT: "250"
+          CHECKER_REQUEST_INTERVAL_MS: "2500"
         run: |
           mkdir -p output/ci-eval
           npm run checker -- --data eval/official --predictions output/ci-eval/official.jsonl
