@@ -293,10 +293,11 @@ for (const provider of ["gemini", "ckey"])
       assert.deepEqual(report.providerDiagnostics, [
         { request: 1, httpStatus: 404, transportCode: null },
       ]);
+      const ownCases = await loadDataset(resolve(root, "eval/own"));
       assert.equal(report.calls, 1);
       assert.equal(
         report.decisions.filter((d) => d.reason === "call-limit").length,
-        4,
+        ownCases.length - 1,
       );
       const calls = (await readFile(`${predictions}.calls.jsonl`, "utf8"))
         .trim()
