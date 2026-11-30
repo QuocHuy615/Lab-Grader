@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
-    tags: [pa2, pa3]
+    tags: [pa2, pa3, pa4]
   pull_request:
   workflow_dispatch:
 
@@ -113,6 +113,37 @@ jobs:
       - run: npm run judge:build
       - run: npm run checker:build
       - run: npm run test:checker
+
+  eval-gate:
+    name: eval-gate
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run judge:build
+      - name: Run live eval gate on official dev set and own cases
+        env:
+          MODEL_OFF: "0"
+          MODEL_PROVIDER: ${{ secrets.MODEL_PROVIDER || 'ckey' }}
+          CKEY_API_KEY: ${{ secrets.CKEY_API_KEY }}
+          CKEY_BASE_URL: ${{ secrets.CKEY_BASE_URL }}
+          CKEY_MODEL: ${{ secrets.CKEY_MODEL }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
+          MODEL_TIMEOUT_MS: "30000"
+          MODEL_LAB_CALL_LIMIT: "250"
+        run: |
+          mkdir -p output/ci-eval
+          npm run checker -- --data eval/official --predictions output/ci-eval/official.jsonl
+          node eval/official/eval.mjs --data eval/official --predictions output/ci-eval/official.jsonl --json output/ci-eval/official.eval.json
+          npm run checker -- --data eval/own --predictions output/ci-eval/own.jsonl
+          node eval/official/eval.mjs --data eval/own --predictions output/ci-eval/own.jsonl --json output/ci-eval/own.eval.json
 
   deploy:
     name: deploy-production

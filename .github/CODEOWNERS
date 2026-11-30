@@ -1,0 +1,6 @@
+# Require code owner review on tests, CI workflows, and evaluation datasets
+/apps/backend/tests/ @QuocHuy615
+/apps/backend/integration/ @QuocHuy615
+/apps/backend/sandbox/ @QuocHuy615
+/.github/ @QuocHuy615
+/eval/ @QuocHuy615
