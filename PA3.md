@@ -2,8 +2,8 @@
 
 ## 1. Public Deployment
 
-- **URL:** `<TODO: https://your-public-deployment-url>`
-- **Screen recording (<= 5 minutes):** `<TODO: https://link-to-recording>`
+- **URL:** https://labgrader.pro.vn
+- **Screen recording (<= 5 minutes):** https://youtu.be/BnPF5zE18wQ
 
 > Keep the deployment running from the PA3 deadline until PA4 marks are released.
 
@@ -11,19 +11,19 @@
 
 These accounts hold synthetic test data only and are intentionally provided for grading on the public deployment (with API spending cap enforced on the server).
 
-| Role      | Code       | Email                   | Password                       | Class(es)                    |
-| --------- | ---------- | ----------------------- | ------------------------------ | ---------------------------- |
-| Admin     | `AD001`    | `admin@leetkob.test`    | `<TODO: public-demo-password>` | —                            |
-| TA 1      | `GV001`    | `ta1@leetkob.test`      | `<TODO: public-demo-password>` | `class-pa3-a`, `class-pa3-c` |
-| TA 2      | `GV002`    | `ta2@leetkob.test`      | `<TODO: public-demo-password>` | `class-pa3-b`                |
-| Student 1 | `23120001` | `student1@leetkob.test` | `<TODO: public-demo-password>` | `class-pa3-a`                |
-| Student 2 | `23120002` | `student2@leetkob.test` | `<TODO: public-demo-password>` | `class-pa3-a`                |
+| Role      | Code       | Email                   | Password                           | Class(es)                    |
+| --------- | ---------- | ----------------------- | ---------------------------------- | ---------------------------- |
+| Admin     | `AD001`    | `admin@leetkob.test`    | `uX7qeWKAYg5e6O294CmmOYHp2Tv4FC8f` | —                            |
+| TA 1      | `GV001`    | `ta1@leetkob.test`      | `12rBXJqfh5RCDQfXx6UYtnxMCeg6RW3p` | `class-pa3-a`, `class-pa3-c` |
+| TA 2      | `GV002`    | `ta2@leetkob.test`      | `5hJ35q9oc8iGBsJvIaid0lAD6i15I0vr` | `class-pa3-b`                |
+| Student 1 | `23120001` | `student1@leetkob.test` | `I-nUYnwIrq-KWON9Au3CMVxbQ_3nmn44` | `class-pa3-a`                |
+| Student 2 | `23120002` | `student2@leetkob.test` | `CGc26bqkV6DDfO9kKxdlf18GROBZmBP4` | `class-pa3-a`                |
 
 ## 3. Repository, Tag, and CI Run
 
-- **Public repository:** `<TODO: https://github.com/<owner>/<repo>>`
+- **Public repository:** https://github.com/QuocHuy615/Lab-Grader
 - **Submitted tag:** `pa3`
-- **CI run on `pa3` tag (including sandbox attack tests and `checker-model-off`):** `<TODO: https://github.com/<owner>/<repo>/actions/runs/<run-id>>`
+- **CI run on `pa3` tag (including sandbox attack tests and `checker-model-off`):** `<TODO: https://github.com/QuocHuy615/Lab-Grader/actions/runs/<run-id>>`
 
 ## 4. Checker Command, Docker Build, and `MODEL_OFF=1` Switch
 

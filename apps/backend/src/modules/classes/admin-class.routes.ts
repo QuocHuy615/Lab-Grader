@@ -9,6 +9,7 @@ import {
 } from "./admin-class.types.js";
 import {
   adminClassQuery,
+  createClassInput,
   taAssignmentInput,
 } from "./admin-class.validation.js";
 
@@ -72,7 +73,8 @@ export function createAdminClassRouter(dependencies: AppDependencies) {
     next();
   });
   for (const [path, methods] of [
-    [/^\/admin\/classes(?:\/[^/]+)?$/, ["GET"]],
+    [/^\/admin\/classes$/, ["GET", "POST"]],
+    [/^\/admin\/classes\/[^/]+$/, ["GET"]],
     [/^\/admin\/classes\/[^/]+\/tas$/, ["GET", "POST"]],
   ] as const) {
     router.all(
@@ -120,6 +122,22 @@ export function createAdminClassRouter(dependencies: AppDependencies) {
           taCount: c.taCount,
         })),
         nextCursor: page.nextCursor,
+      });
+    }),
+  );
+  router.post(
+    "/admin/classes",
+    authorize,
+    boundedJsonBody(8192),
+    handler(async (req, res) => {
+      const created = await store().createClass(
+        res.locals.actorId,
+        createClassInput(req.body),
+      );
+      res.status(201).json({
+        classId: created.classId,
+        name: created.name,
+        taCount: created.taCount,
       });
     }),
   );

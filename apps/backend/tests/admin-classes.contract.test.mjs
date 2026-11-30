@@ -62,6 +62,15 @@ async function call({
               nextCursor: null,
             };
           },
+          createClass: async (...args) => {
+            calls.push(["createClass", ...args]);
+            return {
+              classId: args[1].classId,
+              name: args[1].name,
+              taCount: 0,
+              passwordHash: "PRIVATE",
+            };
+          },
           listTas: async (...args) => {
             calls.push(["tas", ...args]);
             return {
@@ -270,8 +279,9 @@ for (const [options, status] of [
     assert.equal((await call(options)).status, status);
   });
 for (const [path, method, allow] of [
-  ["/admin/classes", "POST", "GET"],
-  ["/admin/classes", "HEAD", "GET"],
+  ["/admin/classes", "DELETE", "GET, POST"],
+  ["/admin/classes", "HEAD", "GET, POST"],
+  ["/admin/classes/class-a", "POST", "GET"],
   ["/admin/classes/class-a/tas", "DELETE", "GET, POST"],
   ["/admin/classes/class-a/tas", "HEAD", "GET, POST"],
 ])
@@ -280,3 +290,40 @@ for (const [path, method, allow] of [
     assert.equal(r.status, 405);
     assert.equal(r.headers.get("allow"), allow);
   });
+
+test("admin creates a class with public projection and validates input", async () => {
+  const created = await call({
+    path: "/admin/classes",
+    method: "POST",
+    body: { classId: "class-23clc01", name: "23CLC01 - Web Nâng Cao" },
+  });
+  assert.equal(created.status, 201);
+  assert.deepEqual(created.body, {
+    classId: "class-23clc01",
+    name: "23CLC01 - Web Nâng Cao",
+    taCount: 0,
+  });
+
+  for (const body of [
+    null,
+    {},
+    { classId: "invalid-id", name: "Test" },
+    { classId: "class-valid", name: "   " },
+    { classId: "class-valid", name: "Test", extra: 1 },
+  ]) {
+    const bad = await call({
+      path: "/admin/classes",
+      method: "POST",
+      body,
+    });
+    assert.equal(bad.status, 400);
+  }
+
+  const forbidden = await call({
+    path: "/admin/classes",
+    method: "POST",
+    token: "ta",
+    body: { classId: "class-23clc01", name: "Test" },
+  });
+  assert.equal(forbidden.status, 403);
+});

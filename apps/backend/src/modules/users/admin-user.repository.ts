@@ -1,10 +1,12 @@
 import type { Pool, PoolClient } from "pg";
+import { hashPassword } from "../auth/auth.password.js";
 import {
   AdminUserError,
   type AdminUserItem,
   type AdminUserListQuery,
   type AdminUserPage,
   type AdminUserStore,
+  type CreateAdminUserInput,
   type UserRole,
 } from "./admin-user.types.js";
 
@@ -104,6 +106,47 @@ export function createPostgresAdminUserStore(pool: Pool): AdminUserStore {
           nextPage: query.page < totalPages ? query.page + 1 : null,
         },
       };
+    },
+
+    async createUser(
+      actorId: string,
+      input: CreateAdminUserInput,
+    ): Promise<AdminUserItem> {
+      const passwordHash = await hashPassword(input.password);
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        await assertAdminActor(client, actorId);
+
+        const { rows } = await client.query<UserRow>(
+          `INSERT INTO leetkob.users (email, password_hash, role, full_name, user_code)
+             VALUES ($1, $2, $3, $4, $5)
+             RETURNING user_id, email, user_code, full_name, role, locked_at, created_at, 0::int AS class_count`,
+          [
+            input.email,
+            passwordHash,
+            input.role,
+            input.fullName ?? null,
+            input.userCode ?? null,
+          ],
+        );
+
+        await client.query("COMMIT");
+        return toItem(rows[0]!);
+      } catch (error) {
+        await client.query("ROLLBACK");
+        const pgErr = error as { code?: string; constraint?: string };
+        if (pgErr?.code === "23505") {
+          const detail =
+            pgErr.constraint === "users_user_code_key"
+              ? "Mã người dùng (userCode) này đã tồn tại."
+              : "Email này đã được sử dụng.";
+          throw new AdminUserError("conflict", detail);
+        }
+        throw error;
+      } finally {
+        client.release();
+      }
     },
 
     async setUserLocked(

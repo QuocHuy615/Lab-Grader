@@ -15,3 +15,7 @@ export interface TaAssignment {
   ta: AssignedTa;
   added: boolean;
 }
+export interface CreateAdminClassPayload {
+  classId: string;
+  name: string;
+}

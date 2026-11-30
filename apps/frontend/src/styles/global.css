@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --font-sans:
@@ -3085,4 +3086,418 @@ input[type="radio"] {
   .form-card {
     padding: 20px;
   }
+}
+
+/* =========================================================
+   Dark Mode Design Tokens & Surface Polarity (WCAG AA)
+   ========================================================= */
+:root.dark {
+  --color-primary: #10b981;
+  --color-primary-hover: #059669;
+  --color-primary-active: #047857;
+  --color-primary-light: rgba(16, 185, 129, 0.14);
+  --color-primary-subtle: rgba(16, 185, 129, 0.08);
+
+  --color-sidebar-bg: #0f172a;
+  --color-sidebar-hover: #1e293b;
+  --color-sidebar-active: rgba(16, 185, 129, 0.16);
+  --color-sidebar-border: #1e293b;
+
+  --color-accent: #eab308;
+  --color-accent-light: rgba(234, 179, 8, 0.14);
+  --color-accent-border: rgba(234, 179, 8, 0.35);
+
+  --color-bg-app: #0b1120;
+  --color-bg-card: #111827;
+  --color-bg-subtle: #1e293b;
+
+  --color-text-main: #f1f5f9;
+  --color-text-muted: #cbd5e1;
+  --color-text-light: #94a3b8;
+  --color-text-on-dark: #f8fafc;
+
+  --color-border: #263244;
+  --color-border-subtle: #1e293b;
+  --color-border-focus: #10b981;
+
+  --color-success: #4ade80;
+  --color-success-bg: rgba(34, 197, 94, 0.14);
+  --color-success-border: rgba(34, 197, 94, 0.35);
+
+  --color-danger: #f87171;
+  --color-danger-bg: rgba(239, 68, 68, 0.14);
+  --color-danger-border: rgba(239, 68, 68, 0.35);
+
+  --color-warning: #fbbf24;
+  --color-warning-bg: rgba(245, 158, 11, 0.14);
+  --color-warning-border: rgba(245, 158, 11, 0.35);
+
+  --color-blue: #38bdf8;
+  --color-blue-bg: rgba(14, 165, 233, 0.14);
+  --color-blue-border: rgba(14, 165, 233, 0.35);
+
+  --color-purple: #c084fc;
+  --color-purple-bg: rgba(168, 85, 247, 0.14);
+  --color-purple-border: rgba(168, 85, 247, 0.35);
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.4);
+  --shadow-md:
+    0 6px 14px -2px rgba(0, 0, 0, 0.45), 0 3px 6px -3px rgba(0, 0, 0, 0.35);
+  --shadow-lg:
+    0 12px 24px -4px rgba(0, 0, 0, 0.5), 0 6px 12px -6px rgba(0, 0, 0, 0.4);
+  --shadow-xl:
+    0 20px 32px -8px rgba(0, 0, 0, 0.6), 0 10px 16px -8px rgba(0, 0, 0, 0.45);
+}
+
+html.dark body {
+  background-color: var(--color-bg-app);
+  color: var(--color-text-main);
+}
+
+html.dark .sidebar {
+  background-color: var(--color-sidebar-bg);
+  color: var(--color-text-muted);
+  border-right-color: var(--color-sidebar-border);
+}
+
+html.dark .sidebar-collapse-trigger:hover {
+  background: var(--color-sidebar-hover);
+  color: var(--color-text-main);
+}
+
+html.dark .sidebar-search {
+  background-color: var(--color-bg-subtle);
+  border-color: var(--color-border);
+  color: var(--color-text-light);
+}
+
+html.dark .sidebar-search:hover {
+  background-color: #243044;
+  border-color: #3b4b63;
+  color: var(--color-text-main);
+}
+
+html.dark .keycap {
+  background: #0f172a;
+  border-color: var(--color-border);
+  color: var(--color-text-muted);
+}
+
+html.dark .sidebar-section-header {
+  color: var(--color-text-light);
+}
+
+html.dark .sidebar.collapsed .sidebar-section-header {
+  background-color: var(--color-border);
+}
+
+html.dark .sidebar-nav-item {
+  color: var(--color-text-muted);
+}
+
+html.dark .sidebar-nav-item:hover {
+  background-color: var(--color-sidebar-hover);
+  color: var(--color-text-main);
+}
+
+html.dark .sidebar-nav-item.active {
+  background-color: var(--color-sidebar-active);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+html.dark .sidebar-nav-item.active:hover {
+  background-color: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+}
+
+html.dark .sidebar-item-icon {
+  color: var(--color-text-light);
+}
+
+html.dark .sidebar-nav-item:hover .sidebar-item-icon {
+  color: var(--color-text-main);
+}
+
+html.dark .sidebar-nav-item.active .sidebar-item-icon {
+  color: #34d399;
+}
+
+html.dark .sidebar-status-row {
+  color: var(--color-text-muted);
+}
+
+html.dark .sidebar-status-row:hover {
+  background-color: var(--color-sidebar-hover);
+  color: var(--color-text-main);
+}
+
+html.dark .sidebar-status-val {
+  color: var(--color-text-light);
+}
+
+html.dark .sidebar-status-row:hover .sidebar-status-val {
+  color: var(--color-text-main);
+}
+
+html.dark .sidebar-footer {
+  border-top-color: var(--color-sidebar-border);
+}
+
+html.dark .sidebar-security-badge {
+  color: var(--color-text-light);
+}
+
+html.dark .app-topbar,
+html.dark .form-card,
+html.dark .review-card,
+html.dark .auth-card,
+html.dark .auth-page .auth-card,
+html.dark .auth-page .form-group input,
+html.dark .auth-page .demo-pill,
+html.dark .auth-page .info-item,
+html.dark .auth-page .back-home-link,
+html.dark .overview-actions-row,
+html.dark .status-item,
+html.dark .workflow-card,
+html.dark .feature-card,
+html.dark .demo-reference-card,
+html.dark .metric-box,
+html.dark .class-card,
+html.dark .auth-guard-card,
+html.dark .notice-banner,
+html.dark .review-tabs,
+html.dark .review-lab-selector-card,
+html.dark .student-lab-card,
+html.dark .success-panel,
+html.dark .form-panel.success-panel,
+html.dark .demo-chip,
+html.dark .btn-outline {
+  background-color: var(--color-bg-card);
+  border-color: var(--color-border);
+  color: var(--color-text-main);
+}
+
+html.dark .btn-outline:hover,
+html.dark .lab-chip-btn:hover {
+  background-color: var(--color-bg-subtle);
+  border-color: var(--color-primary);
+  color: var(--color-text-main);
+}
+
+html.dark .home-hero {
+  background: linear-gradient(
+    135deg,
+    var(--color-bg-card) 0%,
+    var(--color-primary-subtle) 100%
+  );
+  border-color: var(--color-border);
+}
+
+html.dark .submission-status-pill.unsubmitted {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-muted);
+}
+
+html.dark .auth-page {
+  background: radial-gradient(
+    circle at top right,
+    #0f2922 0%,
+    #0b1120 50%,
+    #111827 100%
+  );
+}
+
+html.dark .auth-page .back-home-link:hover {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-primary);
+}
+
+html.dark .auth-page .demo-pill:hover {
+  background-color: var(--color-primary-light);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+html.dark .auth-page .demo-pill .role-dot.admin {
+  color: #4ade80;
+}
+html.dark .auth-page .demo-pill .role-dot.ta {
+  color: #38bdf8;
+}
+html.dark .auth-page .demo-pill .role-dot.student {
+  color: #c084fc;
+}
+
+html.dark .status-pill.open,
+html.dark .verdict-badge.ac,
+html.dark .submission-notice {
+  color: #4ade80;
+}
+
+html.dark .status-pill.upcoming,
+html.dark .verdict-badge.wa,
+html.dark .lab-empty-note,
+html.dark .result-banner.warning {
+  color: #fbbf24;
+}
+
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: var(--color-bg-subtle);
+  border-color: var(--color-border);
+  color: var(--color-text-main);
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: var(--color-text-light);
+}
+
+/* Dark mode mapping for Tailwind surface, border, and typography utilities */
+html.dark .bg-white {
+  background-color: var(--color-bg-card) !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/90,
+html.dark .bg-slate-50\/80,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/60,
+html.dark .bg-slate-50\/50,
+html.dark .bg-slate-50\/40 {
+  background-color: var(--color-bg-subtle) !important;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #1e293b !important;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-50\/70:hover,
+html.dark .hover\:bg-slate-50\/80:hover,
+html.dark .hover\:bg-slate-50\/90:hover,
+html.dark .hover\:bg-slate-100:hover {
+  background-color: #243044 !important;
+}
+
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #e2e8f0 !important;
+}
+
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html.dark .border-slate-200,
+html.dark .border-slate-200\/90,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-100 {
+  border-color: var(--color-border) !important;
+}
+
+html.dark .divide-slate-100 > :not(:last-child),
+html.dark .divide-slate-200 > :not(:last-child) {
+  border-color: var(--color-border) !important;
+}
+
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-50\/60 {
+  background-color: rgba(16, 185, 129, 0.14) !important;
+}
+html.dark .text-emerald-700,
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
+  color: #34d399 !important;
+}
+html.dark .border-emerald-100,
+html.dark .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-50\/60 {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+html.dark .text-rose-700,
+html.dark .text-rose-800 {
+  color: #fda4af !important;
+}
+html.dark .border-rose-100,
+html.dark .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.35) !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-50\/60 {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+html.dark .text-amber-700,
+html.dark .text-amber-800 {
+  color: #fcd34d !important;
+}
+html.dark .border-amber-100,
+html.dark .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.35) !important;
+}
+
+html.dark .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.14) !important;
+}
+html.dark .text-sky-700 {
+  color: #7dd3fc !important;
+}
+html.dark .border-sky-100,
+html.dark .border-sky-200 {
+  border-color: rgba(14, 165, 233, 0.35) !important;
+}
+
+/* Custom Slim Vertical & Horizontal Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.45) transparent;
+}
+
+html.dark * {
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(100, 116, 139, 0.4);
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.65);
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.32);
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(148, 163, 184, 0.55);
 }

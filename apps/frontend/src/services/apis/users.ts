@@ -3,6 +3,7 @@ import type {
   AdminUserItem,
   AdminUserListParams,
   AdminUserPage,
+  CreateAdminUserPayload,
 } from "@/features/users/types";
 import axiosInstance from "@/services";
 
@@ -23,6 +24,15 @@ export function getAdminUsers(
       params: query,
       signal,
     },
+  );
+}
+
+export function createAdminUser(
+  payload: CreateAdminUserPayload,
+): Promise<AdminUserItem> {
+  return axiosInstance.post<AdminUserItem, AdminUserItem>(
+    API_ROUTE.ADMIN.USERS.API,
+    payload,
   );
 }
 

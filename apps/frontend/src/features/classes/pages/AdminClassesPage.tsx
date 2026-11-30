@@ -1,11 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
+import { Plus, RotateCcw } from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
 import { ApiError } from "../../../services";
 import {
   useInfiniteAdminClasses,
   useInfiniteAdminClassTas,
   useMutationAssignClassTa,
+  useMutationCreateAdminClass,
   useQueryAdminClassDetail,
 } from "../../../hooks";
 import { apiErrorMessage, ReadState, dateTime } from "../../catalog/CatalogUi";
@@ -66,18 +68,164 @@ function More({
 }
 function AdminClassList({ token }: { token: string }) {
   const query = useInfiniteAdminClasses(token);
+  const createClassMutation = useMutationCreateAdminClass();
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [classId, setClassId] = useState("");
+  const [className, setClassName] = useState("");
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   const items = query.data?.pages.flatMap((p) => p.items) ?? [];
   const lastPage = query.data?.pages[query.data.pages.length - 1];
   const next = lastPage?.nextCursor ?? null;
   const loading = query.isLoading || query.isFetchingNextPage;
   const error = query.isError ? apiErrorMessage(query.error) : "";
+
+  async function handleCreateClass(e: FormEvent) {
+    e.preventDefault();
+    setFeedback(null);
+    try {
+      const created = await createClassMutation.mutateAsync({
+        classId: classId.trim().toLowerCase(),
+        name: className.trim(),
+      });
+      setClassId("");
+      setClassName("");
+      setShowCreateForm(false);
+      setFeedback({
+        type: "success",
+        text: `Đã tạo lớp học ${created.name} (${created.classId}).`,
+      });
+    } catch (failure) {
+      const text =
+        failure instanceof ApiError
+          ? failure.message
+          : "Không thể tạo lớp học mới. Vui lòng thử lại.";
+      setFeedback({ type: "error", text });
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <header className="page-header">
-        <span className="eyebrow">QUẢN TRỊ LỚP HỌC</span>
-        <h1>Phân công trợ giảng</h1>
-        <p>Chọn lớp để xem và thêm trợ giảng phụ trách.</p>
+      <header className="page-header flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="eyebrow">QUẢN TRỊ LỚP HỌC</span>
+          <h1>Quản lý lớp & Phân công trợ giảng</h1>
+          <p>
+            Tạo lớp học mới hoặc chọn lớp để xem và thêm trợ giảng phụ trách.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCreateForm((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Tạo lớp học mới</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => void query.refetch()}
+            disabled={query.isFetching}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs transition-colors cursor-pointer"
+          >
+            <RotateCcw
+              className={`w-3.5 h-3.5 ${query.isFetching ? "animate-spin text-emerald-600" : "text-slate-500"}`}
+            />
+            <span>Làm mới</span>
+          </button>
+        </div>
       </header>
+
+      {feedback && (
+        <div
+          role={feedback.type === "error" ? "alert" : "status"}
+          className={`rounded-lg border px-4 py-3 text-xs font-medium ${
+            feedback.type === "error"
+              ? "bg-rose-50 border-rose-200 text-rose-800"
+              : "bg-emerald-50 border-emerald-200 text-emerald-800"
+          }`}
+        >
+          {feedback.text}
+        </div>
+      )}
+
+      {showCreateForm && (
+        <form
+          onSubmit={(e) => void handleCreateClass(e)}
+          className="bg-white rounded-lg border border-slate-200 p-5 shadow-xs space-y-4"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 className="text-sm font-bold text-slate-900 m-0">
+              Tạo lớp học mới
+            </h2>
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              className="text-xs font-medium text-slate-500 hover:text-slate-700 cursor-pointer"
+            >
+              Đóng
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="form-group m-0">
+              <label htmlFor="new-class-id">Mã lớp (classId) *</label>
+              <input
+                id="new-class-id"
+                type="text"
+                required
+                pattern="^class-[a-z0-9][a-z0-9-]{0,59}$"
+                title="Bắt đầu bằng 'class-', chỉ gồm chữ thường, số và dấu gạch ngang (-)"
+                placeholder="vd: class-23clc01"
+                value={classId}
+                onChange={(e) => setClassId(e.target.value)}
+                disabled={createClassMutation.isPending}
+              />
+              <span className="text-[11px] text-slate-500 mt-1 block">
+                Bắt đầu bằng <code>class-</code>, chỉ gồm chữ thường, số và dấu{" "}
+                <code>-</code>.
+              </span>
+            </div>
+
+            <div className="form-group m-0">
+              <label htmlFor="new-class-name">Tên lớp học *</label>
+              <input
+                id="new-class-name"
+                type="text"
+                required
+                maxLength={200}
+                placeholder="vd: 23CLC01 - Web Nâng Cao"
+                value={className}
+                onChange={(e) => setClassName(e.target.value)}
+                disabled={createClassMutation.isPending}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setShowCreateForm(false)}
+              disabled={createClassMutation.isPending}
+              className="px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              disabled={createClassMutation.isPending}
+              className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+            >
+              {createClassMutation.isPending ? "Đang tạo..." : "Tạo lớp học"}
+            </button>
+          </div>
+        </form>
+      )}
       <ReadState
         loading={loading}
         error={error}

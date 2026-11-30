@@ -3,6 +3,7 @@ import type { CatalogPage, ClassSummary } from "@/features/catalog/types";
 import type {
   AdminClassSummary,
   AssignedTa,
+  CreateAdminClassPayload,
   TaAssignment,
 } from "@/features/classes/admin.types";
 import type { ClassStudent, EnrollmentResult } from "@/features/classes/types";
@@ -71,6 +72,17 @@ export function getAdminClasses(
     params: after ? { after } : undefined,
     signal,
   });
+}
+
+export function createAdminClass(
+  payload: CreateAdminClassPayload,
+  signal?: AbortSignal,
+): Promise<AdminClassSummary> {
+  return axiosInstance.post<AdminClassSummary, AdminClassSummary>(
+    API_ROUTE.ADMIN.CLASSES.API,
+    payload,
+    { signal },
+  );
 }
 
 export function getAdminClassDetail(

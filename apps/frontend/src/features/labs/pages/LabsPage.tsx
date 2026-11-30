@@ -338,7 +338,8 @@ export function LabsPage() {
             <label htmlFor="lab-statement">Nội dung đề bài</label>
             <textarea
               id="lab-statement"
-              rows={6}
+              rows={12}
+              className="min-h-[260px]"
               placeholder="Mô tả yêu cầu bài toán, định dạng đầu vào/đầu ra, các lưu ý thuật toán..."
               value={statement}
               onChange={(e) => setStatement(e.target.value)}

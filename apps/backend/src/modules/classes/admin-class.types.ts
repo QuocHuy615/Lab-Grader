@@ -19,6 +19,10 @@ export interface TaAssignment {
   ta: AssignedTa;
   added: boolean;
 }
+export interface CreateAdminClassInput {
+  classId: string;
+  name: string;
+}
 export interface AdminClassStore {
   getClass(actorId: string, classId: string): Promise<AdminClassSummary>;
   assertCanManage(actorId: string, classId?: string): Promise<void>;
@@ -26,6 +30,10 @@ export interface AdminClassStore {
     actorId: string,
     after?: string,
   ): Promise<AdminPage<AdminClassSummary>>;
+  createClass(
+    actorId: string,
+    input: CreateAdminClassInput,
+  ): Promise<AdminClassSummary>;
   listTas(
     actorId: string,
     classId: string,
@@ -38,8 +46,9 @@ export interface AdminClassStore {
   ): Promise<TaAssignment>;
 }
 const messages = {
-  forbidden: "Only a current administrator may assign class TAs.",
+  forbidden: "Only a current administrator may manage classes and TAs.",
   "not-found": "Class or TA account not found.",
+  conflict: "A class with this ID already exists.",
   "service-unavailable": "Class administration persistence is unavailable.",
 };
 export class AdminClassError extends Error {

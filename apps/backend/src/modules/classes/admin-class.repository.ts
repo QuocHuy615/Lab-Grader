@@ -68,6 +68,30 @@ export function createPostgresAdminClassStore(pool: Pool): AdminClassStore {
         );
         return page(result.rows, (c) => c.classId);
       }),
+    createClass: (actorId, input) =>
+      withTransaction(pool, async (db) => {
+        await authorize(db, actorId, undefined, true);
+        try {
+          const result = await db.query<{ classId: string; name: string }>(
+            `INSERT INTO leetkob.classes (class_id, name, created_by)
+             VALUES ($1, $2, $3)
+             RETURNING class_id AS "classId", name`,
+            [input.classId, input.name, actorId],
+          );
+          const created = result.rows[0]!;
+          return {
+            classId: created.classId,
+            name: created.name,
+            taCount: 0,
+          };
+        } catch (error) {
+          const pgErr = error as { code?: string };
+          if (pgErr?.code === "23505") {
+            throw new AdminClassError("conflict");
+          }
+          throw error;
+        }
+      }),
     listTas: (actorId, classId, after) =>
       read(actorId, classId, async (db) => {
         const result = await db.query<{

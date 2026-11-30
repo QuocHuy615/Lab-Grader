@@ -46,3 +46,39 @@ export function taAssignmentInput(value: unknown) {
   if (!email) throw new AdminClassValidationError("Invalid TA email address.");
   return email;
 }
+
+const ALLOWED_CREATE_CLASS_KEYS = new Set(["classId", "name"]);
+
+export function createClassInput(value: unknown): {
+  classId: string;
+  name: string;
+} {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new AdminClassValidationError("Request body must be a JSON object.");
+  }
+  const obj = value as Record<string, unknown>;
+  for (const key of Object.keys(obj)) {
+    if (!ALLOWED_CREATE_CLASS_KEYS.has(key)) {
+      throw new AdminClassValidationError(`Unknown field: ${key}`);
+    }
+  }
+  if (typeof obj.classId !== "string") {
+    throw new AdminClassValidationError("classId is required.");
+  }
+  const classId = obj.classId.trim().toLowerCase();
+  if (!validCatalogId(classId, "class")) {
+    throw new AdminClassValidationError(
+      "classId must match ^class-[a-z0-9][a-z0-9-]{0,59}$.",
+    );
+  }
+  if (typeof obj.name !== "string") {
+    throw new AdminClassValidationError("name is required.");
+  }
+  const name = obj.name.trim();
+  if (name.length < 1 || name.length > 200) {
+    throw new AdminClassValidationError(
+      "Class name must be between 1 and 200 characters.",
+    );
+  }
+  return { classId, name };
+}

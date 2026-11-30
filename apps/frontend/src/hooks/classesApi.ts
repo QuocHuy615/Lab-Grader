@@ -10,12 +10,14 @@ import type { CatalogPage, ClassSummary } from "@/features/catalog/types";
 import type {
   AdminClassSummary,
   AssignedTa,
+  CreateAdminClassPayload,
   TaAssignment,
 } from "@/features/classes/admin.types";
 import type { ClassStudent, EnrollmentResult } from "@/features/classes/types";
 import {
   addClassStudent,
   assignClassTa,
+  createAdminClass,
   getAdminClassDetail,
   getAdminClasses,
   getAdminClassTas,
@@ -94,6 +96,29 @@ export function useInfiniteAdminClasses(token: string, enabled = true) {
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: enabled && Boolean(token),
+  });
+}
+
+export function useMutationCreateAdminClass(
+  options?: Omit<
+    UseMutationOptions<AdminClassSummary, Error, CreateAdminClassPayload>,
+    "mutationFn"
+  >,
+) {
+  const qc = useQueryClient();
+  return useMutation<AdminClassSummary, Error, CreateAdminClassPayload>({
+    mutationKey: [API_ROUTE.ADMIN.CLASSES.API_KEY, "create"],
+    mutationFn: (payload) => createAdminClass(payload),
+    ...options,
+    onSuccess: async (...args) => {
+      await qc.invalidateQueries({
+        queryKey: [API_ROUTE.ADMIN.CLASSES.API_KEY],
+      });
+      await qc.invalidateQueries({
+        queryKey: [API_ROUTE.CLASSES.LIST.API_KEY],
+      });
+      await options?.onSuccess?.(...args);
+    },
   });
 }
 
