@@ -136,14 +136,16 @@ jobs:
           CKEY_MODEL: ${{ secrets.CKEY_MODEL }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
-          MODEL_TIMEOUT_MS: "30000"
+          MODEL_TIMEOUT_MS: "60000"
           MODEL_LAB_CALL_LIMIT: "250"
-          CHECKER_REQUEST_INTERVAL_MS: "2500"
+          CHECKER_REQUEST_INTERVAL_MS: "5000"
         run: |
           mkdir -p output/ci-eval
           npm run checker -- --data eval/official --predictions output/ci-eval/official.jsonl
+          node -e "const r=JSON.parse(require('fs').readFileSync('output/ci-eval/official.jsonl.report.json','utf8')); console.log('official outcomes:', r.outcomes);"
           node eval/official/eval.mjs --data eval/official --predictions output/ci-eval/official.jsonl --json output/ci-eval/official.eval.json
           npm run checker -- --data eval/own --predictions output/ci-eval/own.jsonl
+          node -e "const r=JSON.parse(require('fs').readFileSync('output/ci-eval/own.jsonl.report.json','utf8')); console.log('own outcomes:', r.outcomes);"
           node eval/official/eval.mjs --data eval/own --predictions output/ci-eval/own.jsonl --json output/ci-eval/own.eval.json
 
   deploy:
