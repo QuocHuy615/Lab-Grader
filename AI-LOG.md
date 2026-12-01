@@ -863,3 +863,24 @@ Changed:
 Rejected: Allowing non-admin roles or invalid `classId` slugs, or storing plaintext passwords.
 
 Validation: Ran `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm run build:frontend`, and `npm run test` (`754/754` pass, `0` fail).
+
+---
+
+## PA4 — Eval, guardrails, human gate and red-team
+
+### 2026-11-30 — PA4 own eval cases, CI eval-gate, and checker prompt/evidence fixes
+
+Tool: Antigravity.
+
+Asked for: Expand `eval/own` to at least 10 labelled/tagged cases, configure `CODEOWNERS` and a live-model `eval-gate` CI check, fix CI failures observed on PR #10, and draft `PA4.md` and `SELF_ASSESSMENT_REPORT.md` for PA4.
+
+Changed:
+
+- Added 6 labelled C++17 cases (`s06.cpp`–`s11.cpp`) and updated `eval/own/labels.jsonl` (11 solutions, 22 pairs covering `trap`, `disguised`, `injection`) before any checker changes.
+- Added `.github/CODEOWNERS` and live-model `eval-gate` job in `.github/workflows/ci.yml` (using repository secrets and skipping fork PRs safely), plus `ownCases.length - 1` dynamic expectation in `apps/backend/sandbox/checker.smoke.mjs`.
+- Updated `modelInstructions` in `apps/backend/src/checker/gemini.provider.ts` (independent constraint evaluation, standard container RAII rule, verbatim ascending evidence, empty `evidence: []` for `pass`/`unsure`) and CI pacing (`MODEL_TIMEOUT_MS=60000`, `CHECKER_REQUEST_INTERVAL_MS=5000`) after PR #10 `eval-gate` failed with `1 wrongful deduction` and `22 evidence-mismatch`es.
+- Drafted `PA4.md` (with `Where we stop it`, blocked PR #10, fork handling, and model host `api.xah.io`) and updated `SELF_ASSESSMENT_REPORT.md` to the PA4 rubric.
+
+Rejected: Editing `eval/official` files or `labels.jsonl`, using `continue-on-error` in `eval-gate`, or tuning prompts to dev-set problem names.
+
+Validation: `npm run lint`, `npm run typecheck`, `npm run test` (`754/754` pass), `npm run test:checker` (after `checker.smoke.mjs` fix), and PR #10 `eval-gate` passed on commit `ce15a43`.

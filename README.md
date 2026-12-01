@@ -77,11 +77,25 @@ npm run test:worker-docker
 
 ## Standalone Checker & Evaluation
 
-Build the offline checker image and judge image:
+Build the offline checker image, live held-out checker image, and judge image:
 
 ```sh
 npm run judge:build
 docker build -f docker/checker/Dockerfile -t leetkob-checker:pa3 .
+docker build -f docker/checker/Dockerfile.live -t leetkob-checker:pa4 .
+```
+
+Run the live held-out checker container (requires `marking.env` and outbound HTTPS access **only** to `api.xah.io` when `MODEL_PROVIDER=ckey`, or `generativelanguage.googleapis.com` when `MODEL_PROVIDER=gemini`):
+
+```sh
+mkdir -p output/checker
+timeout 30m docker run --rm --memory 512m --memory-swap 512m \
+  --pids-limit 32 --cpus 1 --read-only --cap-drop ALL \
+  --security-opt no-new-privileges=true --user "$(id -u):$(id -g)" \
+  --mount "type=bind,source=$(pwd)/eval/official,target=/data,readonly" \
+  --mount "type=bind,source=$(pwd)/output/checker,target=/output" \
+  --env-file marking.env leetkob-checker:pa4 \
+  --data /data --predictions /output/held-out.jsonl
 ```
 
 Run the checker CLI with `MODEL_OFF=1` (AST hard rules only, `unsure` for semantic constraints, zero network calls):
@@ -111,5 +125,5 @@ Verify the checker contract in Docker: `npm run test:checker`.
 - **Model used:** `dungcsnd113/gemini-flash-3.8` via CKEY (`https://api.xah.io/v1/chat/completions`), 30s timeout.
 - **Official dev set ([eval/runs/ckey-2026-11-24](eval/runs/ckey-2026-11-24)):** 47 solutions, 102 pairs (`55` hard-rule ban-list pairs, `47` semantic calls attempted → `46` validated responses + `1` timeout at `sort-merge/s06 C2`). Rescored with `eval/official/eval.mjs` (exit `0`): `0` wrongful deductions, `36/37` violations caught (`97.30%` recall), `1/102` unsure (`0.98%`).
 - **Model-off baseline ([eval/runs/model-off-2026-11-24](eval/runs/model-off-2026-11-24)):** `0` wrongful deductions, `15/37` caught (`40.54%`), `47/102` unsure (`46.08%`).
-- **Own labelled cases ([eval/own](eval/own), [eval/runs/ckey-own-2026-11-24](eval/runs/ckey-own-2026-11-24)):** 5 C++ cases (10 pairs, including traps & injection) → `0` wrongful, `4/4` violations caught (`100%`), `0` unsure.
+- **Own labelled cases ([eval/own](eval/own), [eval/runs/ckey-own-2026-11-24](eval/runs/ckey-own-2026-11-24)):** Expanded to 11 C++ cases (22 pairs, covering `trap`, `disguised`, and `injection`). Initial PA3 5-case run (`ckey-own-2026-11-24`): `0` wrongful, `4/4` (`100%`), `0` unsure; full 11-case CI runs (`PA4.md`): `0` wrongful, `90.0%–100.0%` recall, `0.0%–4.5%` unsure.
 - **80-submission lab cost estimate:** For a lab with 1 semantic constraint and 80 AC submissions (hard rules decided locally with 0 model calls), the worker makes `80 * 1 = 80` semantic model calls (or `80 * k` for `k` semantic constraints). Based on observed dev-set usage in `eval/runs/ckey-2026-11-24/run.json` (46 completed calls), per-call token usage averages are recorded in `run.json`; actual CKEY intermediary billing is unmeasured/unknown (`null` in `run.json`), and `MODEL_LAB_CALL_LIMIT` caps per-lab call count in PostgreSQL.
