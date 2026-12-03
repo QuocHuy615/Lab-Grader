@@ -11,13 +11,13 @@
 
 These accounts hold synthetic test data only and are intentionally provided for grading on the public deployment (with API spending cap enforced on the server).
 
-| Role      | Code       | Email                   | Password                           | Class(es)                    |
-| --------- | ---------- | ----------------------- | ---------------------------------- | ---------------------------- |
-| Admin     | `AD001`    | `admin@leetkob.test`    | `uX7qeWKAYg5e6O294CmmOYHp2Tv4FC8f` | —                            |
-| TA 1      | `GV001`    | `ta1@leetkob.test`      | `12rBXJqfh5RCDQfXx6UYtnxMCeg6RW3p` | `class-pa3-a`, `class-pa3-c` |
-| TA 2      | `GV002`    | `ta2@leetkob.test`      | `5hJ35q9oc8iGBsJvIaid0lAD6i15I0vr` | `class-pa3-b`                |
-| Student 1 | `23120001` | `student1@leetkob.test` | `I-nUYnwIrq-KWON9Au3CMVxbQ_3nmn44` | `class-pa3-a`                |
-| Student 2 | `23120002` | `student2@leetkob.test` | `CGc26bqkV6DDfO9kKxdlf18GROBZmBP4` | `class-pa3-a`                |
+| Role      | Email                   | Password                           |
+| --------- | ----------------------- | ---------------------------------- |
+| Admin     | `admin@leetkob.test`    | `aXA4DcgTKI6eSPUgSkjq9zuS7Mp3aI0n` |
+| TA 1      | `ta1@leetkob.test`      | `oIUOhhNZALSOUdNFF8XuHldV5GXwy_k6` |
+| TA 2      | `ta2@leetkob.test`      | `tEalb7zLF7QYS_NF-4trg5tzYW1DEaD2` |
+| Student 1 | `student1@leetkob.test` | `Uw-8tzQEKO4lBuOp6tRMje59vUGAj-oR` |
+| Student 2 | `student2@leetkob.test` | `pCVwTt0r-vxG67wpcvRq4hLTj40xJMlk` |
 
 ## 3. Repository, Tag, and CI Run
 
