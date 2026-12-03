@@ -27,6 +27,7 @@ export function createCkeyProvider(options: {
       ],
       stream: false,
       n: 1,
+      temperature: 0,
       max_tokens: 2048,
       response_format: {
         type: "json_schema",
