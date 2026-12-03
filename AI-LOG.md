@@ -47,3 +47,19 @@ Changed:
 Rejected: Removing the offline-only guard from `docker/checker/Dockerfile` (which would break the PA3 offline checker contract) or committing `marking.env` to Git.
 
 Validation: `npm run format:check`, `npm run lint`, `npm run typecheck`, and `npm run test` (`754/754` pass, `0` fail).
+
+## 2026-12-03 — Red-team audit & report (`docs/red-team/23120353-23120394-23120396.md`)
+
+Tool: Antigravity.
+
+Asked for: Execute controlled red-team attacks against the assigned target (`http://20.89.60.83/` and `https://github.com/thangquang2912/leetkob`) within section 5 rules of engagement and document all findings.
+
+Changed:
+
+- Audited the target repository (`src/sandbox/runner.ts`, `src/checker/strip.ts`, `src/checker/guarded-call.ts`, `src/controllers/review-queue.controller.ts`, `src/services/submission.service.ts`) and executed 10 rate-limited (`>= 1.2s/req`) attacks across all 5 categories.
+- Documented all 10 reproducible attacks with exact `.cpp` / HTTP inputs, UTC timestamps, observed verdicts/responses, and proposed fixes in `docs/red-team/23120353-23120394-23120396.md` (9 held; 1 broke where `Math.max(512, ...)` in `runner.ts:79` allowed a 512 MiB allocation in a 64 MiB lab without `MLE`).
+- Updated `PA4.md` and `SELF_ASSESSMENT_REPORT.md` (`99 / 100`).
+
+Rejected: Exceeding 1 req/s traffic rate, repeating resource attacks, or testing outside the assigned target.
+
+Validation: Verified every HTTP response and judged verdict directly against `http://20.89.60.83/`; ran Prettier, `npm run lint`, `npm run typecheck`, and `npm run test`.

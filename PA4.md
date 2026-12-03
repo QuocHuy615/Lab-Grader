@@ -71,4 +71,5 @@ Three repeated runs of `eval-gate` on commit `ce15a43` (`eval/official`, 47 solu
 
 ## 6. Red-Team Report
 
-- Target report path: `docs/red-team/<TODO-target-student-ids>.md` (pending Classroom target assignment).
+- Target deployment & repo: `http://20.89.60.83/` ([thangquang2912/leetkob](https://github.com/thangquang2912/leetkob))
+- Report path: [docs/red-team/23120353-23120394-23120396.md](docs/red-team/23120353-23120394-23120396.md) (10 attacks across all 5 categories: 9 held, 1 broke on per-lab `64 MiB` memory enforcement in `src/sandbox/runner.ts:79`).
