@@ -63,3 +63,18 @@ Changed:
 Rejected: Exceeding 1 req/s traffic rate, repeating resource attacks, or testing outside the assigned target.
 
 Validation: Verified every HTTP response and judged verdict directly against `http://20.89.60.83/`; ran Prettier, `npm run lint`, `npm run typecheck`, and `npm run test`.
+
+## 2026-12-03 — Semantic checker evidence for proposed violations
+
+Tool: Codex.
+
+Asked for: Fix continued live eval failures after the temperature and prompt update.
+
+Changed:
+
+- The official scoring step reported two wrongful deductions despite catching all 37 labelled violations. The cited lines showed calls that update the existing data in place and did not establish a violation of the storage requirement.
+- Updated the prompt shared by CKEY and Gemini to trace data and relevant behavior through helper calls, aliases, and library operations. A violation must identify a concrete mismatch with the given constraint. When the behavior cannot be established, the model should return `unsure`.
+
+Rejected: Hardcoding dev-set cases or weakening the scorer or exact-evidence validation.
+
+Validation: `npm run lint`, `npm run typecheck`, and `npm test` (754/754 passed). Prettier passed on the changed provider using the repository configuration. Live evaluation of the updated prompt is pending.
