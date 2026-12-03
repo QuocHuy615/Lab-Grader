@@ -1,7 +1,10 @@
 import type { DatasetSolution } from "./dataset.js";
 import type { ConstraintText, HardRuleReport } from "./hard-rules.js";
 import { validateConstraintCheck } from "./hard-rules.validation.js";
-import { createSemanticChecker } from "./semantic.service.js";
+import {
+  createSemanticChecker,
+  createSemanticRequestChecker,
+} from "./semantic.service.js";
 import type { ModelCallLog, ModelProvider } from "./semantic.types.js";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -11,6 +14,8 @@ export interface Prediction {
   verdict: "pass" | "violation" | "unsure";
   evidence: { line: number; text: string }[];
 }
+type DatasetCall = ModelCallLog & { stage?: "verification" };
+
 export async function checkDataset(
   solutions: readonly DatasetSolution[],
   options: {
@@ -40,7 +45,7 @@ export async function checkDataset(
   },
 ) {
   const predictions: Prediction[] = [];
-  const calls: (ModelCallLog & { solution: string; costUsd: null })[] = [];
+  const calls: (DatasetCall & { solution: string; costUsd: null })[] = [];
   const decisions: { solution: string; constraint: string; reason: string }[] =
     [];
   const usage = new Map<string, number>();
@@ -61,7 +66,7 @@ export async function checkDataset(
       options.signal,
     );
     const problem = item.solution.split("/")[0]!;
-    const semantic = await createSemanticChecker({
+    const modelOptions = {
       ...options,
       reserve: async () => {
         const count = usage.get(problem) ?? 0;
@@ -79,8 +84,13 @@ export async function checkDataset(
         usage.set(problem, count + 1);
         return true;
       },
-    })({ ...item, identities: [] }, hard, options.signal);
-    validateConstraintCheck(
+    };
+    const semantic = await createSemanticChecker(modelOptions)(
+      { ...item, identities: [] },
+      hard,
+      options.signal,
+    );
+    const check = validateConstraintCheck(
       {
         constraints: item.constraints,
         report: hard,
@@ -89,32 +99,56 @@ export async function checkDataset(
       item.source,
       item.constraints,
     );
-    const combined = [...hard.decisions, ...semantic.decisions];
+    const checkedSemantic = check.semantic!.report;
+    const combined = [...check.report.decisions, ...checkedSemantic.decisions];
+    const solutionCalls: DatasetCall[] = [...checkedSemantic.calls];
+    const verify = createSemanticRequestChecker(modelOptions);
     for (const constraint of item.constraints) {
       const result = combined.find(
         (d) => d.constraintId === constraint.constraintId,
       );
       if (!result) throw new Error("Incomplete checker result.");
+      let { verdict, evidence } = result;
+      let reason: string = result.reason;
+      if (verdict === "violation" && reason === "model-decision") {
+        const initial = checkedSemantic.calls.find(
+          (call) => call.constraintId === constraint.constraintId,
+        );
+        if (!initial) throw new Error("Missing semantic violation call.");
+        const { decision, call } = await verify(
+          initial.input,
+          item.source,
+          options.signal,
+          "verification",
+        );
+        if (call) solutionCalls.push({ ...call, stage: "verification" });
+        verdict = decision.verdict === "violation" ? "violation" : "unsure";
+        evidence = verdict === "violation" ? decision.evidence : [];
+        reason =
+          decision.verdict === "pass"
+            ? "verification-disagreement"
+            : decision.reason;
+      }
       predictions.push({
         solution: item.solution,
         constraint: constraint.constraintId,
-        verdict: result.verdict,
-        evidence: result.evidence,
+        verdict,
+        evidence,
       });
       decisions.push({
         solution: item.solution,
         constraint: constraint.constraintId,
-        reason: result.reason,
+        reason,
       });
     }
     calls.push(
-      ...semantic.calls.map((call) => ({
+      ...solutionCalls.map((call) => ({
         ...call,
         solution: item.solution,
         costUsd: null,
       })),
     );
-    for (const call of semantic.calls) {
+    for (const call of solutionCalls) {
       if (call.metadata.requestId) responsesWithRequestId++;
       outcomes[call.outcome] = (outcomes[call.outcome] ?? 0) + 1;
     }

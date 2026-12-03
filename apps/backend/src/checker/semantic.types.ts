@@ -48,6 +48,7 @@ export interface SemanticReport {
 export type ModelProvider = (
   request: ModelRequest,
   signal: AbortSignal,
+  stage?: "verification",
 ) => Promise<{
   value: unknown;
   metadata?: Partial<ModelMetadata>;

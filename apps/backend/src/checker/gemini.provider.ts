@@ -11,6 +11,8 @@ export const modelInstructions = [
   "Return JSON only: constraintId, verdict (pass, violation, unsure), evidence (line and exact text), reason. In reason, briefly explain how the relevant behavior satisfies or violates the given constraint, or what remains uncertain. Never assign a deduction or grade.",
   "For pass or unsure, set evidence to []. For violation, cite exact code lines in strictly ascending line order, copying each line's text verbatim including leading spaces; never cite blank or comment-only lines.",
 ].join("\n");
+export const verificationInstructions =
+  "Perform a fresh review of the submitted code. Actively look for a compliant implementation before proposing a violation. Trace the relevant objects and effects to see whether apparent violations are explained by equivalent operations, scope, or the stated exceptions. Only return violation if you can point to a concrete mismatch with this constraint. Use your own evidence and reason.";
 export const modelOutputSchema = {
   type: "object",
   additionalProperties: false,
@@ -45,10 +47,14 @@ export function createGeminiProvider(options: {
   )
     throw new Error("Invalid Gemini configuration.");
   const request = options.fetch ?? fetch;
-  return async (input, signal) => {
+  return async (input, signal, stage) => {
     signal.throwIfAborted();
+    const instructions =
+      stage === "verification"
+        ? `${modelInstructions}\n${verificationInstructions}`
+        : modelInstructions;
     const body = JSON.stringify({
-      systemInstruction: { parts: [{ text: modelInstructions }] },
+      systemInstruction: { parts: [{ text: instructions }] },
       contents: [{ role: "user", parts: [{ text: JSON.stringify(input) }] }],
       generationConfig: {
         candidateCount: 1,

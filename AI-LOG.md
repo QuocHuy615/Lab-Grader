@@ -78,3 +78,18 @@ Changed:
 Rejected: Hardcoding dev-set cases or weakening the scorer or exact-evidence validation.
 
 Validation: `npm run lint`, `npm run typecheck`, and `npm test` (754/754 passed). Prettier passed on the changed provider using the repository configuration. Live evaluation of the updated prompt is pending.
+
+## 2026-12-03 — Independent verification of dataset violations
+
+Tool: Codex.
+
+Asked for: Fix the recurring official eval failure after tightening the prompt.
+
+Changed:
+
+- The official scorer still found two wrongful deductions, with 36 of 37 labelled violations caught and no `unsure` decisions.
+- The dataset checker now verifies each validated semantic violation with one fresh request to the configured model. A confirmed violation uses the second response's validated evidence. Disagreement, invalid evidence, timeout and exhausted allowance yield `unsure`. Verification attempts count against the existing allowance and pacing and are identified in the call log.
+
+Rejected: Lowering the gate thresholds or hardcoding answers from the dev set.
+
+Validation: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format:check -- --end-of-line auto` on the Windows checkout, and `npm test` (762/762 passed). The tests include CKEY and Gemini with mocked transport, disagreement, evidence validation, budget exhaustion and timeout. Live evaluation of the verification step is pending.

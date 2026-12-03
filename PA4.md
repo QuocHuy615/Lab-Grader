@@ -35,9 +35,11 @@ Three repeated runs of `eval-gate` on commit `ce15a43` (`eval/official`, 47 solu
   - Combined: `3 / 124` pairs flipped (all flips were guardrail `unsure` fallbacks; `0` wrongful deductions across all 3 runs).
 - **Official recall range (min – max):** `97.3%` – `100.0%` (Own: `90.0%` – `100.0%`)
 - **Official unsure rate range (min – max):** `0.0%` – `2.0%` (Own: `0.0%` – `4.5%`)
-- **Cost of one CI run:**
+- **Cost of the runs above:**
   - Model calls per `eval-gate` run: `47` semantic calls on `eval/official` + `11` semantic calls on `eval/own` = `58` model calls total (AST hard rules handle ban-list constraints with `0` model calls).
   - Observed token baseline from `eval/runs/ckey-2026-11-24/run.json` (47 official calls, 46 completed): `43,775` input tokens + `19,322` output tokens (~`952` input + `420` output tokens/call), scaling to ~`55,200` input + `24,360` output tokens for 58 calls. Intermediary CKEY billing is unmeasured (`totalCostUsd: null`).
+
+The dataset CLI now makes at most one verification call for each proposed semantic violation, within the configured per-problem allowance. The two CI datasets have 58 semantic pairs combined, so the upper bound is 116 model calls across both datasets. The actual count depends on first-pass verdicts and is reported in the checker output.
 
 ## 4. Model Host & Command for the Held-Out Run
 

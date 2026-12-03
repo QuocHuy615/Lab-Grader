@@ -92,6 +92,79 @@ test("a truncated response stays unsure but retains real response metadata", asy
     outputTokens: 20,
   });
 });
+for (const provider of ["gemini", "ckey"])
+  test(`${provider} uses a fresh system prompt and unchanged input for verification`, async () => {
+    const requests = [];
+    const live = createEvalProvider({
+      provider,
+      key: "synthetic-key",
+      model:
+        provider === "ckey" ? "synthetic-owner/gemini-test" : "gemini-test",
+      fetch: async (_url, init) => {
+        const body = JSON.parse(init.body);
+        requests.push(
+          provider === "ckey"
+            ? {
+                system: body.messages[0].content,
+                input: body.messages[1].content,
+              }
+            : {
+                system: body.systemInstruction.parts[0].text,
+                input: body.contents[0].parts[0].text,
+              },
+        );
+        const verification = requests.length === 2;
+        const content = JSON.stringify({
+          constraintId: "S",
+          verdict: verification ? "pass" : "violation",
+          evidence: verification ? [] : [{ line: 1, text: cases[0].source }],
+          reason: "Synthetic decision.",
+        });
+        const id = `synthetic-${requests.length}`;
+        return Response.json(
+          provider === "ckey"
+            ? {
+                id,
+                choices: [
+                  {
+                    finish_reason: "stop",
+                    message: { role: "assistant", content },
+                  },
+                ],
+              }
+            : {
+                responseId: id,
+                candidates: [
+                  {
+                    finishReason: "STOP",
+                    content: { parts: [{ text: content }] },
+                  },
+                ],
+              },
+        );
+      },
+    });
+    const result = await checkDataset([cases[0]], {
+      off: false,
+      timeoutMs: 100,
+      labCallLimit: 2,
+      signal: new AbortController().signal,
+      canCall: live.canCall,
+      provider: live.provider,
+      hardCheck: async () => ({ decisions: [], semantic: ["S"] }),
+      prepare: async (source) => ({ code: source }),
+    });
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].input, requests[1].input);
+    assert.doesNotMatch(requests[0].system, /Perform a fresh review/);
+    assert.match(requests[1].system, /Perform a fresh review/);
+    assert.equal(result.predictions[0].verdict, "unsure");
+    assert.deepEqual(
+      result.calls.map(({ metadata }) => metadata.requestId),
+      ["synthetic-1", "synthetic-2"],
+    );
+  });
+
 test("provider errors never echo an HTTP error body or key", async () => {
   const live = createEvalProvider({
     key: "synthetic-key",
