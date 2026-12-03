@@ -32,6 +32,14 @@ from worker shutdown/lease loss propagates without completing a proposal. API,
 refusal and output-limit failures become unsure/provider-error. There is no
 automatic retry inside a semantic call. Late adapter results cannot be persisted.
 
+The dataset CLI verifies a validated semantic violation with one fresh request.
+The verifier sees the same sanitized input and reviews it independently using a
+system instruction to check for compliant behavior. A violation requires a second
+`violation` verdict with its own valid evidence. A `pass` from the verifier yields
+`unsure` with `verification-disagreement`; verifier failures yield `unsure` with
+their usual reason. Each verification uses the existing deadline, pacing and
+per-problem call allowance, and its call log includes `stage: "verification"`.
+
 Requests and responses are size limited to 256 KiB. Structured JSON output is
 requested; local schema and exact-evidence validation still apply. MODEL_PROVIDER
 defaults to gemini (GEMINI_API_KEY/GEMINI_MODEL, Google's fixed HTTPS

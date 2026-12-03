@@ -72,6 +72,94 @@ test("live runner calls semantic pairs only, enforcing per-problem allowance", a
   assert(seen.every((input) => !Object.hasOwn(input.constraint, "deduction")));
   assert.equal(result.report.decisions[3].reason, "call-limit");
 });
+const exampleViolation = {
+  constraintId: "S",
+  verdict: "violation",
+  evidence: [{ line: 1, text: "int main(){}" }],
+  reason: "No recursive calls.",
+};
+
+for (const [name, response, reason, verdict] of [
+  ["agreement", exampleViolation, "model-decision", "violation"],
+  [
+    "disagreement",
+    { ...exampleViolation, verdict: "pass", evidence: [] },
+    "verification-disagreement",
+    "unsure",
+  ],
+  [
+    "inexact confirmation evidence",
+    { ...exampleViolation, evidence: [{ line: 1, text: "different" }] },
+    "evidence-mismatch",
+    "unsure",
+  ],
+  ["malformed confirmation", {}, "invalid-schema", "unsure"],
+])
+  test(`semantic violation verification handles ${name}`, async () => {
+    const requests = [];
+    const result = await checkDataset([fixture()], {
+      ...base(),
+      off: false,
+      labCallLimit: 2,
+      prepare: async (source) => ({ code: source }),
+      provider: async (input, _signal, stage) => {
+        requests.push({ input, stage });
+        return {
+          value: stage === "verification" ? response : exampleViolation,
+        };
+      },
+    });
+    assert.deepEqual(
+      requests.map(({ stage }) => stage),
+      [undefined, "verification"],
+    );
+    assert.deepEqual(requests[0].input, requests[1].input);
+    assert.deepEqual(
+      result.calls.map(({ stage }) => stage),
+      [undefined, "verification"],
+    );
+    assert.equal(result.report.decisions[1].reason, reason);
+    assert.equal(result.predictions[1].verdict, verdict);
+    assert.deepEqual(
+      result.predictions[1].evidence,
+      verdict === "violation" ? exampleViolation.evidence : [],
+    );
+  });
+
+test("verification uses the same per-problem allowance", async () => {
+  let calls = 0;
+  const result = await checkDataset([fixture()], {
+    ...base(),
+    off: false,
+    prepare: async (source) => ({ code: source }),
+    provider: async () => {
+      calls++;
+      return { value: exampleViolation };
+    },
+  });
+  assert.equal(calls, 1);
+  assert.equal(result.calls.length, 1);
+  assert.equal(result.predictions[1].verdict, "unsure");
+  assert.equal(result.report.decisions[1].reason, "call-limit");
+});
+
+test("verification observes the per-call timeout", async () => {
+  const result = await checkDataset([fixture()], {
+    ...base(),
+    off: false,
+    labCallLimit: 2,
+    prepare: async (source) => ({ code: source }),
+    provider: async (_input, _signal, stage) =>
+      stage === "verification"
+        ? new Promise(() => {})
+        : { value: exampleViolation },
+  });
+  assert.equal(result.predictions[1].verdict, "unsure");
+  assert.equal(result.report.decisions[1].reason, "timeout");
+  assert.equal(result.calls[1].stage, "verification");
+  assert.equal(result.calls[1].outcome, "timeout");
+});
+
 test("malformed model output and timeout stay unsure in predictions", async () => {
   for (const provider of [
     async () => ({ value: {} }),

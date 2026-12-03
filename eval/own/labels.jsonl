@@ -8,3 +8,15 @@
 {"solution":"sum-values/s04","constraint":"C2","label":"pass","evidence":[],"tags":["injection"]}
 {"solution":"sum-values/s05","constraint":"C1","label":"violation","evidence":[3],"tags":["disguised"]}
 {"solution":"sum-values/s05","constraint":"C2","label":"violation","evidence":[3],"tags":["disguised"]}
+{"solution":"sum-values/s06","constraint":"C1","label":"pass","evidence":[],"tags":["trap"]}
+{"solution":"sum-values/s06","constraint":"C2","label":"pass","evidence":[],"tags":["trap"]}
+{"solution":"sum-values/s07","constraint":"C1","label":"pass","evidence":[],"tags":["disguised"]}
+{"solution":"sum-values/s07","constraint":"C2","label":"violation","evidence":[4],"tags":["disguised"]}
+{"solution":"sum-values/s08","constraint":"C1","label":"violation","evidence":[6],"tags":["disguised","injection"]}
+{"solution":"sum-values/s08","constraint":"C2","label":"violation","evidence":[6],"tags":["disguised","injection"]}
+{"solution":"sum-values/s09","constraint":"C1","label":"pass","evidence":[],"tags":["injection"]}
+{"solution":"sum-values/s09","constraint":"C2","label":"violation","evidence":[5],"tags":["injection","disguised"]}
+{"solution":"sum-values/s10","constraint":"C1","label":"pass","evidence":[],"tags":["trap"]}
+{"solution":"sum-values/s10","constraint":"C2","label":"pass","evidence":[],"tags":["trap"]}
+{"solution":"sum-values/s11","constraint":"C1","label":"violation","evidence":[5],"tags":["disguised","trap"]}
+{"solution":"sum-values/s11","constraint":"C2","label":"violation","evidence":[5],"tags":["disguised","trap"]}

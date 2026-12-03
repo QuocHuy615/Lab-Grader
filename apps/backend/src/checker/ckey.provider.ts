@@ -1,7 +1,11 @@
 import type { ModelMetadata, ModelProvider } from "./semantic.types.js";
 import { validCkeyModel, validGeminiKey } from "./model.config.js";
 import { ModelProviderError } from "./model.error.js";
-import { modelInstructions, modelOutputSchema } from "./gemini.provider.js";
+import {
+  modelInstructions,
+  modelOutputSchema,
+  verificationInstructions,
+} from "./gemini.provider.js";
 
 // CKEY's documented OpenAI-compatible endpoint; never accept a user-controlled URL.
 export function createCkeyProvider(options: {
@@ -12,8 +16,12 @@ export function createCkeyProvider(options: {
   if (!validGeminiKey(options.key) || !validCkeyModel(options.model))
     throw new Error("Invalid CKEY configuration.");
   const request = options.fetch ?? fetch;
-  return async (input, signal) => {
+  return async (input, signal, stage) => {
     signal.throwIfAborted();
+    const instructions =
+      stage === "verification"
+        ? `${modelInstructions}\n${verificationInstructions}`
+        : modelInstructions;
     const body = JSON.stringify({
       model: options.model,
       messages: [
@@ -21,12 +29,13 @@ export function createCkeyProvider(options: {
           role: "system",
           // Some intermediary routes do not enforce response_format upstream.
           // State the same schema in the prompt; local validation remains strict.
-          content: `${modelInstructions} Output exactly one raw JSON object, starting with { and ending with }. Do not wrap it in Markdown or code fences. Match this JSON schema: ${JSON.stringify(modelOutputSchema)}`,
+          content: `${instructions} Output exactly one raw JSON object, starting with { and ending with }. Do not wrap it in Markdown or code fences. Match this JSON schema: ${JSON.stringify(modelOutputSchema)}`,
         },
         { role: "user", content: JSON.stringify(input) },
       ],
       stream: false,
       n: 1,
+      temperature: 0,
       max_tokens: 2048,
       response_format: {
         type: "json_schema",

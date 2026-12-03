@@ -6,7 +6,9 @@ import type {
   ModelMetadata,
   ModelProvider,
   ModelRequest,
+  ModelCallLog,
   SemanticContext,
+  SemanticDecision,
   SemanticReport,
   SemanticReason,
 } from "./semantic.types.js";
@@ -32,22 +34,89 @@ function metadata(value: Partial<ModelMetadata> | undefined): ModelMetadata {
     outputTokens: tokens(value?.outputTokens),
   };
 }
-export function createSemanticChecker(options: {
-  off: boolean;
+interface SemanticRequestOptions {
   timeoutMs: number;
-  prepare: (
-    source: string,
-    signal: AbortSignal,
-  ) => Promise<{ code: string } | undefined>;
   reserve: () => Promise<boolean>;
   provider: ModelProvider;
-}) {
+}
+
+export function createSemanticRequestChecker(options: SemanticRequestOptions) {
   if (
     !Number.isInteger(options.timeoutMs) ||
     options.timeoutMs < 1 ||
     options.timeoutMs > 60000
   )
     throw new RangeError("Invalid model timeout.");
+  return async (
+    input: ModelRequest,
+    source: string,
+    signal: AbortSignal,
+    stage?: "verification",
+  ): Promise<{ decision: SemanticDecision; call?: ModelCallLog }> => {
+    const { constraintId } = input.constraint;
+    signal.throwIfAborted();
+    if (!(await options.reserve()))
+      return { decision: unsure(constraintId, "call-limit") };
+    signal.throwIfAborted();
+    const clean = input.code.map(({ text }) => text).join("\n");
+
+    const controller = new AbortController();
+    const execution = AbortSignal.any([signal, controller.signal]);
+    const start = performance.now();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, options.timeoutMs);
+    let removeListener = () => {};
+    const cancelled = new Promise<never>((_resolve, reject) => {
+      const abort = () => reject(new Error("Model call cancelled."));
+      execution.addEventListener("abort", abort, { once: true });
+      removeListener = () => execution.removeEventListener("abort", abort);
+    });
+    let meta: ModelMetadata = metadata(undefined);
+    let decision;
+    try {
+      const response = await Promise.race([
+        Promise.resolve().then(() => options.provider(input, execution, stage)),
+        cancelled,
+      ]);
+      meta = metadata(response.metadata);
+      signal.throwIfAborted();
+      decision = timedOut
+        ? unsure(constraintId, "timeout")
+        : validateModelDecision(response.value, constraintId, source, clean);
+    } catch (error) {
+      signal.throwIfAborted();
+      if (error instanceof ModelProviderError) meta = metadata(error.metadata);
+      decision = unsure(constraintId, timedOut ? "timeout" : "provider-error");
+    } finally {
+      clearTimeout(timer);
+      removeListener();
+    }
+    return {
+      decision,
+      call: {
+        constraintId,
+        input,
+        metadata: meta,
+        elapsedMs: Math.max(0, Math.ceil(performance.now() - start)),
+        outcome: decision.reason,
+      },
+    };
+  };
+}
+
+export function createSemanticChecker(
+  options: SemanticRequestOptions & {
+    off: boolean;
+    prepare: (
+      source: string,
+      signal: AbortSignal,
+    ) => Promise<{ code: string } | undefined>;
+  },
+) {
+  const checkRequest = createSemanticRequestChecker(options);
   return async (
     context: SemanticContext,
     hard: HardRuleReport,
@@ -94,68 +163,18 @@ export function createSemanticChecker(options: {
       .split(/\r\n|\n|\r/)
       .map((text, i) => ({ line: i + 1, text }));
     for (const constraint of constraints) {
-      signal.throwIfAborted();
-      if (!(await options.reserve())) {
-        report.decisions.push(unsure(constraint.constraintId, "call-limit"));
-        continue;
-      }
-      signal.throwIfAborted();
       const input: ModelRequest = {
         statement: context.statement,
         constraint: { ...constraint },
         code,
       };
-      const controller = new AbortController();
-      const execution = AbortSignal.any([signal, controller.signal]);
-      const start = performance.now();
-      let timedOut = false;
-      const timer = setTimeout(() => {
-        timedOut = true;
-        controller.abort();
-      }, options.timeoutMs);
-      let removeListener = () => {};
-      const cancelled = new Promise<never>((_resolve, reject) => {
-        const abort = () => reject(new Error("Model call cancelled."));
-        execution.addEventListener("abort", abort, { once: true });
-        removeListener = () => execution.removeEventListener("abort", abort);
-      });
-      let meta: ModelMetadata = metadata(undefined);
-      let decision;
-      try {
-        const response = await Promise.race([
-          Promise.resolve().then(() => options.provider(input, execution)),
-          cancelled,
-        ]);
-        meta = metadata(response.metadata);
-        signal.throwIfAborted();
-        decision = timedOut
-          ? unsure(constraint.constraintId, "timeout")
-          : validateModelDecision(
-              response.value,
-              constraint.constraintId,
-              context.source,
-              prepared.code,
-            );
-      } catch (error) {
-        signal.throwIfAborted();
-        if (error instanceof ModelProviderError)
-          meta = metadata(error.metadata);
-        decision = unsure(
-          constraint.constraintId,
-          timedOut ? "timeout" : "provider-error",
-        );
-      } finally {
-        clearTimeout(timer);
-        removeListener();
-      }
-      report.decisions.push(decision);
-      report.calls.push({
-        constraintId: constraint.constraintId,
+      const { decision, call } = await checkRequest(
         input,
-        metadata: meta,
-        elapsedMs: Math.max(0, Math.ceil(performance.now() - start)),
-        outcome: decision.reason,
-      });
+        context.source,
+        signal,
+      );
+      report.decisions.push(decision);
+      if (call) report.calls.push(call);
     }
     return report;
   };
