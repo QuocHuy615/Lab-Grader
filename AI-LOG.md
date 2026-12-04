@@ -137,3 +137,11 @@ Tool: Codex.
 Changed: Applied #282828 to the statement and editor panes and #333 to their toolbars in dark mode.
 
 Validation: Chrome verified the computed colors, the light theme, and the synthetic submission flow.
+
+## 2026-12-04 — Submission lab picker and green accent
+
+Tool: Codex.
+
+Changed: Removed manual lab ID entry and reused catalog pagination for the submission picker. Applied the requested green accent to the workspace controls.
+
+Validation: Chrome verified pagination, the computed accent color, and the synthetic submission flow on desktop and mobile.

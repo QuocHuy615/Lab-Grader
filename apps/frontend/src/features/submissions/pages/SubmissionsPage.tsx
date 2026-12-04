@@ -24,7 +24,7 @@ import { ApiError } from "../../../services";
 import {
   useMutationSubmitCode,
   useQueryLabDetail,
-  useQueryLabs,
+  useInfiniteLabs,
   useQuerySubmission,
 } from "../../../hooks";
 import type { LabSummary } from "../../catalog/types";
@@ -124,7 +124,7 @@ export function SubmissionsPage() {
           <Link
             to="/login"
             state={{ returnTo: location.pathname + location.search }}
-            className="btn btn-primary"
+            className="solve-submit"
           >
             Đăng nhập
           </Link>
@@ -138,8 +138,8 @@ function SubmissionForm({ token, userId }: { token: string; userId: string }) {
   const [params, setParams] = useSearchParams();
   const [split, setSplit] = useState(defaultSplit);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const labs = useQueryLabs(token);
-  const items = labs.data?.items ?? [];
+  const labs = useInfiniteLabs(token);
+  const items = labs.data?.pages.flatMap((page) => page.items) ?? [];
   const labId = params.get("labId") ?? items[0]?.labId ?? "";
 
   return (
@@ -150,6 +150,10 @@ function SubmissionForm({ token, userId }: { token: string; userId: string }) {
       labId={labId}
       labs={items}
       loadingLabs={labs.isLoading}
+      loadMoreLabs={
+        labs.hasNextPage ? () => void labs.fetchNextPage() : undefined
+      }
+      loadingMoreLabs={labs.isFetchingNextPage}
       split={split}
       setSplit={setSplit}
       selectLab={(value) => setParams({ labId: value })}
@@ -167,6 +171,8 @@ function LabWorkspace({
   labId,
   labs,
   loadingLabs,
+  loadMoreLabs,
+  loadingMoreLabs,
   split,
   setSplit,
   selectLab,
@@ -178,6 +184,8 @@ function LabWorkspace({
   labId: string;
   labs: LabSummary[];
   loadingLabs: boolean;
+  loadMoreLabs?: () => void;
+  loadingMoreLabs: boolean;
   split: number;
   setSplit: (value: number) => void;
   selectLab: (value: string) => void;
@@ -185,8 +193,6 @@ function LabWorkspace({
   setSource: (value: string) => void;
 }) {
   const [tab, setTab] = useState<"statement" | "results">("statement");
-  const [manualLab, setManualLab] = useState(labId);
-  const [showManual, setShowManual] = useState(false);
   const { theme } = useTheme();
   const [lastReceipt, setLastReceipt] = useState<SubmissionReceipt | null>(
     () => {
@@ -283,7 +289,7 @@ function LabWorkspace({
           {lab?.title ?? "Nộp bài thực hành"}
         </span>
         <div className="solve-header-actions">
-          <ThemeToggle />
+          <ThemeToggle className="solve-theme-toggle" />
           <button
             className="solve-submit"
             type="submit"
@@ -375,38 +381,14 @@ function LabWorkspace({
                 ))}
               </select>
             </label>
-            {showManual ? (
-              <form
-                className="solve-manual"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (labIdPattern.test(manualLab.trim())) {
-                    selectLab(manualLab.trim());
-                    setShowManual(false);
-                  }
-                }}
-              >
-                <input
-                  aria-label="Mã bài lab"
-                  value={manualLab}
-                  onChange={(event) => setManualLab(event.target.value)}
-                  placeholder="lab-…"
-                />
-                <button
-                  type="submit"
-                  disabled={busy || !labIdPattern.test(manualLab.trim())}
-                >
-                  Mở lab
-                </button>
-              </form>
-            ) : (
+            {loadMoreLabs && (
               <button
-                className="solve-link"
                 type="button"
-                disabled={busy}
-                onClick={() => setShowManual(true)}
+                className="solve-link"
+                disabled={busy || loadingMoreLabs}
+                onClick={loadMoreLabs}
               >
-                Nhập mã lab
+                {loadingMoreLabs ? "Đang tải thêm…" : "Tải thêm bài lab"}
               </button>
             )}
 
@@ -425,9 +407,7 @@ function LabWorkspace({
                 </button>
               </p>
             )}
-            {!labId && !loadingLabs && (
-              <p>Chọn một lab hoặc nhập mã để xem đề bài.</p>
-            )}
+            {!labId && !loadingLabs && <p>Chọn một bài lab để xem đề bài.</p>}
             {lab && (
               <article className="solve-statement">
                 <h1>{lab.title}</h1>

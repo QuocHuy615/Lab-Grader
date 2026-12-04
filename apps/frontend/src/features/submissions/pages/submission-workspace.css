@@ -7,8 +7,13 @@
   --solve-border: #d2dedb;
   --solve-text: #19332e;
   --solve-muted: #536c66;
-  --solve-accent: #08755c;
-  --solve-active: #d9ece5;
+  --sd-green-500: 133 98% 35%;
+  --solve-accent: hsl(var(--sd-green-500));
+  --solve-active: color-mix(
+    in srgb,
+    var(--solve-accent) 14%,
+    var(--solve-pane)
+  );
   --solve-danger: #a42836;
   display: flex;
   flex-direction: column;
@@ -25,8 +30,6 @@
   --solve-border: var(--color-border);
   --solve-text: var(--color-text-main);
   --solve-muted: var(--color-text-muted);
-  --solve-accent: #6bdfbc;
-  --solve-active: var(--color-sidebar-active);
   --solve-danger: var(--color-danger);
 }
 .solve-header,
@@ -73,8 +76,8 @@
   border: 0;
   border-radius: 7px;
   padding: 6px 11px;
-  color: white;
-  background: #08755c;
+  color: #071c0d;
+  background: var(--solve-accent);
   font-weight: 700;
 }
 .solve-workspace button:not(:disabled),
@@ -149,8 +152,7 @@
 }
 .solve-tabs button,
 .solve-editor-actions button,
-.solve-upload,
-.solve-manual button {
+.solve-upload {
   border: 0;
   border-radius: 6px;
   padding: 4px 7px;
@@ -171,14 +173,24 @@
   color: var(--solve-text);
 }
 .solve-link {
-  color: var(--solve-accent);
+  color: var(--solve-text);
   font-size: 0.85rem;
   text-decoration: underline;
+  text-decoration-color: var(--solve-accent);
+  text-underline-offset: 3px;
   background: transparent;
   border: 0;
 }
-.solve-workspace select,
-.solve-manual input {
+.solve-tabs button[aria-selected="true"] svg,
+.solve-workspace .solve-theme-toggle:hover {
+  color: var(--solve-accent);
+}
+.solve-workspace .submission-result .verdict-AC {
+  background: var(--solve-active);
+  color: var(--solve-text);
+  box-shadow: inset 0 0 0 1px var(--solve-accent);
+}
+.solve-workspace select {
   min-width: 0;
   padding: 5px 7px;
   border: 1px solid var(--solve-border);
@@ -194,10 +206,6 @@
   margin-bottom: 4px;
   font-size: 0.85rem;
   font-weight: 650;
-}
-.solve-manual {
-  display: flex;
-  gap: 7px;
 }
 .solve-statement h1 {
   margin: 16px 0 4px;
@@ -345,6 +353,9 @@
 .solve-guard h1 {
   font-size: 1.35rem;
   font-weight: 700;
+}
+.solve-guard .solve-submit {
+  display: inline-flex;
 }
 .solve-guard p {
   margin: 10px 0 16px;
