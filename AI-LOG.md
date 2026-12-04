@@ -153,3 +153,11 @@ Tool: Codex.
 Changed: Gave the statement and results tabs distinct blue and amber accents. Presented class, deadline, and availability as compact labels with readable text in both themes.
 
 Validation: Headless Chrome verified the tab colors and metadata labels, lab pagination, the submission flow, and mobile layout.
+
+## 2026-12-04 — VS Code syntax palette for the C++ editor
+
+Tool: Codex.
+
+Changed: Used the VS Code dark highlighting palette with the workspace's existing editor background. Added C++ parser styling so built-in types and member function declarations use the requested blue and yellow colors.
+
+Validation: Headless Chrome verified the computed colors of C++ keywords, built-in types, user-defined types, function names, variables, and numbers. The synthetic submission flow also passed.

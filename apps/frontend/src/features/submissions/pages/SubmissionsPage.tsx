@@ -8,7 +8,9 @@ import {
 } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import CodeMirror from "@uiw/react-codemirror";
-import { cpp } from "@codemirror/lang-cpp";
+import { cpp, cppLanguage } from "@codemirror/lang-cpp";
+import { styleTags, tags } from "@lezer/highlight";
+import { vscodeDarkInit } from "@uiw/codemirror-theme-vscode";
 import {
   ArrowLeft,
   ClipboardList,
@@ -92,6 +94,33 @@ const clampSplit = (value: number) =>
   Math.min(maxSplit, Math.max(minSplit, Math.round(value)));
 const maxBytes = 65_536;
 const cppExtensions = [cpp()];
+const darkCppExtensions = [
+  cppLanguage.configure({
+    props: [
+      styleTags({
+        FieldIdentifier: tags.propertyName,
+        "CallExpression/FieldExpression/FieldIdentifier FunctionDeclarator/FieldIdentifier":
+          tags.function(tags.propertyName),
+      }),
+    ],
+  }),
+];
+const editorDarkTheme = vscodeDarkInit({
+  settings: {
+    background: "var(--solve-pane)",
+    gutterBackground: "var(--solve-pane)",
+    gutterBorder: "#353535",
+    lineHighlight: "#2e2e2e",
+    fontFamily: 'Consolas, "SFMono-Regular", monospace',
+  },
+  styles: [
+    { tag: tags.standard(tags.typeName), color: "#569cd6" },
+    {
+      tag: tags.function(tags.definition(tags.variableName)),
+      color: "#dcdcaa",
+    },
+  ],
+});
 const sampleCode = `#include <iostream>
 
 int main() {
@@ -611,8 +640,8 @@ function LabWorkspace({
             value={source}
             onChange={setSource}
             height="100%"
-            theme={theme}
-            extensions={cppExtensions}
+            theme={theme === "dark" ? editorDarkTheme : "light"}
+            extensions={theme === "dark" ? darkCppExtensions : cppExtensions}
             editable={!fileBusy}
             indentWithTab={false}
             basicSetup={{ foldGutter: false }}

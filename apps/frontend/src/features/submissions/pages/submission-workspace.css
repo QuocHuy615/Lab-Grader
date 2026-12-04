@@ -386,16 +386,6 @@
 .solve-codemirror .cm-scroller {
   font-family: Consolas, "SFMono-Regular", monospace;
 }
-.solve-codemirror.cm-theme-dark .cm-editor {
-  background-color: var(--solve-pane);
-}
-.solve-codemirror.cm-theme-dark .cm-gutters {
-  background-color: var(--solve-pane);
-  border-color: #353535;
-}
-.solve-codemirror.cm-theme-dark :is(.cm-activeLine, .cm-activeLineGutter) {
-  background-color: #2e2e2e;
-}
 .solve-editor-footer {
   justify-content: space-between;
   padding: 6px 12px;
