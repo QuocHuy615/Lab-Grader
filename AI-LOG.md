@@ -129,3 +129,11 @@ Asked for: Reduce the gap, section headers and statement typography, simplify th
 Changed: Reduced the desktop divider to 8 px and panel toolbars to 36 px. The editor follows the application theme. Constraint rows show an ID and rule alongside the deduction.
 
 Validation: Headless Chrome verified both toolbar heights, divider width, theme switching, constraint display, pointer and keyboard resizing, mobile layout, and a synthetic submit and poll flow. Lint, format check, typecheck, and frontend build passed. Three tests failed during the parallel checks, and the isolated rerun passed all 762.
+
+## 2026-12-04 — Submission dark panel colors
+
+Tool: Codex.
+
+Changed: Applied #282828 to the statement and editor panes and #333 to their toolbars in dark mode.
+
+Validation: Chrome verified the computed colors, the light theme, and the synthetic submission flow.
