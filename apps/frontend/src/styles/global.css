@@ -3098,26 +3098,26 @@ input[type="radio"] {
   --color-primary-light: rgba(16, 185, 129, 0.14);
   --color-primary-subtle: rgba(16, 185, 129, 0.08);
 
-  --color-sidebar-bg: #0f172a;
-  --color-sidebar-hover: #1e293b;
+  --color-sidebar-bg: #101010;
+  --color-sidebar-hover: #222222;
   --color-sidebar-active: rgba(16, 185, 129, 0.16);
-  --color-sidebar-border: #1e293b;
+  --color-sidebar-border: #292929;
 
   --color-accent: #eab308;
   --color-accent-light: rgba(234, 179, 8, 0.14);
   --color-accent-border: rgba(234, 179, 8, 0.35);
 
-  --color-bg-app: #0b1120;
-  --color-bg-card: #111827;
-  --color-bg-subtle: #1e293b;
+  --color-bg-app: #0b0b0b;
+  --color-bg-card: #161616;
+  --color-bg-subtle: #202020;
 
-  --color-text-main: #f1f5f9;
-  --color-text-muted: #cbd5e1;
-  --color-text-light: #94a3b8;
-  --color-text-on-dark: #f8fafc;
+  --color-text-main: #f2f2f2;
+  --color-text-muted: #c8c8c8;
+  --color-text-light: #a5a5a5;
+  --color-text-on-dark: #fafafa;
 
-  --color-border: #263244;
-  --color-border-subtle: #1e293b;
+  --color-border: #363636;
+  --color-border-subtle: #292929;
   --color-border-focus: #10b981;
 
   --color-success: #4ade80;
@@ -3173,13 +3173,13 @@ html.dark .sidebar-search {
 }
 
 html.dark .sidebar-search:hover {
-  background-color: #243044;
-  border-color: #3b4b63;
+  background-color: var(--color-sidebar-hover);
+  border-color: var(--color-text-light);
   color: var(--color-text-main);
 }
 
 html.dark .keycap {
-  background: #0f172a;
+  background: var(--color-sidebar-bg);
   border-color: var(--color-border);
   color: var(--color-text-muted);
 }
@@ -3303,9 +3303,9 @@ html.dark .submission-status-pill.unsubmitted {
 html.dark .auth-page {
   background: radial-gradient(
     circle at top right,
-    #0f2922 0%,
-    #0b1120 50%,
-    #111827 100%
+    color-mix(in srgb, var(--color-primary) 8%, var(--color-bg-app)) 0%,
+    var(--color-bg-app) 50%,
+    var(--color-bg-card) 100%
   );
 }
 
@@ -3372,7 +3372,7 @@ html.dark .bg-slate-50\/40 {
 }
 
 html.dark .bg-slate-100 {
-  background-color: #1e293b !important;
+  background-color: var(--color-bg-subtle) !important;
 }
 
 html.dark .hover\:bg-slate-50:hover,
@@ -3380,25 +3380,25 @@ html.dark .hover\:bg-slate-50\/70:hover,
 html.dark .hover\:bg-slate-50\/80:hover,
 html.dark .hover\:bg-slate-50\/90:hover,
 html.dark .hover\:bg-slate-100:hover {
-  background-color: #243044 !important;
+  background-color: var(--color-sidebar-hover) !important;
 }
 
 html.dark .text-slate-900,
 html.dark .text-slate-800 {
-  color: #f1f5f9 !important;
+  color: var(--color-text-main) !important;
 }
 
 html.dark .text-slate-700 {
-  color: #e2e8f0 !important;
+  color: var(--color-text-main) !important;
 }
 
 html.dark .text-slate-600 {
-  color: #cbd5e1 !important;
+  color: var(--color-text-muted) !important;
 }
 
 html.dark .text-slate-500,
 html.dark .text-slate-400 {
-  color: #94a3b8 !important;
+  color: var(--color-text-light) !important;
 }
 
 html.dark .border-slate-200,
@@ -3471,7 +3471,7 @@ html.dark .border-sky-200 {
 }
 
 html.dark * {
-  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+  scrollbar-color: rgba(165, 165, 165, 0.35) transparent;
 }
 
 ::-webkit-scrollbar {
@@ -3495,9 +3495,9 @@ html.dark * {
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background-color: rgba(148, 163, 184, 0.32);
+  background-color: rgba(165, 165, 165, 0.32);
 }
 
 html.dark ::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(148, 163, 184, 0.55);
+  background-color: rgba(165, 165, 165, 0.55);
 }

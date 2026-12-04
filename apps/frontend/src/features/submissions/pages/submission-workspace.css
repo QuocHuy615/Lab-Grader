@@ -15,15 +15,15 @@
   background: var(--solve-bg);
 }
 .dark .solve-workspace {
-  --solve-bg: #101b20;
-  --solve-panel: #17252b;
-  --solve-bar: #1d2e34;
-  --solve-border: #354b50;
-  --solve-text: #e8f1ee;
-  --solve-muted: #acbfbb;
+  --solve-bg: var(--color-bg-app);
+  --solve-panel: var(--color-bg-card);
+  --solve-bar: var(--color-bg-subtle);
+  --solve-border: var(--color-border);
+  --solve-text: var(--color-text-main);
+  --solve-muted: var(--color-text-muted);
   --solve-accent: #6bdfbc;
-  --solve-active: #25483f;
-  --solve-danger: #ffa5af;
+  --solve-active: var(--color-sidebar-active);
+  --solve-danger: var(--color-danger);
 }
 .solve-header,
 .solve-header-actions,
@@ -284,6 +284,16 @@
 }
 .solve-codemirror .cm-scroller {
   font-family: Consolas, "SFMono-Regular", monospace;
+}
+.solve-codemirror.cm-theme-dark .cm-editor {
+  background-color: #141414;
+}
+.solve-codemirror.cm-theme-dark .cm-gutters {
+  background-color: #191919;
+  border-color: #353535;
+}
+.solve-codemirror.cm-theme-dark :is(.cm-activeLine, .cm-activeLineGutter) {
+  background-color: #232323;
 }
 .solve-editor-footer {
   justify-content: space-between;

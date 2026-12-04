@@ -106,3 +106,16 @@ Changed:
 - Kept file upload, submission validation, polling, receipt history and published-grade display. The results tab opens on successful submission. Narrow screens stack the panels.
 
 Validation: Lint, typecheck, frontend build, formatting check with Windows line-ending detection, and 762 tests passed. Headless Chrome with a synthetic API verified desktop and mobile layout, keyboard navigation, editor theme and highlighting, a single submission, polling to a completed verdict and the back link.
+
+## 2026-12-04 — Resizable submission workspace and charcoal dark theme
+
+Tool: Codex.
+
+Asked for: Let students resize the statement and editor columns and give the application a near-black dark theme.
+
+Changed:
+
+- Added a pointer- and keyboard-operated separator that limits each pane's width, resets on double-click, and is hidden when the panes stack.
+- Updated dark surface, border and text colors across the application. The submission workspace uses the shared palette and the dark editor preserves C++ syntax highlighting.
+
+Validation: Lint, typecheck, frontend build, formatting check with Windows line-ending detection, and 762 tests passed. Headless Chrome verified dragging, keyboard bounds, double-click reset, the dark workspace and application backgrounds, mobile stacking, and submission through a synthetic API.
