@@ -169,3 +169,11 @@ Tool: Codex.
 Changed: Added the LeeTKOB logo to the back control and moved the lab picker out of the statement panel. A compact modal lists labs with their class and availability, supports search over loaded entries, and preserves catalog pagination.
 
 Validation: Headless Chrome verified the drawer dimensions, search, pagination, Escape and backdrop dismissal, focus restoration, draft retention while switching labs, mobile layout, and the synthetic submission flow.
+
+## 2026-12-04 — Main application dark surfaces
+
+Tool: Codex.
+
+Changed: Scoped the #1a1a1a background and #262626 card colors to the main application shell in dark mode.
+
+Validation: Headless Chrome verified both colors on the lab detail page and checked the existing dark colors on the standalone submission page.

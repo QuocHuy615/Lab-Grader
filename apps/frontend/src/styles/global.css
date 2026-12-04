@@ -3155,6 +3155,14 @@ html.dark body {
   color: var(--color-text-main);
 }
 
+html.dark .app-shell {
+  --color-bg-app: #1a1a1a;
+  --color-bg-card: #262626;
+  --color-bg-subtle: #222222;
+  --color-sidebar-bg: var(--color-bg-app);
+  background-color: var(--color-bg-app);
+}
+
 html.dark .sidebar {
   background-color: var(--color-sidebar-bg);
   color: var(--color-text-muted);
