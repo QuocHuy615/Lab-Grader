@@ -15,6 +15,10 @@
     var(--solve-pane)
   );
   --solve-danger: #a42836;
+  --solve-blue: #0369a1;
+  --solve-gold: #9a6700;
+  --solve-tag-green: #166534;
+  --solve-tag-violet: #6d28d9;
   display: flex;
   flex-direction: column;
   height: 100dvh;
@@ -31,6 +35,10 @@
   --solve-text: var(--color-text-main);
   --solve-muted: var(--color-text-muted);
   --solve-danger: var(--color-danger);
+  --solve-blue: #60b8ff;
+  --solve-gold: #f5c451;
+  --solve-tag-green: var(--color-success);
+  --solve-tag-violet: var(--color-purple);
 }
 .solve-header,
 .solve-header-actions,
@@ -166,8 +174,8 @@
   gap: 7px;
   font-weight: 650;
 }
-.solve-tabs button[aria-selected="true"],
-.solve-workspace button:not(.solve-submit):hover:not(:disabled),
+.solve-workspace
+  button:not(.solve-submit):not([role="tab"]):hover:not(:disabled),
 .solve-upload:hover {
   background: var(--solve-active);
   color: var(--solve-text);
@@ -181,7 +189,23 @@
   background: transparent;
   border: 0;
 }
-.solve-tabs button[aria-selected="true"] svg,
+#solve-tab-statement {
+  --solve-tab-color: var(--solve-blue);
+}
+#solve-tab-results {
+  --solve-tab-color: var(--solve-gold);
+}
+.solve-tabs button svg {
+  color: var(--solve-tab-color);
+}
+.solve-tabs button:is(:hover, [aria-selected="true"]) {
+  color: var(--solve-text);
+  background: color-mix(
+    in srgb,
+    var(--solve-tab-color) 15%,
+    var(--solve-pane-header)
+  );
+}
 .solve-workspace .solve-theme-toggle:hover {
   color: var(--solve-accent);
 }
@@ -218,7 +242,50 @@
   font-size: 0.875rem;
   font-weight: 700;
 }
-.solve-meta,
+.solve-lab-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.solve-lab-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--solve-tag-color) 13%, var(--solve-pane));
+  color: var(--solve-tag-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.solve-lab-tag svg,
+.solve-tag-dot {
+  flex: none;
+}
+.solve-tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tag-class {
+  --solve-tag-color: var(--solve-blue);
+}
+.tag-deadline {
+  --solve-tag-color: var(--solve-gold);
+}
+.tag-open {
+  --solve-tag-color: var(--solve-tag-green);
+}
+.tag-closed {
+  --solve-tag-color: var(--solve-danger);
+}
+.tag-upcoming {
+  --solve-tag-color: var(--solve-tag-violet);
+}
 .solve-notice,
 .solve-empty,
 .solve-receipt span {

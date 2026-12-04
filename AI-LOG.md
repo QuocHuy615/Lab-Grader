@@ -145,3 +145,11 @@ Tool: Codex.
 Changed: Removed manual lab ID entry and reused catalog pagination for the submission picker. Applied the requested green accent to the workspace controls.
 
 Validation: Chrome verified pagination, the computed accent color, and the synthetic submission flow on desktop and mobile.
+
+## 2026-12-04 — Submission tab colors and lab labels
+
+Tool: Codex.
+
+Changed: Gave the statement and results tabs distinct blue and amber accents. Presented class, deadline, and availability as compact labels with readable text in both themes.
+
+Validation: Headless Chrome verified the tab colors and metadata labels, lab pagination, the submission flow, and mobile layout.

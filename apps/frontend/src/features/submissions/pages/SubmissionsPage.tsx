@@ -12,6 +12,8 @@ import { cpp } from "@codemirror/lang-cpp";
 import {
   ArrowLeft,
   ClipboardList,
+  Clock,
+  Layers,
   CodeXml,
   FileText,
   Send,
@@ -77,6 +79,11 @@ const statuses = {
   failed: "Chấm bài gặp lỗi",
 } satisfies Record<SubmissionReceipt["status"], string>;
 
+const labAvailabilityLabels = {
+  open: "Đang nhận bài",
+  closed: "Đã hết hạn",
+  upcoming: "Chưa mở nhận bài",
+} satisfies Record<LabSummary["availability"], string>;
 const labIdPattern = /^lab-[a-z0-9][a-z0-9-]{0,59}$/;
 const defaultSplit = 42;
 const minSplit = 28;
@@ -411,16 +418,27 @@ function LabWorkspace({
             {lab && (
               <article className="solve-statement">
                 <h1>{lab.title}</h1>
-                <p className="solve-meta">
-                  {lab.className} · Hạn nộp {dateTime(lab.deadline)}
-                </p>
-                {lab.availability !== "open" && (
-                  <p role="status">
-                    {lab.availability === "closed"
-                      ? "Bài lab đã hết hạn."
-                      : "Bài lab chưa mở nhận bài."}
-                  </p>
-                )}
+                <ul className="solve-lab-tags" aria-label="Thông tin bài lab">
+                  <li className="solve-lab-tag tag-class">
+                    <Layers size={13} aria-hidden="true" />
+                    {lab.className}
+                  </li>
+                  <li className="solve-lab-tag tag-deadline">
+                    <Clock size={13} aria-hidden="true" />
+                    <span>
+                      Hạn nộp{" "}
+                      <time dateTime={lab.deadline}>
+                        {dateTime(lab.deadline)}
+                      </time>
+                    </span>
+                  </li>
+                  <li className={`solve-lab-tag tag-${lab.availability}`}>
+                    <span className="solve-tag-dot" aria-hidden="true" />
+                    <span role="status">
+                      {labAvailabilityLabels[lab.availability]}
+                    </span>
+                  </li>
+                </ul>
                 <div className="solve-statement-text">{lab.statement}</div>
                 {lab.constraints.length > 0 && (
                   <>
