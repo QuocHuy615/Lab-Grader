@@ -93,3 +93,16 @@ Changed:
 Rejected: Lowering the gate thresholds or hardcoding answers from the dev set.
 
 Validation: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format:check -- --end-of-line auto` on the Windows checkout, and `npm test` (762/762 passed). The tests include CKEY and Gemini with mocked transport, disagreement, evidence validation, budget exhaustion and timeout. Live evaluation of the verification step is pending.
+
+## 2026-12-04 — Student submission workspace
+
+Tool: Codex.
+
+Asked for: Give students a two-column coding workspace with the statement and test results on the left, a C++ editor on the right, and submission controls in the header.
+
+Changed:
+
+- Added a standalone submission route with keyboard-accessible tabs, an inline lab statement and deductions, and a CodeMirror C++ editor with light and dark syntax themes. The editor loads with the submission route.
+- Kept file upload, submission validation, polling, receipt history and published-grade display. The results tab opens on successful submission. Narrow screens stack the panels.
+
+Validation: Lint, typecheck, frontend build, formatting check with Windows line-ending detection, and 762 tests passed. Headless Chrome with a synthetic API verified desktop and mobile layout, keyboard navigation, editor theme and highlighting, a single submission, polling to a completed verdict and the back link.

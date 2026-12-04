@@ -1,0 +1,317 @@
+.solve-workspace {
+  --solve-bg: #edf2f1;
+  --solve-panel: #fff;
+  --solve-bar: #f5f8f7;
+  --solve-border: #d2dedb;
+  --solve-text: #19332e;
+  --solve-muted: #536c66;
+  --solve-accent: #08755c;
+  --solve-active: #d9ece5;
+  --solve-danger: #a42836;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  color: var(--solve-text);
+  background: var(--solve-bg);
+}
+.dark .solve-workspace {
+  --solve-bg: #101b20;
+  --solve-panel: #17252b;
+  --solve-bar: #1d2e34;
+  --solve-border: #354b50;
+  --solve-text: #e8f1ee;
+  --solve-muted: #acbfbb;
+  --solve-accent: #6bdfbc;
+  --solve-active: #25483f;
+  --solve-danger: #ffa5af;
+}
+.solve-header,
+.solve-header-actions,
+.solve-back,
+.solve-submit,
+.solve-tabs,
+.solve-editor-toolbar,
+.solve-editor-actions,
+.solve-file,
+.solve-upload,
+.solve-editor-footer {
+  display: flex;
+  align-items: center;
+}
+.solve-header {
+  min-height: 58px;
+  gap: 16px;
+  padding: 8px 16px;
+  background: var(--solve-panel);
+  border-bottom: 1px solid var(--solve-border);
+}
+.solve-header-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+.solve-header-actions,
+.solve-back,
+.solve-submit,
+.solve-file,
+.solve-upload {
+  gap: 8px;
+  white-space: nowrap;
+}
+.solve-back {
+  color: var(--solve-muted);
+  font-size: 0.85rem;
+}
+.solve-submit {
+  border: 0;
+  border-radius: 7px;
+  padding: 8px 13px;
+  color: white;
+  background: #08755c;
+  font-weight: 700;
+}
+.solve-workspace button:not(:disabled),
+.solve-upload:not([data-disabled="true"]) {
+  cursor: pointer;
+}
+.solve-workspace button:disabled,
+.solve-upload[data-disabled="true"] {
+  opacity: 0.55;
+}
+.solve-workspace :focus-visible {
+  outline: 2px solid var(--solve-accent);
+  outline-offset: 2px;
+}
+.solve-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  flex: 1;
+  min-height: 0;
+  gap: 10px;
+  padding: 10px;
+}
+.solve-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--solve-border);
+  border-radius: 11px;
+  overflow: hidden;
+  background: var(--solve-panel);
+}
+.solve-panel-content {
+  overflow: auto;
+  padding: 20px;
+}
+.solve-panel-content[hidden] {
+  display: none;
+}
+.solve-tabs,
+.solve-editor-toolbar {
+  min-height: 48px;
+  gap: 5px;
+  padding: 6px 10px;
+  background: var(--solve-bar);
+  border-bottom: 1px solid var(--solve-border);
+}
+.solve-tabs button,
+.solve-editor-actions button,
+.solve-upload,
+.solve-manual button {
+  border: 0;
+  border-radius: 6px;
+  padding: 6px 9px;
+  color: var(--solve-muted);
+  background: transparent;
+  font-size: 0.84rem;
+}
+.solve-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 650;
+}
+.solve-tabs button[aria-selected="true"],
+.solve-workspace button:not(.solve-submit):hover:not(:disabled),
+.solve-upload:hover {
+  background: var(--solve-active);
+  color: var(--solve-text);
+}
+.solve-link {
+  color: var(--solve-accent);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  background: transparent;
+  border: 0;
+}
+.solve-workspace select,
+.solve-manual input {
+  min-width: 0;
+  padding: 5px 7px;
+  border: 1px solid var(--solve-border);
+  border-radius: 6px;
+  color: var(--solve-text);
+  background: var(--solve-panel);
+}
+.solve-lab-label {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 5px;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.solve-manual {
+  display: flex;
+  gap: 7px;
+}
+.solve-statement h1 {
+  margin: 22px 0 4px;
+  font-size: clamp(1.3rem, 2vw, 1.8rem);
+  font-weight: 750;
+  line-height: 1.15;
+}
+.solve-statement h2 {
+  margin: 20px 0 8px;
+  font-weight: 700;
+}
+.solve-meta,
+.solve-notice,
+.solve-empty,
+.solve-receipt span {
+  color: var(--solve-muted);
+  font-size: 0.85rem;
+}
+.solve-statement-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+  margin: 16px 0;
+}
+.solve-statement ul {
+  display: grid;
+  gap: 8px;
+}
+.solve-statement li,
+.solve-receipt {
+  padding: 9px 12px;
+  border: 1px solid var(--solve-border);
+  border-radius: 7px;
+  background: var(--solve-bar);
+}
+.solve-statement li strong {
+  display: block;
+  font-size: 0.84rem;
+}
+.solve-notice {
+  margin-top: 17px;
+}
+.solve-receipt {
+  display: grid;
+  gap: 4px;
+  margin: 15px 0;
+  overflow-wrap: anywhere;
+}
+.solve-empty {
+  margin: 24px 0;
+}
+.solve-editor-toolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.solve-file {
+  font-weight: 700;
+}
+.solve-file svg {
+  color: var(--solve-accent);
+}
+.solve-file small {
+  color: var(--solve-muted);
+  font-weight: 500;
+}
+.solve-editor-actions {
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.83rem;
+}
+.solve-upload {
+  position: relative;
+}
+.solve-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.solve-upload:focus-within {
+  outline: 2px solid var(--solve-accent);
+}
+.solve-codemirror {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.solve-codemirror .cm-editor {
+  font-size: 0.9rem;
+}
+.solve-codemirror .cm-scroller {
+  font-family: Consolas, "SFMono-Regular", monospace;
+}
+.solve-editor-footer {
+  justify-content: space-between;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  color: var(--solve-muted);
+  background: var(--solve-bar);
+  border-top: 1px solid var(--solve-border);
+}
+.solve-error,
+.solve-error-text {
+  color: var(--solve-danger);
+}
+.solve-error {
+  margin: 0;
+  padding: 8px 12px;
+}
+.solve-guard {
+  margin: auto;
+  padding: 22px;
+  text-align: center;
+}
+.solve-guard h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.solve-guard p {
+  margin: 10px 0 16px;
+}
+@media (max-width: 760px) {
+  .solve-workspace {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .solve-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-inline: 10px;
+    gap: 8px;
+  }
+  .solve-header-title {
+    font-size: 0.85rem;
+  }
+  .solve-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .solve-panel-content {
+    max-height: 58dvh;
+    padding: 15px;
+  }
+  .solve-editor {
+    height: max(410px, 65dvh);
+  }
+}
