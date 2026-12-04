@@ -39,9 +39,9 @@
   align-items: center;
 }
 .solve-header {
-  min-height: 58px;
+  min-height: 48px;
   gap: 16px;
-  padding: 8px 16px;
+  padding: 5px 12px;
   background: var(--solve-panel);
   border-bottom: 1px solid var(--solve-border);
 }
@@ -68,7 +68,7 @@
 .solve-submit {
   border: 0;
   border-radius: 7px;
-  padding: 8px 13px;
+  padding: 6px 11px;
   color: white;
   background: #08755c;
   font-weight: 700;
@@ -87,13 +87,13 @@
 }
 .solve-columns {
   display: grid;
-  grid-template-columns: minmax(0, var(--solve-left-width, 42%)) 16px minmax(
+  grid-template-columns: minmax(0, var(--solve-left-width, 42%)) 8px minmax(
       0,
       1fr
     );
   flex: 1;
   min-height: 0;
-  margin: 10px;
+  margin: 7px;
 }
 .solve-divider {
   position: relative;
@@ -104,8 +104,8 @@
 .solve-divider::after {
   content: "";
   position: absolute;
-  width: 3px;
-  height: 30px;
+  width: 2px;
+  height: 24px;
   inset: 50% auto auto 50%;
   transform: translate(-50%, -50%);
   border-radius: 4px;
@@ -123,22 +123,23 @@
   display: flex;
   flex-direction: column;
   border: 1px solid var(--solve-border);
-  border-radius: 11px;
+  border-radius: 8px;
   overflow: hidden;
   background: var(--solve-panel);
 }
 .solve-panel-content {
   overflow: auto;
-  padding: 20px;
+  padding: 15px;
+  font-size: 0.875rem;
 }
 .solve-panel-content[hidden] {
   display: none;
 }
 .solve-tabs,
 .solve-editor-toolbar {
-  min-height: 48px;
-  gap: 5px;
-  padding: 6px 10px;
+  min-height: 36px;
+  gap: 3px;
+  padding: 3px 7px;
   background: var(--solve-bar);
   border-bottom: 1px solid var(--solve-border);
 }
@@ -148,10 +149,10 @@
 .solve-manual button {
   border: 0;
   border-radius: 6px;
-  padding: 6px 9px;
+  padding: 4px 7px;
   color: var(--solve-muted);
   background: transparent;
-  font-size: 0.84rem;
+  font-size: 0.8rem;
 }
 .solve-tabs button {
   display: flex;
@@ -183,8 +184,10 @@
 }
 .solve-lab-label {
   display: grid;
-  gap: 5px;
-  margin-bottom: 5px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
   font-size: 0.85rem;
   font-weight: 650;
 }
@@ -193,13 +196,14 @@
   gap: 7px;
 }
 .solve-statement h1 {
-  margin: 22px 0 4px;
-  font-size: clamp(1.3rem, 2vw, 1.8rem);
+  margin: 16px 0 4px;
+  font-size: 1.25rem;
   font-weight: 750;
   line-height: 1.15;
 }
 .solve-statement h2 {
-  margin: 20px 0 8px;
+  margin: 15px 0 7px;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 .solve-meta,
@@ -212,26 +216,43 @@
 .solve-statement-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-  line-height: 1.65;
-  margin: 16px 0;
+  line-height: 1.55;
+  margin: 12px 0;
 }
-.solve-statement ul {
+.solve-constraints {
+  padding-inline-start: 1.15em;
+  list-style: disc;
+}
+.solve-constraints li::marker {
+  color: var(--solve-muted);
+}
+.solve-constraint {
   display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
   gap: 8px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
 }
-.solve-statement li,
+.solve-constraint code,
+.solve-deduction {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--solve-bar);
+  font-size: 0.75rem;
+}
+.solve-deduction {
+  color: var(--solve-danger);
+  white-space: nowrap;
+}
 .solve-receipt {
   padding: 9px 12px;
   border: 1px solid var(--solve-border);
   border-radius: 7px;
   background: var(--solve-bar);
 }
-.solve-statement li strong {
-  display: block;
-  font-size: 0.84rem;
-}
 .solve-notice {
-  margin-top: 17px;
+  margin-top: 12px;
 }
 .solve-receipt {
   display: grid;
@@ -247,7 +268,8 @@
   justify-content: space-between;
 }
 .solve-file {
-  font-weight: 700;
+  font-weight: 650;
+  font-size: 0.82rem;
 }
 .solve-file svg {
   color: var(--solve-accent);

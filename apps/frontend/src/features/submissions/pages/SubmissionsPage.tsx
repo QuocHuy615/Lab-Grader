@@ -187,9 +187,6 @@ function LabWorkspace({
   const [tab, setTab] = useState<"statement" | "results">("statement");
   const [manualLab, setManualLab] = useState(labId);
   const [showManual, setShowManual] = useState(false);
-  const [editorTheme, setEditorTheme] = useState<"auto" | "light" | "dark">(
-    "auto",
-  );
   const { theme } = useTheme();
   const [lastReceipt, setLastReceipt] = useState<SubmissionReceipt | null>(
     () => {
@@ -340,7 +337,7 @@ function LabWorkspace({
               tabIndex={tab === "statement" ? 0 : -1}
               onClick={() => setTab("statement")}
             >
-              <FileText size={17} aria-hidden="true" /> Đề bài
+              <FileText size={15} aria-hidden="true" /> Đề bài
             </button>
             <button
               type="button"
@@ -351,7 +348,7 @@ function LabWorkspace({
               tabIndex={tab === "results" ? 0 : -1}
               onClick={() => setTab("results")}
             >
-              <ClipboardList size={17} aria-hidden="true" /> Kết quả chấm
+              <ClipboardList size={15} aria-hidden="true" /> Kết quả chấm
             </button>
           </div>
 
@@ -448,14 +445,18 @@ function LabWorkspace({
                 {lab.constraints.length > 0 && (
                   <>
                     <h2>Ràng buộc</h2>
-                    <ul>
+                    <ul className="solve-constraints">
                       {lab.constraints.map((constraint) => (
                         <li key={constraint.constraintId}>
-                          <strong>
-                            {constraint.constraintId} · −{constraint.deduction}{" "}
-                            điểm
-                          </strong>
-                          {constraint.text}
+                          <div className="solve-constraint">
+                            <span>
+                              <code>{constraint.constraintId}</code>{" "}
+                              {constraint.text}
+                            </span>
+                            <span className="solve-deduction">
+                              −{constraint.deduction} điểm
+                            </span>
+                          </div>
                         </li>
                       ))}
                     </ul>
@@ -581,23 +582,10 @@ function LabWorkspace({
         >
           <div className="solve-editor-toolbar">
             <span className="solve-file">
-              <CodeXml size={18} aria-hidden="true" /> main.cpp{" "}
+              <CodeXml size={15} aria-hidden="true" /> main.cpp{" "}
               <small>C++17</small>
             </span>
             <div className="solve-editor-actions">
-              <select
-                aria-label="Theme trình soạn thảo"
-                value={editorTheme}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  if (value === "auto" || value === "light" || value === "dark")
-                    setEditorTheme(value);
-                }}
-              >
-                <option value="auto">Theme hệ thống</option>
-                <option value="light">Theme sáng</option>
-                <option value="dark">Theme tối</option>
-              </select>
               <button
                 type="button"
                 disabled={busy || Boolean(source.trim())}
@@ -625,7 +613,7 @@ function LabWorkspace({
             value={source}
             onChange={setSource}
             height="100%"
-            theme={editorTheme === "auto" ? theme : editorTheme}
+            theme={theme}
             extensions={cppExtensions}
             editable={!fileBusy}
             indentWithTab={false}

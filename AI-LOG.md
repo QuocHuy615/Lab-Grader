@@ -119,3 +119,13 @@ Changed:
 - Updated dark surface, border and text colors across the application. The submission workspace uses the shared palette and the dark editor preserves C++ syntax highlighting.
 
 Validation: Lint, typecheck, frontend build, formatting check with Windows line-ending detection, and 762 tests passed. Headless Chrome verified dragging, keyboard bounds, double-click reset, the dark workspace and application backgrounds, mobile stacking, and submission through a synthetic API.
+
+## 2026-12-04 — Compact submission panels
+
+Tool: Codex.
+
+Asked for: Reduce the gap, section headers and statement typography, simplify the constraints, and remove the editor theme selector.
+
+Changed: Reduced the desktop divider to 8 px and panel toolbars to 36 px. The editor follows the application theme. Constraint rows show an ID and rule alongside the deduction.
+
+Validation: Headless Chrome verified both toolbar heights, divider width, theme switching, constraint display, pointer and keyboard resizing, mobile layout, and a synthetic submit and poll flow. Lint, format check, typecheck, and frontend build passed. Three tests failed during the parallel checks, and the isolated rerun passed all 762.
