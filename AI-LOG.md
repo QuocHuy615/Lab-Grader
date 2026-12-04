@@ -177,3 +177,11 @@ Tool: Codex.
 Changed: Scoped the #1a1a1a background and #262626 card colors to the main application shell in dark mode.
 
 Validation: Headless Chrome verified both colors on the lab detail page and checked the existing dark colors on the standalone submission page.
+
+## 2026-12-04 — Sidebar toggle theme
+
+Tool: Codex.
+
+Changed: Made the topbar sidebar toggle and its icon use the active theme's surface and foreground tokens. Exposed the sidebar's expanded state to assistive technologies.
+
+Validation: Headless Chrome verified the toggle's dark and light backgrounds, inherited icon color, and collapse behavior.

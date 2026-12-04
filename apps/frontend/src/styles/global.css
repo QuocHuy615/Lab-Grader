@@ -857,7 +857,7 @@ input[type="radio"] {
   height: 32px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
-  background-color: #ffffff;
+  background-color: var(--color-bg-card);
   color: var(--color-text-muted);
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -865,7 +865,12 @@ input[type="radio"] {
   flex-shrink: 0;
 }
 
-.topbar-toggle-btn:hover {
+.topbar-toggle-btn[aria-expanded="false"] {
+  color: var(--color-primary);
+}
+
+.topbar-toggle-btn:hover,
+.topbar-toggle-btn:focus-visible {
   background-color: var(--color-bg-subtle);
   color: var(--color-primary);
   border-color: var(--color-border-focus);

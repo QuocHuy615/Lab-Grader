@@ -473,6 +473,7 @@ export function App() {
               type="button"
               onClick={toggleSidebar}
               className="topbar-toggle-btn"
+              aria-expanded={!collapsed}
               title={
                 collapsed
                   ? "Mở rộng thanh điều hướng"
@@ -485,9 +486,9 @@ export function App() {
               }
             >
               {collapsed ? (
-                <PanelLeftOpen className="w-4 h-4 text-emerald-600" />
+                <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
               ) : (
-                <PanelLeftClose className="w-4 h-4 text-slate-600" />
+                <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
               )}
             </button>
 
