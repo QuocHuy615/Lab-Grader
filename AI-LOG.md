@@ -161,3 +161,11 @@ Tool: Codex.
 Changed: Used the VS Code dark highlighting palette with the workspace's existing editor background. Added C++ parser styling so built-in types and member function declarations use the requested blue and yellow colors.
 
 Validation: Headless Chrome verified the computed colors of C++ keywords, built-in types, user-defined types, function names, variables, and numbers. The synthetic submission flow also passed.
+
+## 2026-12-04 — Header lab picker
+
+Tool: Codex.
+
+Changed: Added the LeeTKOB logo to the back control and moved the lab picker out of the statement panel. A compact modal lists labs with their class and availability, supports search over loaded entries, and preserves catalog pagination.
+
+Validation: Headless Chrome verified the drawer dimensions, search, pagination, Escape and backdrop dismissal, focus restoration, draft retention while switching labs, mobile layout, and the synthetic submission flow.

@@ -16,6 +16,9 @@ import {
   ClipboardList,
   Clock,
   Layers,
+  List,
+  Search,
+  X,
   CodeXml,
   FileText,
   Send,
@@ -34,6 +37,7 @@ import {
 import type { LabSummary } from "../../catalog/types";
 import type { SubmissionReceipt } from "../types";
 import { PublishedGradeCard, SubmissionResult } from "../SubmissionResult";
+import logoUrl from "@/assets/logo.png";
 import "./submission-workspace.css";
 
 interface StoredSubmission {
@@ -149,9 +153,7 @@ export function SubmissionsPage() {
   return (
     <main className="solve-workspace">
       <header className="solve-header">
-        <Link className="solve-back" to="/labs">
-          <ArrowLeft size={16} /> Quay lại
-        </Link>
+        <WorkspaceBack to="/labs" />
       </header>
       <section className="solve-guard">
         <h1>Dành cho tài khoản sinh viên</h1>
@@ -186,6 +188,8 @@ function SubmissionForm({ token, userId }: { token: string; userId: string }) {
       labId={labId}
       labs={items}
       loadingLabs={labs.isLoading}
+      labsFailed={labs.isError}
+      retryLabs={() => void labs.refetch()}
       loadMoreLabs={
         labs.hasNextPage ? () => void labs.fetchNextPage() : undefined
       }
@@ -207,6 +211,8 @@ function LabWorkspace({
   labId,
   labs,
   loadingLabs,
+  labsFailed,
+  retryLabs,
   loadMoreLabs,
   loadingMoreLabs,
   split,
@@ -220,6 +226,8 @@ function LabWorkspace({
   labId: string;
   labs: LabSummary[];
   loadingLabs: boolean;
+  labsFailed: boolean;
+  retryLabs: () => void;
   loadMoreLabs?: () => void;
   loadingMoreLabs: boolean;
   split: number;
@@ -311,19 +319,23 @@ function LabWorkspace({
   }
 
   const labOptions =
-    labs.some((item) => item.labId === labId) || !labId
-      ? labs
-      : [{ labId, title: lab?.title ?? labId }, ...labs];
+    lab && !labs.some((item) => item.labId === labId) ? [lab, ...labs] : labs;
 
   return (
     <main className="solve-workspace">
       <header className="solve-header">
-        <Link className="solve-back" to={backPath}>
-          <ArrowLeft size={17} /> Quay lại
-        </Link>
-        <span className="solve-header-title">
-          {lab?.title ?? "Nộp bài thực hành"}
-        </span>
+        <WorkspaceBack to={backPath} />
+        <LabPicker
+          labs={labOptions}
+          selected={labId}
+          busy={busy}
+          loading={loadingLabs}
+          failed={labsFailed}
+          retry={retryLabs}
+          loadMore={loadMoreLabs}
+          loadingMore={loadingMoreLabs}
+          onSelect={selectLab}
+        />
         <div className="solve-header-actions">
           <ThemeToggle className="solve-theme-toggle" />
           <button
@@ -402,32 +414,6 @@ function LabWorkspace({
             tabIndex={0}
             hidden={tab !== "statement"}
           >
-            <label className="solve-lab-label">
-              Bài thực hành
-              <select
-                value={labId}
-                disabled={busy || loadingLabs}
-                onChange={(event) => selectLab(event.target.value)}
-              >
-                {!labId && <option value="">Chọn bài lab</option>}
-                {labOptions.map((item) => (
-                  <option key={item.labId} value={item.labId}>
-                    {item.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {loadMoreLabs && (
-              <button
-                type="button"
-                className="solve-link"
-                disabled={busy || loadingMoreLabs}
-                onClick={loadMoreLabs}
-              >
-                {loadingMoreLabs ? "Đang tải thêm…" : "Tải thêm bài lab"}
-              </button>
-            )}
-
             {(loadingLabs || (validLab && detail.isLoading)) && (
               <p role="status">Đang tải đề bài…</p>
             )}
@@ -443,7 +429,9 @@ function LabWorkspace({
                 </button>
               </p>
             )}
-            {!labId && !loadingLabs && <p>Chọn một bài lab để xem đề bài.</p>}
+            {!labId && !loadingLabs && (
+              <p>Mở danh sách bài lab trên thanh đầu trang để chọn đề.</p>
+            )}
             {lab && (
               <article className="solve-statement">
                 <h1>{lab.title}</h1>
@@ -661,5 +649,169 @@ function LabWorkspace({
         </form>
       </div>
     </main>
+  );
+}
+
+function WorkspaceBack({ to }: { to: string }) {
+  return (
+    <Link className="solve-back" to={to} aria-label="Quay lại" title="Quay lại">
+      <ArrowLeft size={15} aria-hidden="true" />
+      <img src={logoUrl} alt="" width={22} height={22} />
+    </Link>
+  );
+}
+
+function LabPicker({
+  labs,
+  selected,
+  busy,
+  loading,
+  failed,
+  retry,
+  loadMore,
+  loadingMore,
+  onSelect,
+}: {
+  labs: LabSummary[];
+  selected: string;
+  busy: boolean;
+  loading: boolean;
+  failed: boolean;
+  retry: () => void;
+  loadMore?: () => void;
+  loadingMore: boolean;
+  onSelect: (labId: string) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState("");
+  const query = search.trim().toLocaleLowerCase("vi-VN");
+  const matches = labs.filter((lab) =>
+    [lab.title, lab.className, lab.labId].some((text) =>
+      text.toLocaleLowerCase("vi-VN").includes(query),
+    ),
+  );
+
+  function close() {
+    dialog.current?.close();
+  }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        className="solve-list-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={expanded}
+        aria-controls="solve-lab-picker"
+        onClick={() => {
+          dialog.current?.showModal();
+          setExpanded(true);
+          searchInput.current?.focus();
+        }}
+      >
+        <List size={16} aria-hidden="true" /> Bài lab
+      </button>
+      <dialog
+        ref={dialog}
+        id="solve-lab-picker"
+        className="solve-lab-dialog"
+        aria-labelledby="solve-lab-picker-title"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          close();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) close();
+        }}
+        onClose={() => {
+          setExpanded(false);
+          setSearch("");
+          trigger.current?.focus();
+        }}
+      >
+        <div className="solve-lab-drawer">
+          <header className="solve-drawer-header">
+            <h2 id="solve-lab-picker-title">Danh sách bài lab</h2>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Đóng danh sách bài lab"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </header>
+          <label className="solve-lab-search">
+            <Search size={16} aria-hidden="true" />
+            <input
+              ref={searchInput}
+              type="search"
+              aria-label="Tìm bài lab"
+              placeholder="Tìm tên lab hoặc lớp"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </label>
+          <div className="solve-drawer-content">
+            {loading && <p role="status">Đang tải danh sách…</p>}
+            {!loading && !failed && matches.length === 0 && (
+              <p role="status">
+                {query
+                  ? "Không tìm thấy bài lab trong danh sách đã tải."
+                  : "Chưa có bài lab."}
+              </p>
+            )}
+            {matches.length > 0 && (
+              <ul className="solve-drawer-list">
+                {matches.map((lab) => (
+                  <li key={lab.labId}>
+                    <button
+                      type="button"
+                      aria-current={lab.labId === selected ? "true" : undefined}
+                      disabled={busy}
+                      onClick={() => {
+                        close();
+                        if (lab.labId !== selected) onSelect(lab.labId);
+                      }}
+                    >
+                      <span className="solve-drawer-lab-name">
+                        <strong>{lab.title}</strong>
+                        <small>{lab.className}</small>
+                      </span>
+                      <span className={`solve-lab-tag tag-${lab.availability}`}>
+                        {labAvailabilityLabels[lab.availability]}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {failed ? (
+              <p role="alert">
+                Không tải được danh sách.{" "}
+                <button type="button" className="solve-link" onClick={retry}>
+                  Thử lại
+                </button>
+              </p>
+            ) : (
+              loadMore && (
+                <button
+                  type="button"
+                  className="solve-link"
+                  disabled={loadingMore}
+                  onClick={loadMore}
+                >
+                  {loadingMore ? "Đang tải thêm…" : "Tải thêm bài lab"}
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
