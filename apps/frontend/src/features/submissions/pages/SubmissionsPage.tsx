@@ -3,6 +3,7 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type CSSProperties,
   type FormEvent,
 } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
@@ -77,6 +78,11 @@ const statuses = {
 } satisfies Record<SubmissionReceipt["status"], string>;
 
 const labIdPattern = /^lab-[a-z0-9][a-z0-9-]{0,59}$/;
+const defaultSplit = 42;
+const minSplit = 28;
+const maxSplit = 72;
+const clampSplit = (value: number) =>
+  Math.min(maxSplit, Math.max(minSplit, Math.round(value)));
 const maxBytes = 65_536;
 const cppExtensions = [cpp()];
 const sampleCode = `#include <iostream>
@@ -130,6 +136,7 @@ export function SubmissionsPage() {
 
 function SubmissionForm({ token, userId }: { token: string; userId: string }) {
   const [params, setParams] = useSearchParams();
+  const [split, setSplit] = useState(defaultSplit);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const labs = useQueryLabs(token);
   const items = labs.data?.items ?? [];
@@ -143,6 +150,8 @@ function SubmissionForm({ token, userId }: { token: string; userId: string }) {
       labId={labId}
       labs={items}
       loadingLabs={labs.isLoading}
+      split={split}
+      setSplit={setSplit}
       selectLab={(value) => setParams({ labId: value })}
       source={drafts[labId] ?? ""}
       setSource={(value) =>
@@ -158,6 +167,8 @@ function LabWorkspace({
   labId,
   labs,
   loadingLabs,
+  split,
+  setSplit,
   selectLab,
   source,
   setSource,
@@ -167,6 +178,8 @@ function LabWorkspace({
   labId: string;
   labs: LabSummary[];
   loadingLabs: boolean;
+  split: number;
+  setSplit: (value: number) => void;
   selectLab: (value: string) => void;
   source: string;
   setSource: (value: string) => void;
@@ -286,8 +299,15 @@ function LabWorkspace({
         </div>
       </header>
 
-      <div className="solve-columns">
-        <section className="solve-panel" aria-label="Bài thực hành và kết quả">
+      <div
+        className="solve-columns"
+        style={{ "--solve-left-width": `${split}%` } as CSSProperties}
+      >
+        <section
+          id="solve-info"
+          className="solve-panel"
+          aria-label="Bài thực hành và kết quả"
+        >
           <div
             className="solve-tabs"
             role="tablist"
@@ -507,6 +527,51 @@ function LabWorkspace({
             )}
           </div>
         </section>
+
+        <div
+          className="solve-divider"
+          role="separator"
+          tabIndex={0}
+          aria-label="Độ rộng cột đề bài"
+          aria-orientation="vertical"
+          aria-controls="solve-info"
+          aria-valuemin={minSplit}
+          aria-valuemax={maxSplit}
+          aria-valuenow={split}
+          aria-valuetext={`${split}%`}
+          title="Kéo để chỉnh độ rộng. Nhấp đúp để đặt lại."
+          onDoubleClick={() => setSplit(defaultSplit)}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.currentTarget.focus();
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const handle = event.currentTarget;
+            if (!handle.hasPointerCapture(event.pointerId)) return;
+            const bounds = handle.parentElement?.getBoundingClientRect();
+            if (!bounds?.width) return;
+            setSplit(
+              clampSplit(
+                ((event.clientX - bounds.left - handle.offsetWidth / 2) /
+                  bounds.width) *
+                  100,
+              ),
+            );
+          }}
+          onKeyDown={(event) => {
+            const next = {
+              ArrowLeft: split - 3,
+              ArrowRight: split + 3,
+              Home: minSplit,
+              End: maxSplit,
+            }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            setSplit(clampSplit(next));
+          }}
+        />
 
         <form
           className="solve-panel solve-editor"

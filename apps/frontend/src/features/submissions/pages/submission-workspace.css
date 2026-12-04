@@ -87,11 +87,35 @@
 }
 .solve-columns {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, var(--solve-left-width, 42%)) 16px minmax(
+      0,
+      1fr
+    );
   flex: 1;
   min-height: 0;
-  gap: 10px;
-  padding: 10px;
+  margin: 10px;
+}
+.solve-divider {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  border-radius: 6px;
+}
+.solve-divider::after {
+  content: "";
+  position: absolute;
+  width: 3px;
+  height: 30px;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  background: var(--solve-muted);
+}
+.solve-divider:is(:hover, :focus-visible, :active) {
+  background: var(--solve-active);
+}
+.solve-divider:is(:hover, :focus-visible, :active)::after {
+  background: var(--solve-accent);
 }
 .solve-panel {
   min-width: 0;
@@ -306,6 +330,10 @@
   }
   .solve-columns {
     grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .solve-divider {
+    display: none;
   }
   .solve-panel-content {
     max-height: 58dvh;
