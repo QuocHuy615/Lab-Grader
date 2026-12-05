@@ -12,6 +12,7 @@ import {
   PanelLeftOpen,
   History,
   UserCog,
+  CircleUserRound,
 } from "lucide-react";
 import { useAuth } from "../features/auth/AuthProvider";
 import type { Session } from "../features/auth/types";
@@ -111,6 +112,7 @@ const routeTitles: Record<string, string> = {
   "/admin/classes": "Phân công trợ giảng",
   "/admin/users": "Quản lý tài khoản",
   "/labs": "Danh sách bài lab",
+  "/profile": "Trang cá nhân",
   "/labs/new": "Tạo bài lab",
   "/submissions": "Cổng nộp bài C++",
   "/submissions/history": "Lịch sử bài nộp",
@@ -217,6 +219,14 @@ function UserHeaderMenu({
           </div>
 
           <div className="py-1">
+            <Link
+              to="/profile"
+              onClick={() => setOpen(false)}
+              className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+            >
+              <CircleUserRound className="w-4 h-4 text-slate-400" />
+              <span>Trang cá nhân</span>
+            </Link>
             {(session.user.role === "student" ||
               session.user.role === "ta") && (
               <>

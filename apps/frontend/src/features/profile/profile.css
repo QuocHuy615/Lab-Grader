@@ -1,0 +1,313 @@
+.profile-page {
+  max-width: 1080px;
+  margin-inline: auto;
+  color: var(--color-text-main);
+}
+
+.profile-title h1 {
+  margin: 0 0 1.25rem;
+  font-size: clamp(1.55rem, 4vw, 2rem);
+  letter-spacing: -0.045em;
+}
+
+.profile-layout {
+  display: grid;
+  grid-template-columns: minmax(230px, 285px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.profile-schedule {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.profile-card {
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 1rem;
+  background: var(--color-bg-card);
+}
+
+.profile-identity {
+  overflow: hidden;
+}
+
+.profile-identity-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  background: linear-gradient(130deg, #104a40, #15392c 72%, #263c28);
+  color: #e3f6ed;
+}
+
+.profile-identity-banner > span {
+  border: 1px solid #b9dfc65e;
+  border-radius: 999px;
+  padding: 0.25rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.profile-avatar {
+  display: grid;
+  place-items: center;
+  width: 3.75rem;
+  height: 3.75rem;
+  border: 1px solid #b9dfc65e;
+  border-radius: 0.9rem;
+  background: #caecc82b;
+  font-size: 1.7rem;
+  font-weight: 700;
+}
+
+.profile-identity-body {
+  padding: 1.1rem 1.25rem 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.profile-identity h2,
+.profile-identity p,
+.profile-identity h3,
+.profile-calendar h2,
+.profile-calendar p,
+.profile-agenda h2,
+.profile-agenda p {
+  margin: 0;
+}
+
+.profile-identity h2 {
+  font-size: 1.2rem;
+}
+
+.profile-identity p,
+.profile-account-code dt,
+.profile-calendar p,
+.profile-agenda > p {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.profile-account-code,
+.profile-classes {
+  margin: 1rem 0 0;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.profile-account-code dd {
+  margin: 0.2rem 0 0;
+  font-weight: 600;
+}
+
+.profile-classes h3 {
+  font-size: 0.88rem;
+}
+
+.profile-classes ul,
+.profile-agenda ul {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+
+.profile-classes ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.profile-classes a,
+.profile-shortcut {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.58rem;
+  border-radius: 0.45rem;
+  background: var(--color-bg-subtle);
+  color: var(--color-text-main);
+  font-size: 0.78rem;
+}
+
+.profile-shortcut {
+  margin-top: 1rem;
+  padding: 0.5rem 0.65rem;
+}
+
+.profile-calendar,
+.profile-agenda {
+  padding: clamp(0.85rem, 3vw, 1.5rem);
+}
+
+.profile-calendar-header,
+.profile-calendar-caption,
+.profile-month-actions,
+.profile-agenda > header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.profile-calendar-header,
+.profile-agenda > header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.profile-calendar-icon {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.65rem;
+  background: var(--color-primary-light);
+  color: var(--color-primary);
+}
+
+.profile-calendar h2,
+.profile-agenda h2 {
+  font-size: 1.1rem;
+}
+
+.profile-month-actions button,
+.profile-agenda header button {
+  display: inline-grid;
+  min-height: 2.25rem;
+  min-width: 2.25rem;
+  place-items: center;
+  padding-inline: 0.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  color: var(--color-text-main);
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.profile-month {
+  margin: 1.1rem 0 0.55rem;
+  font-size: 1rem;
+}
+
+.profile-month::first-letter {
+  text-transform: uppercase;
+}
+
+.profile-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(0.2rem, 0.8vw, 0.55rem);
+}
+
+.profile-weekday {
+  padding-bottom: 0.35rem;
+  text-align: center;
+  color: var(--color-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.profile-day {
+  position: relative;
+  display: grid;
+  min-height: clamp(2rem, 5vw, 3rem);
+  place-items: center;
+  border: 1px solid var(--color-border-subtle);
+  border-radius: 0.55rem;
+  color: var(--color-text-main);
+  font-size: 0.85rem;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-day[data-deadline="true"] {
+  background: var(--color-warning-bg);
+  border-color: var(--color-warning-border);
+  font-weight: 650;
+}
+
+.profile-day[aria-current="date"] {
+  border-color: var(--color-primary);
+  font-weight: 750;
+}
+
+.profile-day[aria-pressed="true"] {
+  background: var(--color-primary-light);
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.profile-day:hover,
+.profile-month-actions button:hover,
+.profile-agenda header button:hover,
+.profile-agenda a:hover {
+  background: var(--color-bg-subtle);
+}
+
+.profile-page :is(button, a):focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.profile-deadline-dot {
+  display: inline-block;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--color-warning);
+}
+
+.profile-day .profile-deadline-dot {
+  position: absolute;
+  bottom: 0.18rem;
+  inset-inline-start: calc(50% - 0.175rem);
+}
+
+.profile-calendar .profile-legend {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.85rem;
+}
+
+.profile-agenda > p {
+  margin-top: 0.75rem;
+}
+
+.profile-agenda li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.profile-agenda li a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.25rem;
+  color: var(--color-text-main);
+}
+
+.profile-agenda-date,
+.profile-agenda time {
+  color: var(--color-text-muted);
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-agenda-lab {
+  display: grid;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}
+
+.profile-agenda-lab small {
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 740px) {
+  .profile-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -2,6 +2,7 @@ export function loginDestination(
   role: "student" | "ta" | "admin",
   returnTo: unknown,
 ): string {
+  if (returnTo === "/profile") return returnTo;
   if (role === "admin")
     return typeof returnTo === "string" &&
       /^\/admin\/classes(?:\/class-[a-z0-9][a-z0-9-]{0,59})?$/.test(returnTo)

@@ -249,3 +249,11 @@ Tool: Codex.
 Changed: Formatted the selected lab's CSS color and configured Git to check out repository text files with LF to match Prettier. Official eval data and archived runs retain byte-preserving attributes.
 
 Validation: The default `npm run format:check`, `npm run lint`, `npm run typecheck`, and all 762 tests passed on Windows.
+
+## 2026-12-05 — Personal profile and lab deadlines
+
+Tool: Codex.
+
+Changed: Added the account menu's profile page with a responsive account card and a Vietnam-time monthly deadline calendar. The calendar paginates through the authorized lab catalog, marks deadline days, and links each agenda entry to its lab. Added a login return destination for the profile.
+
+Validation: Lint, formatting, typecheck, frontend build, and all 765 tests passed. Headless Chrome with a synthetic API verified login return, catalog pagination, multiple deadlines on one day, the UTC+7 month boundary, month controls, mobile layout, dark mode, and admin access.
