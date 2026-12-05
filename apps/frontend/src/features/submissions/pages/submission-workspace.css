@@ -184,6 +184,9 @@
   border-radius: 6px;
   text-align: start;
 }
+.solve-drawer-list li:nth-child(odd) button:not([aria-current="true"]) {
+  background: color-mix(in srgb, var(--solve-text) 7%, var(--solve-panel));
+}
 .solve-drawer-list button[aria-current="true"] {
   border-color: var(--solve-accent);
   background: var(--solve-active);
@@ -296,7 +299,9 @@
   font-weight: 650;
 }
 .solve-workspace
-  button:not(.solve-submit):not([role="tab"]):hover:not(:disabled),
+  button:not(.solve-submit):not([role="tab"]):not(
+    :where(.solve-drawer-list button)
+  ):hover:not(:disabled),
 .solve-upload:hover {
   background: var(--solve-active);
   color: var(--solve-text);

@@ -201,3 +201,11 @@ Tool: Codex.
 Changed: Added color-coded verdict and status badges to the current lab's submission history and displayed provisional and final counting states.
 
 Validation: Headless Chrome verified five outcome colors, both counting labels, lab scoping, both themes, and the mobile layout.
+
+## 2026-12-05 — Alternating lab picker rows
+
+Tool: Codex.
+
+Changed: Added alternating backgrounds to lab picker rows and excluded those rows from the workspace hover style.
+
+Validation: Headless Chrome verified distinct alternating backgrounds and stable selected and unselected colors on hover.
