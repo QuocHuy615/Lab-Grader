@@ -14,6 +14,7 @@ import { apiErrorMessage, ReadState } from "@/features/catalog/CatalogUi";
 import type { LabSummary } from "@/features/catalog/types";
 import { getLabs } from "@/services/apis";
 import { deadlineTime, monthGrid, shiftMonth, vietnamDay } from "./calendar";
+import { ProfileSubmissionHistory } from "./ProfileSubmissionHistory";
 import "./profile.css";
 
 const roleLabels = {
@@ -64,7 +65,12 @@ export function ProfilePage() {
       </header>
       <div className="profile-layout">
         <ProfileCard user={session.user} />
-        <DeadlineCalendar key={session.user.userId} session={session} />
+        <div className="profile-schedule" key={session.user.userId}>
+          <DeadlineCalendar session={session} />
+          {session.user.role === "student" && (
+            <ProfileSubmissionHistory token={session.token} />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -105,11 +111,6 @@ function ProfileCard({ user }: { user: SessionUser }) {
               ))}
             </ul>
           </section>
-        )}
-        {user.role === "student" && (
-          <Link className="profile-shortcut" to="/submissions/history">
-            Lịch sử bài nộp <ArrowUpRight aria-hidden="true" size={16} />
-          </Link>
         )}
       </div>
     </aside>
@@ -154,7 +155,7 @@ function DeadlineCalendar({ session }: { session: Session }) {
   }
 
   return (
-    <div className="profile-schedule">
+    <>
       <section
         className="profile-card profile-calendar"
         aria-labelledby="profile-calendar-title"
@@ -286,6 +287,6 @@ function DeadlineCalendar({ session }: { session: Session }) {
           <p>Lịch bài lab dành cho sinh viên và trợ giảng.</p>
         )}
       </section>
-    </div>
+    </>
   );
 }

@@ -265,3 +265,11 @@ Tool: Codex.
 Changed: Placed the square avatar to the left of the name, email, and role in the profile card.
 
 Validation: Headless Chrome verified equal avatar dimensions and placement beside the name at desktop and mobile widths, including a long email address.
+
+## 2026-12-05 — Recent submissions on the student profile
+
+Tool: Codex.
+
+Changed: Added a student-only history preview under the deadline calendar. Tabs show recent AC results or all statuses from the latest history page, with links to the full history and the relevant lab filter.
+
+Validation: Lint, formatting, typecheck, and frontend build passed. The full test suite passed all 765 tests on an isolated rerun after one failure during concurrent checks. Headless Chrome with a synthetic API verified retry, filtering, keyboard navigation, links, mobile layout, and the student-only gate. A final smoke run confirmed the fix for duplicate React keys.
