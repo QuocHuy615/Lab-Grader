@@ -20,9 +20,8 @@ import { isTokenExpiring, tokenStorage } from "@/utils/tokenStorage";
 import {
   selectSessionProfile,
   selectSessionRestoration,
-  sessionResolved,
-  sessionRestoreFailed,
-  sessionRestoring,
+  setSessionProfile,
+  setSessionRestoration,
   type SessionProfile,
 } from "./authSlice";
 
@@ -51,7 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     tokenStorage.clearTokens();
     sessionToken.current = null;
     queryClient.clear();
-    dispatch(sessionResolved(null));
+    dispatch(setSessionProfile(null));
   }, [dispatch, queryClient]);
 
   useEffect(() => {
@@ -63,18 +62,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let accessToken = tokenStorage.getAccessToken();
     const refreshToken = tokenStorage.getRefreshToken();
     if (!accessToken && !refreshToken) {
-      dispatch(sessionResolved(null));
+      dispatch(setSessionProfile(null));
       return;
     }
 
     const controller = new AbortController();
-    dispatch(sessionRestoring());
+    dispatch(setSessionRestoration({ status: "restoring" }));
     const timer = setTimeout(() => {
       controller.abort();
       dispatch(
-        sessionRestoreFailed(
-          "Máy chủ chưa phản hồi khi khôi phục phiên. Hãy thử lại.",
-        ),
+        setSessionRestoration({
+          status: "failed",
+          message: "Máy chủ chưa phản hồi khi khôi phục phiên. Hãy thử lại.",
+        }),
       );
     }, 10_000);
     const cancel = () => {
@@ -107,7 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           tokenStorage.clearTokens();
         }
         sessionToken.current = restored?.token ?? null;
-        dispatch(sessionResolved(restored?.profile ?? null));
+        dispatch(setSessionProfile(restored?.profile ?? null));
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
@@ -116,9 +116,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           clear();
         } else {
           dispatch(
-            sessionRestoreFailed(
-              "Chưa xác minh được phiên đăng nhập. Hãy kiểm tra kết nối và thử lại.",
-            ),
+            setSessionRestoration({
+              status: "failed",
+              message:
+                "Chưa xác minh được phiên đăng nhập. Hãy kiểm tra kết nối và thử lại.",
+            }),
           );
         }
       });
@@ -140,7 +142,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         expiresAt: result.expiresAt,
       };
       sessionToken.current = accessToken;
-      dispatch(sessionResolved(profile));
+      dispatch(setSessionProfile(profile));
       return profile;
     },
     async logout() {

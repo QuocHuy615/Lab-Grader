@@ -103,9 +103,9 @@ theme. TanStack Query owns API data and mutations. Form values, editor state and
 other state specific to one screen stay in React. Shareable filters use the URL.
 
 Export `select...` functions alongside their feature slice and use them with
-`useAppSelector`, for example `useAppSelector(selectTheme)`. Use `set...` for
-actions that assign a supplied value and name transitions by their behavior,
-like `toggleTheme` and `sessionResolved`.
+`useAppSelector`, for example `useAppSelector(selectTheme)`. Dispatch `set...`
+actions to assign a supplied value, for example `dispatch(setTheme("dark"))`.
+`setSessionProfile` updates the profile and marks restoration ready together.
 
 `AuthProvider` verifies the restored session with `/auth/me` and supplies the
 existing login and logout commands. The access and refresh tokens stay in the

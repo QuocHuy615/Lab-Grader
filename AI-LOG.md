@@ -273,3 +273,11 @@ Tool: Codex.
 Changed: Exported named selectors from the theme and auth slices, updated all frontend reads to use them, and documented the selector and action naming convention.
 
 Validation: Lint, formatting, typecheck, all 762 tests, and the Chrome smoke test passed.
+
+## 2026-12-05 — Named Redux setters
+
+Tool: Codex.
+
+Changed: Added `setTheme`, `setSessionProfile`, and `setSessionRestoration` and wired them into the theme toggle and auth flows. Applying a session profile still completes restoration in the same action.
+
+Validation: Lint, formatting, typecheck, all 762 tests, and the Chrome smoke test passed.

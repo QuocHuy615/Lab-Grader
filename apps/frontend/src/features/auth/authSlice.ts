@@ -21,21 +21,20 @@ const authSlice = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    sessionRestoring(state) {
-      state.restoration = { status: "restoring" };
+    setSessionRestoration(state, { payload }: PayloadAction<Restoration>) {
+      state.restoration = payload;
     },
-    sessionRestoreFailed(state, { payload }: PayloadAction<string>) {
-      state.restoration = { status: "failed", message: payload };
-    },
-    sessionResolved(state, { payload }: PayloadAction<SessionProfile | null>) {
+    setSessionProfile(
+      state,
+      { payload }: PayloadAction<SessionProfile | null>,
+    ) {
       state.profile = payload;
       state.restoration = { status: "ready" };
     },
   },
 });
 
-export const { sessionRestoring, sessionRestoreFailed, sessionResolved } =
-  authSlice.actions;
+export const { setSessionProfile, setSessionRestoration } = authSlice.actions;
 export const authReducer = authSlice.reducer;
 
 export const selectSessionProfile = (state: RootState) => state.auth.profile;
