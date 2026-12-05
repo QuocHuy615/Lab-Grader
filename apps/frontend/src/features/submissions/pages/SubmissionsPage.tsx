@@ -20,6 +20,7 @@ import {
   Search,
   X,
   CodeXml,
+  Filter,
   FileText,
   Send,
   Upload,
@@ -32,6 +33,7 @@ import {
   useMutationSubmitCode,
   useQueryLabDetail,
   useInfiniteLabs,
+  useInfiniteClasses,
   useQuerySubmission,
 } from "../../../hooks";
 import type { LabSummary } from "../../catalog/types";
@@ -178,9 +180,9 @@ function SubmissionForm({ token, userId }: { token: string; userId: string }) {
   const [params, setParams] = useSearchParams();
   const [split, setSplit] = useState(defaultSplit);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const labs = useInfiniteLabs(token);
-  const items = labs.data?.pages.flatMap((page) => page.items) ?? [];
-  const labId = params.get("labId") ?? items[0]?.labId ?? "";
+  const requestedLab = params.get("labId");
+  const labs = useInfiniteLabs(token, undefined, !requestedLab);
+  const labId = requestedLab ?? labs.data?.pages[0]?.items[0]?.labId ?? "";
 
   return (
     <LabWorkspace
@@ -188,14 +190,7 @@ function SubmissionForm({ token, userId }: { token: string; userId: string }) {
       token={token}
       userId={userId}
       labId={labId}
-      labs={items}
       loadingLabs={labs.isLoading}
-      labsFailed={labs.isError}
-      retryLabs={() => void labs.refetch()}
-      loadMoreLabs={
-        labs.hasNextPage ? () => void labs.fetchNextPage() : undefined
-      }
-      loadingMoreLabs={labs.isFetchingNextPage}
       split={split}
       setSplit={setSplit}
       selectLab={(value) => setParams({ labId: value })}
@@ -211,12 +206,7 @@ function LabWorkspace({
   token,
   userId,
   labId,
-  labs,
   loadingLabs,
-  labsFailed,
-  retryLabs,
-  loadMoreLabs,
-  loadingMoreLabs,
   split,
   setSplit,
   selectLab,
@@ -226,12 +216,7 @@ function LabWorkspace({
   token: string;
   userId: string;
   labId: string;
-  labs: LabSummary[];
   loadingLabs: boolean;
-  labsFailed: boolean;
-  retryLabs: () => void;
-  loadMoreLabs?: () => void;
-  loadingMoreLabs: boolean;
   split: number;
   setSplit: (value: number) => void;
   selectLab: (value: string) => void;
@@ -320,22 +305,15 @@ function LabWorkspace({
     }
   }
 
-  const labOptions =
-    lab && !labs.some((item) => item.labId === labId) ? [lab, ...labs] : labs;
-
   return (
     <main className="solve-workspace">
       <header className="solve-header">
         <WorkspaceBack to={backPath} />
         <LabPicker
-          labs={labOptions}
+          token={token}
+          currentLab={lab}
           selected={labId}
           busy={busy}
-          loading={loadingLabs}
-          failed={labsFailed}
-          retry={retryLabs}
-          loadMore={loadMoreLabs}
-          loadingMore={loadingMoreLabs}
           onSelect={selectLab}
         />
         <div className="solve-header-actions">
@@ -685,24 +663,16 @@ function WorkspaceBack({ to }: { to: string }) {
 }
 
 function LabPicker({
-  labs,
+  token,
+  currentLab,
   selected,
   busy,
-  loading,
-  failed,
-  retry,
-  loadMore,
-  loadingMore,
   onSelect,
 }: {
-  labs: LabSummary[];
+  token: string;
+  currentLab?: LabSummary;
   selected: string;
   busy: boolean;
-  loading: boolean;
-  failed: boolean;
-  retry: () => void;
-  loadMore?: () => void;
-  loadingMore: boolean;
   onSelect: (labId: string) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -710,8 +680,24 @@ function LabPicker({
   const trigger = useRef<HTMLButtonElement>(null);
   const [expanded, setExpanded] = useState(false);
   const [search, setSearch] = useState("");
+  const [showClassFilter, setShowClassFilter] = useState(false);
+  const [classId, setClassId] = useState("");
+  const labsQuery = useInfiniteLabs(
+    token,
+    { classId: classId || undefined },
+    expanded,
+  );
+  const classesQuery = useInfiniteClasses(token, expanded && showClassFilter);
+  const classes = classesQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const labs = labsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const availableLabs =
+    currentLab &&
+    (!classId || currentLab.classId === classId) &&
+    !labs.some((lab) => lab.labId === selected)
+      ? [currentLab, ...labs]
+      : labs;
   const query = search.trim().toLocaleLowerCase("vi-VN");
-  const matches = labs.filter((lab) =>
+  const matches = availableLabs.filter((lab) =>
     [lab.title, lab.className, lab.labId].some((text) =>
       text.toLocaleLowerCase("vi-VN").includes(query),
     ),
@@ -754,6 +740,7 @@ function LabPicker({
         onClose={() => {
           setExpanded(false);
           setSearch("");
+          setShowClassFilter(false);
           trigger.current?.focus();
         }}
       >
@@ -768,26 +755,83 @@ function LabPicker({
               <X size={18} aria-hidden="true" />
             </button>
           </header>
-          <label className="solve-lab-search">
-            <Search size={16} aria-hidden="true" />
-            <input
-              ref={searchInput}
-              type="search"
-              aria-label="Tìm bài lab"
-              placeholder="Tìm tên lab hoặc lớp"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </label>
-          <div className="solve-drawer-content">
-            {loading && <p role="status">Đang tải danh sách…</p>}
-            {!loading && !failed && matches.length === 0 && (
-              <p role="status">
-                {query
-                  ? "Không tìm thấy bài lab trong danh sách đã tải."
-                  : "Chưa có bài lab."}
-              </p>
+          <div className="solve-drawer-controls">
+            <label className="solve-lab-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                ref={searchInput}
+                type="search"
+                aria-label="Tìm bài lab"
+                placeholder="Tìm bài lab"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="solve-filter-toggle"
+              aria-label="Lọc theo lớp"
+              title="Lọc theo lớp"
+              aria-controls="solve-class-filter"
+              aria-expanded={showClassFilter}
+              data-active={Boolean(classId)}
+              onClick={() => setShowClassFilter((open) => !open)}
+            >
+              <Filter size={15} aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            className="solve-class-filter"
+            id="solve-class-filter"
+            hidden={!showClassFilter}
+          >
+            <label>
+              Lớp
+              <select
+                value={classId}
+                disabled={classesQuery.isLoading}
+                onChange={(event) => setClassId(event.target.value)}
+              >
+                <option value="">Tất cả lớp</option>
+                {classes.map((item) => (
+                  <option key={item.classId} value={item.classId}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {classesQuery.isError ? (
+              <button
+                type="button"
+                className="solve-link"
+                onClick={() => void classesQuery.refetch()}
+              >
+                Thử tải lại danh sách lớp
+              </button>
+            ) : (
+              classesQuery.hasNextPage && (
+                <button
+                  type="button"
+                  className="solve-link"
+                  disabled={classesQuery.isFetchingNextPage}
+                  onClick={() => void classesQuery.fetchNextPage()}
+                >
+                  Tải thêm lớp
+                </button>
+              )
             )}
+          </div>
+          <div className="solve-drawer-content">
+            {labsQuery.isLoading && <p role="status">Đang tải danh sách…</p>}
+            {!labsQuery.isLoading &&
+              !labsQuery.isError &&
+              matches.length === 0 && (
+                <p role="status">
+                  {query
+                    ? "Không tìm thấy bài lab trong danh sách đã tải."
+                    : "Chưa có bài lab."}
+                </p>
+              )}
             {matches.length > 0 && (
               <ul className="solve-drawer-list">
                 {matches.map((lab) => (
@@ -813,22 +857,28 @@ function LabPicker({
                 ))}
               </ul>
             )}
-            {failed ? (
+            {labsQuery.isError ? (
               <p role="alert">
                 Không tải được danh sách.{" "}
-                <button type="button" className="solve-link" onClick={retry}>
+                <button
+                  type="button"
+                  className="solve-link"
+                  onClick={() => void labsQuery.refetch()}
+                >
                   Thử lại
                 </button>
               </p>
             ) : (
-              loadMore && (
+              labsQuery.hasNextPage && (
                 <button
                   type="button"
                   className="solve-link"
-                  disabled={loadingMore}
-                  onClick={loadMore}
+                  disabled={labsQuery.isFetchingNextPage}
+                  onClick={() => void labsQuery.fetchNextPage()}
                 >
-                  {loadingMore ? "Đang tải thêm…" : "Tải thêm bài lab"}
+                  {labsQuery.isFetchingNextPage
+                    ? "Đang tải thêm…"
+                    : "Tải thêm bài lab"}
                 </button>
               )
             )}

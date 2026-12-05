@@ -135,11 +135,53 @@
   border-radius: 6px;
   color: var(--solve-muted);
 }
-.solve-lab-search {
-  margin: 10px 12px 6px;
-  padding: 6px 8px;
+.solve-drawer-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 4px;
+}
+.solve-filter-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
   border: 1px solid var(--solve-border);
-  border-radius: 7px;
+  border-radius: 50%;
+  color: var(--solve-muted);
+  background: var(--solve-bar);
+}
+.solve-filter-toggle:is([aria-expanded="true"], [data-active="true"]) {
+  background: var(--solve-active);
+  border-color: var(--solve-accent);
+  color: var(--solve-text);
+}
+.solve-class-filter {
+  margin: 3px 12px 5px;
+  font-size: 0.8rem;
+}
+.solve-class-filter label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.solve-class-filter select {
+  min-width: 0;
+  flex: 1;
+  padding: 3px 6px;
+  border: 1px solid var(--solve-border);
+  border-radius: 6px;
+  background: var(--solve-bar);
+  color: var(--solve-text);
+}
+.solve-lab-search {
+  width: min(100%, 216px);
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid var(--solve-border);
+  border-radius: 999px;
   background: var(--solve-bar);
   color: var(--solve-muted);
 }

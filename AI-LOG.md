@@ -225,3 +225,11 @@ Tool: Codex.
 Changed: Used a pale green fill and accent border for the active lab in light mode so it stands apart from alternating rows.
 
 Validation: Headless Chrome confirmed the light selection, stable hover colors, and the existing dark selection.
+
+## 2026-12-05 — Lab picker search and class filter
+
+Tool: Codex.
+
+Changed: Shrunk the picker search field and added a class filter. The picker uses the catalog's class filter and pagination while preserving the open lab and editor draft.
+
+Validation: Headless Chrome verified the mobile layout, requests scoped to the selected class, clearing the filter, search, and draft retention.
