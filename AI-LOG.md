@@ -257,3 +257,11 @@ Tool: Codex.
 Changed: Added the account menu's profile page with a responsive account card and a Vietnam-time monthly deadline calendar. The calendar paginates through the authorized lab catalog, marks deadline days, and links each agenda entry to its lab. Added a login return destination for the profile.
 
 Validation: Lint, formatting, typecheck, frontend build, and all 765 tests passed. Headless Chrome with a synthetic API verified login return, catalog pagination, multiple deadlines on one day, the UTC+7 month boundary, month controls, mobile layout, dark mode, and admin access.
+
+## 2026-12-05 — Profile avatar and name layout
+
+Tool: Codex.
+
+Changed: Placed the square avatar to the left of the name, email, and role in the profile card.
+
+Validation: Headless Chrome verified equal avatar dimensions and placement beside the name at desktop and mobile widths, including a long email address.

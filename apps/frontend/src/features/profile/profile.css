@@ -34,20 +34,21 @@
   overflow: hidden;
 }
 
-.profile-identity-banner {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem;
-  padding: 1.25rem;
-  background: linear-gradient(130deg, #104a40, #15392c 72%, #263c28);
-  color: #e3f6ed;
+.profile-identity-heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.8rem;
 }
 
-.profile-identity-banner > span {
-  border: 1px solid #b9dfc65e;
-  border-radius: 999px;
-  padding: 0.25rem 0.55rem;
+.profile-identity-text {
+  min-width: 0;
+}
+
+.profile-role {
+  display: inline-block;
+  margin-top: 0.35rem;
+  color: var(--color-text-muted);
   font-size: 0.72rem;
   font-weight: 600;
 }
@@ -55,12 +56,12 @@
 .profile-avatar {
   display: grid;
   place-items: center;
-  width: 3.75rem;
-  height: 3.75rem;
-  border: 1px solid #b9dfc65e;
-  border-radius: 0.9rem;
-  background: #caecc82b;
-  font-size: 1.7rem;
+  width: 4.75rem;
+  aspect-ratio: 1;
+  border-radius: 0.55rem;
+  background: linear-gradient(145deg, #14624f, #173d32);
+  color: #e3f6ed;
+  font-size: 2rem;
   font-weight: 700;
 }
 
@@ -80,7 +81,8 @@
 }
 
 .profile-identity h2 {
-  font-size: 1.2rem;
+  font-size: 1.05rem;
+  line-height: 1.25;
 }
 
 .profile-identity p,

@@ -77,15 +77,17 @@ function ProfileCard({ user }: { user: SessionUser }) {
       className="profile-card profile-identity"
       aria-label="Thông tin tài khoản"
     >
-      <div className="profile-identity-banner">
-        <div className="profile-avatar" aria-hidden="true">
-          {name.slice(0, 1).toLocaleUpperCase("vi-VN")}
-        </div>
-        <span>{roleLabels[user.role]}</span>
-      </div>
       <div className="profile-identity-body">
-        <h2>{name}</h2>
-        <p>{user.email}</p>
+        <header className="profile-identity-heading">
+          <div className="profile-avatar" aria-hidden="true">
+            {name.slice(0, 1).toLocaleUpperCase("vi-VN")}
+          </div>
+          <div className="profile-identity-text">
+            <h2>{name}</h2>
+            <p>{user.email}</p>
+            <span className="profile-role">{roleLabels[user.role]}</span>
+          </div>
+        </header>
         {user.userCode && (
           <dl className="profile-account-code">
             <dt>Mã tài khoản</dt>
