@@ -362,26 +362,38 @@
 
 .profile-history-list {
   display: grid;
-  gap: 0.4rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .profile-history-list a {
+  --profile-history-row-bg: var(--color-bg-card);
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.6rem;
   padding: 0.65rem 0.75rem;
-  border: 1px solid var(--color-border-subtle);
   border-radius: 0.55rem;
+  background: var(--profile-history-row-bg);
   color: var(--color-text-main);
   overflow-wrap: anywhere;
 }
 
+.profile-history-list li:nth-child(odd) a {
+  --profile-history-row-bg: color-mix(
+    in srgb,
+    var(--color-text-main) 9%,
+    var(--color-bg-card)
+  );
+}
+
 .profile-history-list a:hover {
-  background: var(--color-bg-subtle);
+  background: color-mix(
+    in srgb,
+    var(--color-primary) 8%,
+    var(--profile-history-row-bg)
+  );
 }
 
 .profile-history-lab,

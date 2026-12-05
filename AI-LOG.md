@@ -273,3 +273,11 @@ Tool: Codex.
 Changed: Added a student-only history preview under the deadline calendar. Tabs show recent AC results or all statuses from the latest history page, with links to the full history and the relevant lab filter.
 
 Validation: Lint, formatting, typecheck, and frontend build passed. The full test suite passed all 765 tests on an isolated rerun after one failure during concurrent checks. Headless Chrome with a synthetic API verified retry, filtering, keyboard navigation, links, mobile layout, and the student-only gate. A final smoke run confirmed the fix for duplicate React keys.
+
+## 2026-12-05 — Alternating profile history rows
+
+Tool: Codex.
+
+Changed: Alternated the background of the profile submission rows and applied a hover tint based on each row's background.
+
+Validation: Chrome verified alternating colors and hover behavior in both tabs and themes. Lint, formatting, typecheck, and all 765 tests passed.
