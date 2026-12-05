@@ -1,4 +1,5 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
+import type { RootState } from "@/store/store";
 import type { Session } from "./types";
 
 export type SessionProfile = Pick<Session, "user" | "expiresAt">;
@@ -36,3 +37,7 @@ const authSlice = createSlice({
 export const { sessionRestoring, sessionRestoreFailed, sessionResolved } =
   authSlice.actions;
 export const authReducer = authSlice.reducer;
+
+export const selectSessionProfile = (state: RootState) => state.auth.profile;
+export const selectSessionRestoration = (state: RootState) =>
+  state.auth.restoration;

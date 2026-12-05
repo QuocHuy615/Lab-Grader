@@ -18,6 +18,8 @@ import { getCurrentUser } from "@/services/apis";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { isTokenExpiring, tokenStorage } from "@/utils/tokenStorage";
 import {
+  selectSessionProfile,
+  selectSessionRestoration,
   sessionResolved,
   sessionRestoreFailed,
   sessionRestoring,
@@ -35,7 +37,7 @@ const AuthContext = createContext<AuthActions | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const dispatch = useAppDispatch();
-  const restoration = useAppSelector((state) => state.auth.restoration);
+  const restoration = useAppSelector(selectSessionRestoration);
   // Keep the session's original token for existing explicit API calls and keys.
   const sessionToken = useRef<string | null>(null);
   const cancelRestore = useRef<() => void>(() => {});
@@ -192,7 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth() {
   const actions = useContext(AuthContext);
-  const profile = useAppSelector((state) => state.auth.profile);
+  const profile = useAppSelector(selectSessionProfile);
   if (!actions) throw new Error("AuthProvider is missing.");
   const { getSessionToken, ...commands } = actions;
   const token = getSessionToken();

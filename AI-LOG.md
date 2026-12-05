@@ -265,3 +265,11 @@ Tool: Codex.
 Changed: Moved the account profile and restoration status into the auth slice. Login and restore dispatch only the profile and expiry. The existing session token storage, API calls, and account checks continue through the auth provider. TanStack Query retains API caching and mutations.
 
 Validation: The default formatting check, lint, typecheck, builds, and all 762 tests passed. A clean `npm ci` resolved the workspace lockfile. Chrome exercised theme persistence, login, restore and retry, logout, and role changes with a synthetic API, including checking that the Redux profile exposes only account data and expiry.
+
+## 2026-12-05 — Named Redux selectors
+
+Tool: Codex.
+
+Changed: Exported named selectors from the theme and auth slices, updated all frontend reads to use them, and documented the selector and action naming convention.
+
+Validation: Lint, formatting, typecheck, all 762 tests, and the Chrome smoke test passed.

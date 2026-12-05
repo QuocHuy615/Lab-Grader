@@ -1,9 +1,9 @@
 import { useLayoutEffect } from "react";
 import { useAppSelector } from "@/store/hooks";
-import { themeStorageKey } from "./themeSlice";
+import { selectTheme, themeStorageKey } from "./themeSlice";
 
 export function ThemeSync() {
-  const theme = useAppSelector((state) => state.theme);
+  const theme = useAppSelector(selectTheme);
 
   useLayoutEffect(() => {
     const root = document.documentElement;

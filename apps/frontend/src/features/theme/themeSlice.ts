@@ -1,4 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
+import type { RootState } from "@/store/store";
 
 type Theme = "light" | "dark";
 export const themeStorageKey = "leetkob_theme";
@@ -26,3 +27,5 @@ const themeSlice = createSlice({
 
 export const { toggleTheme } = themeSlice.actions;
 export const themeReducer = themeSlice.reducer;
+
+export const selectTheme = (state: RootState) => state.theme;

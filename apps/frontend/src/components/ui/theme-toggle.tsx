@@ -1,9 +1,9 @@
 import { Moon, Sun } from "lucide-react";
-import { toggleTheme } from "@/features/theme/themeSlice";
+import { selectTheme, toggleTheme } from "@/features/theme/themeSlice";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const theme = useAppSelector((state) => state.theme);
+  const theme = useAppSelector(selectTheme);
   const dispatch = useAppDispatch();
   const isDark = theme === "dark";
   const label = isDark ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
