@@ -56,7 +56,23 @@ export function SubmissionHistoryTab({
                     {new Date(item.submittedAt).toLocaleString("vi-VN")}
                   </time>
                 </span>
-                <span>{item.verdict ?? statuses[item.status]}</span>
+                <div className="solve-history-tags">
+                  {item.countedState && (
+                    <span
+                      className="solve-history-tag"
+                      data-tone={item.countedState}
+                    >
+                      {item.countedState === "final" ? "Đã chốt" : "Tạm tính"}
+                    </span>
+                  )}
+                  <span
+                    className="solve-history-tag solve-history-outcome"
+                    data-tone={item.verdict ?? item.status}
+                  >
+                    <span className="solve-tag-dot" aria-hidden="true" />
+                    {item.verdict ?? statuses[item.status]}
+                  </span>
+                </div>
               </div>
             </li>
           ))}

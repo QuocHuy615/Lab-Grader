@@ -582,6 +582,52 @@
   color: var(--solve-muted);
   font-size: 0.75rem;
 }
+.solve-history-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+.solve-history-tag {
+  --history-tone: var(--solve-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--history-tone) 13%, var(--solve-pane));
+  color: var(--history-tone);
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+.solve-history-outcome {
+  border: 1px solid
+    color-mix(in srgb, var(--history-tone) 26%, var(--solve-pane));
+}
+.solve-history-tag:is([data-tone="AC"], [data-tone="final"]) {
+  --history-tone: var(--solve-tag-green);
+}
+.solve-history-tag:is(
+  [data-tone="WA"],
+  [data-tone="RE"],
+  [data-tone="failed"]
+) {
+  --history-tone: var(--solve-danger);
+}
+.solve-history-tag:is(
+  [data-tone="TLE"],
+  [data-tone="queued"],
+  [data-tone="provisional"]
+) {
+  --history-tone: var(--solve-gold);
+}
+.solve-history-tag:is([data-tone="MLE"], [data-tone="CE"]) {
+  --history-tone: var(--solve-tag-violet);
+}
+.solve-history-tag[data-tone="running"] {
+  --history-tone: var(--solve-blue);
+}
 .solve-history-pagination {
   display: flex;
   justify-content: space-between;

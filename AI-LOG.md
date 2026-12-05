@@ -193,3 +193,11 @@ Tool: Codex.
 Changed: Added a keyboard-accessible history tab that lists the current student's attempts for the active lab, with submission time, verdict or status, pagination, and a link to the full history page.
 
 Validation: The history tab reuses the existing authenticated history endpoint and is scoped to the current lab.
+
+## 2026-12-05 — Submission history badges
+
+Tool: Codex.
+
+Changed: Added color-coded verdict and status badges to the current lab's submission history and displayed provisional and final counting states.
+
+Validation: Headless Chrome verified five outcome colors, both counting labels, lab scoping, both themes, and the mobile layout.
