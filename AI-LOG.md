@@ -257,3 +257,11 @@ Tool: Codex.
 Changed: Added the typed frontend store and moved the shared light/dark preference to a Redux slice. The editor and theme toggle read the same preference, which still uses the existing local storage key.
 
 Validation: The frontend production build and repository formatting check passed.
+
+## 2026-12-05 — Redux state for account and session restoration
+
+Tool: Codex.
+
+Changed: Moved the account profile and restoration status into the auth slice. Login and restore dispatch only the profile and expiry. The existing session token storage, API calls, and account checks continue through the auth provider. TanStack Query retains API caching and mutations.
+
+Validation: The default formatting check, lint, typecheck, builds, and all 762 tests passed. A clean `npm ci` resolved the workspace lockfile. Chrome exercised theme persistence, login, restore and retry, logout, and role changes with a synthetic API, including checking that the Redux profile exposes only account data and expiry.
