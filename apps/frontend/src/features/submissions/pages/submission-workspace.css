@@ -548,3 +548,42 @@
     height: max(410px, 65dvh);
   }
 }
+
+#solve-tab-history {
+  --solve-tab-color: var(--solve-tag-violet);
+}
+.solve-tabs {
+  flex-wrap: wrap;
+}
+.solve-history-list {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+.solve-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--solve-border);
+  border-radius: 6px;
+  text-align: start;
+  flex-wrap: wrap;
+}
+.solve-history-entry {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.solve-history-entry time {
+  color: var(--solve-muted);
+  font-size: 0.75rem;
+}
+.solve-history-pagination {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}

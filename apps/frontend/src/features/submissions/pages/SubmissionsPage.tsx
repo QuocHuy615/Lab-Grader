@@ -38,6 +38,7 @@ import type { LabSummary } from "../../catalog/types";
 import type { SubmissionReceipt } from "../types";
 import { PublishedGradeCard, SubmissionResult } from "../SubmissionResult";
 import logoUrl from "@/assets/logo.png";
+import { SubmissionHistoryTab } from "./SubmissionHistoryTab";
 import "./submission-workspace.css";
 
 interface StoredSubmission {
@@ -90,6 +91,7 @@ const labAvailabilityLabels = {
   closed: "Đã hết hạn",
   upcoming: "Chưa mở nhận bài",
 } satisfies Record<LabSummary["availability"], string>;
+const workspaceTabs = ["statement", "results", "history"] as const;
 const labIdPattern = /^lab-[a-z0-9][a-z0-9-]{0,59}$/;
 const defaultSplit = 42;
 const minSplit = 28;
@@ -236,7 +238,7 @@ function LabWorkspace({
   source: string;
   setSource: (value: string) => void;
 }) {
-  const [tab, setTab] = useState<"statement" | "results">("statement");
+  const [tab, setTab] = useState<(typeof workspaceTabs)[number]>("statement");
   const { theme } = useTheme();
   const [lastReceipt, setLastReceipt] = useState<SubmissionReceipt | null>(
     () => {
@@ -370,12 +372,17 @@ function LabWorkspace({
               )
                 return;
               event.preventDefault();
-              const next =
+              const index = workspaceTabs.indexOf(tab);
+              const nextIndex =
                 event.key === "Home"
-                  ? "statement"
-                  : event.key === "End" || tab === "statement"
-                    ? "results"
-                    : "statement";
+                  ? 0
+                  : event.key === "End"
+                    ? workspaceTabs.length - 1
+                    : (index +
+                        (event.key === "ArrowRight" ? 1 : -1) +
+                        workspaceTabs.length) %
+                      workspaceTabs.length;
+              const next = workspaceTabs[nextIndex]!;
               setTab(next);
               tabList.current
                 ?.querySelector<HTMLButtonElement>(`#solve-tab-${next}`)
@@ -403,6 +410,17 @@ function LabWorkspace({
               onClick={() => setTab("results")}
             >
               <ClipboardList size={15} aria-hidden="true" /> Kết quả chấm
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="solve-tab-history"
+              aria-selected={tab === "history"}
+              aria-controls="solve-history"
+              tabIndex={tab === "history" ? 0 : -1}
+              onClick={() => setTab("history")}
+            >
+              <Clock size={15} aria-hidden="true" /> Lịch sử nộp bài
             </button>
           </div>
 
@@ -494,16 +512,6 @@ function LabWorkspace({
             tabIndex={0}
             hidden={tab !== "results"}
           >
-            <Link
-              className="solve-link"
-              to={
-                labId
-                  ? `/submissions/history?labId=${encodeURIComponent(labId)}`
-                  : "/submissions/history"
-              }
-            >
-              Lịch sử bài nộp
-            </Link>
             {receipt ? (
               <>
                 <div className="solve-receipt" role="status">
@@ -541,6 +549,21 @@ function LabWorkspace({
                 </button>
               </p>
             )}
+          </div>
+          <div
+            id="solve-history"
+            className="solve-panel-content"
+            role="tabpanel"
+            aria-labelledby="solve-tab-history"
+            tabIndex={0}
+            hidden={tab !== "history"}
+          >
+            <SubmissionHistoryTab
+              labId={validLab ? labId : ""}
+              token={token}
+              active={tab === "history"}
+              statuses={statuses}
+            />
           </div>
         </section>
 

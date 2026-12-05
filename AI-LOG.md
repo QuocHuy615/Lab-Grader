@@ -185,3 +185,11 @@ Tool: Codex.
 Changed: Made the topbar sidebar toggle and its icon use the active theme's surface and foreground tokens. Exposed the sidebar's expanded state to assistive technologies.
 
 Validation: Headless Chrome verified the toggle's dark and light backgrounds, inherited icon color, and collapse behavior.
+
+## 2026-12-05 — Submission history tab
+
+Tool: Codex.
+
+Changed: Added a keyboard-accessible history tab that lists the current student's attempts for the active lab, with submission time, verdict or status, pagination, and a link to the full history page.
+
+Validation: The history tab reuses the existing authenticated history endpoint and is scoped to the current lab.
