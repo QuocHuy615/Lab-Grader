@@ -93,17 +93,26 @@ regardless of frontend navigation. See [auth contract](contract/auth.md).
 
 `app/router.tsx` composes feature pages. Each feature can own its `pages/`,
 `components/`, `api.ts` and `types.ts` as needed. Put reusable UI in `components/`
-and shared HTTP behavior in `lib/api-client.ts`. Features must not import backend
+and shared HTTP behavior in `services/`. Features must not import backend
 modules or database clients. ESLint rejects backend imports from browser source.
 
-The review API adapter uses the existing public queue contract and receives a
-token explicitly; its page still remains a scaffold. AuthProvider stores login
-tokens only in React memory, expires them, and revokes them on logout. The labs
-feature posts a form to the real create-lab endpoint and shows the committed
-result and a shareable student submission link. The submissions feature accepts
-UTF-8 C++ source or a local file and displays a committed queued receipt, with
-manual own-receipt lookup. Login routes students back to the requested submission
-link. It does not invent judge results or grades. Refreshing requires login again.
+Redux Toolkit owns shared client state. The store lives in `src/store/store.ts`,
+with typed `useAppSelector` and `useAppDispatch` hooks in `src/store/hooks.ts`.
+Feature slices own the account profile, session restoration status and light/dark
+theme. TanStack Query owns API data and mutations. Form values, editor state and
+other state specific to one screen stay in React. Shareable filters use the URL.
+
+Export `select...` functions alongside their feature slice and use them with
+`useAppSelector`, for example `useAppSelector(selectTheme)`. Dispatch `set...`
+actions to assign a supplied value, for example `dispatch(setTheme("dark"))`.
+`setSessionProfile` updates the profile and marks restoration ready together.
+
+`AuthProvider` verifies the restored session with `/auth/me` and supplies the
+existing login and logout commands. The access and refresh tokens stay in the
+tab's session storage with an in-memory fallback. Redux actions and state carry
+only the account profile and restoration status. The theme uses the existing
+`leetkob_theme` local storage key. Express enforces permissions for every API
+request.
 
 ## Local commands
 
