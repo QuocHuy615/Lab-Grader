@@ -12,7 +12,6 @@ import { cpp, cppLanguage } from "@codemirror/lang-cpp";
 import { styleTags, tags } from "@lezer/highlight";
 import { vscodeDarkInit } from "@uiw/codemirror-theme-vscode";
 import {
-  ArrowLeft,
   ClipboardList,
   Clock,
   Layers,
@@ -20,10 +19,11 @@ import {
   Search,
   X,
   CodeXml,
-  Filter,
   FileText,
+  Filter,
   Send,
   Upload,
+  ChevronLeft,
 } from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
@@ -598,7 +598,7 @@ function LabWorkspace({
         >
           <div className="solve-editor-toolbar">
             <span className="solve-file">
-              <CodeXml size={15} aria-hidden="true" /> main.cpp{" "}
+              <CodeXml size={20} aria-hidden="true" /> main.cpp{" "}
               <small>C++17</small>
             </span>
             <div className="solve-editor-actions">
@@ -656,8 +656,8 @@ function LabWorkspace({
 function WorkspaceBack({ to }: { to: string }) {
   return (
     <Link className="solve-back" to={to} aria-label="Quay lại" title="Quay lại">
-      <ArrowLeft size={15} aria-hidden="true" />
-      <img src={logoUrl} alt="" width={22} height={22} />
+      <ChevronLeft size={25} aria-hidden="true" />
+      <img src={logoUrl} alt="" width={30} height={30} />
     </Link>
   );
 }
