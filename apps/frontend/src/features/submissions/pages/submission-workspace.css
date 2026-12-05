@@ -188,8 +188,13 @@
   background: color-mix(in srgb, var(--solve-text) 7%, var(--solve-panel));
 }
 .solve-drawer-list button[aria-current="true"] {
-  border-color: var(--solve-accent);
-  background: var(--solve-active);
+  --solve-pane: #f2f2f2;
+  --solve-muted: #525252;
+  --solve-tag-green: #166534;
+  --solve-danger: #a42836;
+  --solve-tag-violet: #6d28d9;
+  background: var(--solve-pane);
+  color: #141414;
 }
 .solve-drawer-lab-name {
   display: grid;

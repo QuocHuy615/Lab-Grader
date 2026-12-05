@@ -209,3 +209,11 @@ Tool: Codex.
 Changed: Added alternating backgrounds to lab picker rows and excluded those rows from the workspace hover style.
 
 Validation: Headless Chrome verified distinct alternating backgrounds and stable selected and unselected colors on hover.
+
+## 2026-12-05 — Selected lab picker colors
+
+Tool: Codex.
+
+Changed: Gave the selected lab a light background and dark foreground, with legible class text and availability tags.
+
+Validation: Headless Chrome checked the selected row and label colors and verified that the alternating rows and hover behavior still work.
