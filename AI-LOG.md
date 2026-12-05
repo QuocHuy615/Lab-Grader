@@ -249,3 +249,11 @@ Tool: Codex.
 Changed: Formatted the selected lab's CSS color and configured Git to check out repository text files with LF to match Prettier. Official eval data and archived runs retain byte-preserving attributes.
 
 Validation: The default `npm run format:check`, `npm run lint`, `npm run typecheck`, and all 762 tests passed on Windows.
+
+## 2026-12-05 — Redux Toolkit store and theme
+
+Tool: Codex.
+
+Changed: Added the typed frontend store and moved the shared light/dark preference to a Redux slice. The editor and theme toggle read the same preference, which still uses the existing local storage key.
+
+Validation: The frontend production build and repository formatting check passed.

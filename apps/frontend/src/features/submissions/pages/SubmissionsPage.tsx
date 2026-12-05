@@ -27,7 +27,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { useTheme } from "@/config";
+import { useAppSelector } from "@/store/hooks";
 import { ApiError } from "../../../services";
 import {
   useMutationSubmitCode,
@@ -224,7 +224,7 @@ function LabWorkspace({
   setSource: (value: string) => void;
 }) {
   const [tab, setTab] = useState<(typeof workspaceTabs)[number]>("statement");
-  const { theme } = useTheme();
+  const theme = useAppSelector((state) => state.theme);
   const [lastReceipt, setLastReceipt] = useState<SubmissionReceipt | null>(
     () => {
       const stored = getStoredSubmissions(userId)[labId];
