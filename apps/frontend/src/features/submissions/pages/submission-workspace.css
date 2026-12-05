@@ -1,0 +1,694 @@
+.solve-workspace {
+  --solve-bg: #edf2f1;
+  --solve-panel: #fff;
+  --solve-bar: #f5f8f7;
+  --solve-pane: var(--solve-panel);
+  --solve-pane-header: var(--solve-bar);
+  --solve-border: #d2dedb;
+  --solve-text: #19332e;
+  --solve-muted: #536c66;
+  --sd-green-500: 133 98% 35%;
+  --solve-accent: hsl(var(--sd-green-500));
+  --solve-active: color-mix(
+    in srgb,
+    var(--solve-accent) 14%,
+    var(--solve-pane)
+  );
+  --solve-danger: #a42836;
+  --solve-blue: #0369a1;
+  --solve-gold: #9a6700;
+  --solve-tag-green: #166534;
+  --solve-tag-violet: #6d28d9;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  color: var(--solve-text);
+  background: var(--solve-bg);
+}
+.dark .solve-workspace {
+  --solve-bg: var(--color-bg-app);
+  --solve-panel: var(--color-bg-card);
+  --solve-bar: var(--color-bg-subtle);
+  --solve-pane: #282828;
+  --solve-pane-header: #333;
+  --solve-border: var(--color-border);
+  --solve-text: var(--color-text-main);
+  --solve-muted: var(--color-text-muted);
+  --solve-danger: var(--color-danger);
+  --solve-blue: #60b8ff;
+  --solve-gold: #f5c451;
+  --solve-tag-green: var(--color-success);
+  --solve-tag-violet: var(--color-purple);
+}
+.solve-header,
+.solve-header-actions,
+.solve-back,
+.solve-submit,
+.solve-tabs,
+.solve-editor-toolbar,
+.solve-editor-actions,
+.solve-file,
+.solve-upload,
+.solve-editor-footer {
+  display: flex;
+  align-items: center;
+}
+.solve-header {
+  min-height: 48px;
+  gap: 16px;
+  padding: 5px 12px;
+  background: var(--solve-panel);
+  border-bottom: 1px solid var(--solve-border);
+}
+.solve-header-actions,
+.solve-back,
+.solve-submit,
+.solve-file,
+.solve-upload {
+  gap: 8px;
+  white-space: nowrap;
+}
+.solve-header-actions {
+  margin-inline-start: auto;
+}
+.solve-back {
+  color: var(--solve-muted);
+  padding: 3px;
+  border-radius: 6px;
+}
+.solve-back img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+.solve-list-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--solve-border);
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.solve-lab-dialog {
+  position: fixed;
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(100vw, 360px);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-inline-end: 1px solid var(--solve-border);
+  background: var(--solve-panel);
+  color: var(--solve-text);
+  box-shadow: var(--shadow-xl);
+}
+.solve-lab-dialog::backdrop {
+  background: rgb(0 0 0 / 52%);
+}
+.solve-lab-drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.solve-drawer-header,
+.solve-lab-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.solve-drawer-header {
+  justify-content: space-between;
+  min-height: 49px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--solve-border);
+}
+.solve-drawer-header h2 {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.solve-drawer-header button {
+  padding: 5px;
+  border-radius: 6px;
+  color: var(--solve-muted);
+}
+.solve-drawer-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 4px;
+}
+.solve-filter-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--solve-border);
+  border-radius: 50%;
+  color: var(--solve-muted);
+  background: var(--solve-bar);
+}
+.solve-filter-toggle:is([aria-expanded="true"], [data-active="true"]) {
+  background: var(--solve-active);
+  border-color: var(--solve-accent);
+  color: var(--solve-text);
+}
+.solve-class-filter {
+  margin: 3px 12px 5px;
+  font-size: 0.8rem;
+}
+.solve-class-filter label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.solve-class-filter select {
+  min-width: 0;
+  flex: 1;
+  padding: 3px 6px;
+  border: 1px solid var(--solve-border);
+  border-radius: 6px;
+  background: var(--solve-bar);
+  color: var(--solve-text);
+}
+.solve-lab-search {
+  width: min(100%, 216px);
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 1px solid var(--solve-border);
+  border-radius: 999px;
+  background: var(--solve-bar);
+  color: var(--solve-muted);
+}
+.solve-lab-search:focus-within {
+  border-color: var(--solve-accent);
+}
+.solve-lab-search svg {
+  flex: none;
+}
+.solve-lab-dialog .solve-lab-search input {
+  min-width: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--solve-text);
+  font-size: 0.825rem;
+}
+.solve-drawer-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 6px 10px 14px;
+  font-size: 0.825rem;
+}
+.solve-drawer-list {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+.solve-drawer-list button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  text-align: start;
+}
+.solve-drawer-list li:nth-child(odd) button:not([aria-current="true"]) {
+  background: color-mix(in srgb, var(--solve-text) 7%, var(--solve-panel));
+}
+.solve-drawer-list button[aria-current="true"] {
+  --solve-pane: #f5f5f5;
+  --solve-muted: #525252;
+  --solve-tag-green: #166534;
+  --solve-danger: #a42836;
+  --solve-tag-violet: #6d28d9;
+  background: var(--solve-pane);
+  color: #141414;
+}
+:root:not(.dark) .solve-drawer-list button[aria-current="true"] {
+  --solve-pane: #dcfce7;
+  border-color: var(--solve-accent);
+}
+.solve-drawer-lab-name {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.solve-drawer-lab-name small {
+  color: var(--solve-muted);
+}
+.solve-drawer-list .solve-lab-tag {
+  flex: none;
+  font-size: 0.6875rem;
+  padding-inline: 5px;
+}
+.solve-submit {
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 11px;
+  color: #071c0d;
+  background: var(--solve-accent);
+  font-weight: 700;
+}
+.solve-workspace button:not(:disabled),
+.solve-upload:not([data-disabled="true"]) {
+  cursor: pointer;
+}
+.solve-workspace button:disabled,
+.solve-upload[data-disabled="true"] {
+  opacity: 0.55;
+}
+.solve-workspace :focus-visible {
+  outline: 2px solid var(--solve-accent);
+  outline-offset: 2px;
+}
+.solve-columns {
+  display: grid;
+  grid-template-columns: minmax(0, var(--solve-left-width, 42%)) 8px minmax(
+      0,
+      1fr
+    );
+  flex: 1;
+  min-height: 0;
+  margin: 7px;
+}
+.solve-divider {
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  border-radius: 6px;
+}
+.solve-divider::after {
+  content: "";
+  position: absolute;
+  width: 2px;
+  height: 24px;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  background: var(--solve-muted);
+}
+.solve-workspace .solve-divider:focus-visible {
+  outline: none;
+}
+.solve-divider:focus-visible::after {
+  box-shadow: 0 0 0 3px var(--solve-active);
+}
+.solve-divider:is(:hover, :focus-visible, :active)::after {
+  background: var(--solve-accent);
+}
+.solve-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--solve-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--solve-pane);
+}
+.solve-panel-content {
+  overflow: auto;
+  padding: 15px;
+  font-size: 0.875rem;
+}
+.solve-panel-content[hidden] {
+  display: none;
+}
+.solve-tabs,
+.solve-editor-toolbar {
+  min-height: 36px;
+  gap: 3px;
+  padding: 3px 7px;
+  background: var(--solve-pane-header);
+  border-bottom: 1px solid var(--solve-border);
+}
+.solve-tabs button,
+.solve-editor-actions button,
+.solve-upload {
+  border: 0;
+  border-radius: 6px;
+  padding: 4px 7px;
+  color: var(--solve-muted);
+  background: transparent;
+  font-size: 0.9rem;
+}
+.solve-tabs button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 500;
+}
+.solve-workspace
+  button:not(.solve-submit):not([role="tab"]):not(
+    :where(.solve-drawer-list button)
+  ):hover:not(:disabled),
+.solve-upload:hover {
+  background: var(--solve-active);
+  color: var(--solve-text);
+}
+.solve-link {
+  color: var(--solve-text);
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-decoration-color: var(--solve-accent);
+  text-underline-offset: 3px;
+  background: transparent;
+  border: 0;
+}
+#solve-tab-statement {
+  --solve-tab-color: var(--solve-blue);
+}
+#solve-tab-results {
+  --solve-tab-color: var(--solve-gold);
+}
+.solve-tabs button svg {
+  color: var(--solve-tab-color);
+}
+.solve-tabs button:is(:hover, [aria-selected="true"]) {
+  color: var(--solve-text);
+  background: color-mix(
+    in srgb,
+    var(--solve-tab-color) 15%,
+    var(--solve-pane-header)
+  );
+}
+.solve-workspace .solve-theme-toggle:hover {
+  color: var(--solve-accent);
+}
+.solve-workspace .submission-result .verdict-AC {
+  background: var(--solve-active);
+  color: var(--solve-text);
+  box-shadow: inset 0 0 0 1px var(--solve-accent);
+}
+.solve-statement h1 {
+  margin: 16px 0 4px;
+  font-size: 1.25rem;
+  font-weight: 750;
+  line-height: 1.15;
+}
+.solve-statement h2 {
+  margin: 15px 0 7px;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.solve-lab-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+}
+.solve-lab-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  padding: 3px 8px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--solve-tag-color) 13%, var(--solve-pane));
+  color: var(--solve-tag-color);
+  font-size: 0.75rem;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+}
+.solve-lab-tag svg,
+.solve-tag-dot {
+  flex: none;
+}
+.solve-tag-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.tag-class {
+  --solve-tag-color: var(--solve-blue);
+}
+.tag-deadline {
+  --solve-tag-color: var(--solve-gold);
+}
+.tag-open {
+  --solve-tag-color: var(--solve-tag-green);
+}
+.tag-closed {
+  --solve-tag-color: var(--solve-danger);
+}
+.tag-upcoming {
+  --solve-tag-color: var(--solve-tag-violet);
+}
+.solve-notice,
+.solve-empty,
+.solve-receipt span {
+  color: var(--solve-muted);
+  font-size: 0.85rem;
+}
+.solve-statement-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  margin: 12px 0;
+}
+.solve-constraints {
+  padding-inline-start: 1.15em;
+  list-style: disc;
+}
+.solve-constraints li::marker {
+  color: var(--solve-muted);
+}
+.solve-constraint {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  padding: 4px 0;
+  overflow-wrap: anywhere;
+}
+.solve-constraint code,
+.solve-deduction {
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: var(--solve-bar);
+  font-size: 0.75rem;
+}
+.solve-deduction {
+  color: var(--solve-danger);
+  white-space: nowrap;
+}
+.solve-receipt {
+  padding: 9px 12px;
+  border: 1px solid var(--solve-border);
+  border-radius: 7px;
+  background: var(--solve-bar);
+}
+.solve-notice {
+  margin-top: 12px;
+}
+.solve-receipt {
+  display: grid;
+  gap: 4px;
+  margin: 15px 0;
+  overflow-wrap: anywhere;
+}
+.solve-empty {
+  margin: 24px 0;
+}
+.solve-editor-toolbar {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.solve-file {
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+.solve-file svg {
+  color: var(--solve-accent);
+}
+.solve-file small {
+  color: var(--solve-muted);
+  font-weight: 500;
+}
+.solve-editor-actions {
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.83rem;
+}
+.solve-upload {
+  position: relative;
+}
+.solve-upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: inherit;
+}
+.solve-upload:focus-within {
+  outline: 2px solid var(--solve-accent);
+}
+.solve-codemirror {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.solve-codemirror .cm-editor {
+  font-size: 0.9rem;
+}
+.solve-codemirror .cm-scroller {
+  font-family: Consolas, "SFMono-Regular", monospace;
+}
+.solve-editor-footer {
+  justify-content: space-between;
+  padding: 6px 12px;
+  font-size: 0.75rem;
+  color: var(--solve-muted);
+  background: var(--solve-bar);
+  border-top: 1px solid var(--solve-border);
+}
+.solve-error,
+.solve-error-text {
+  color: var(--solve-danger);
+}
+.solve-error {
+  margin: 0;
+  padding: 8px 12px;
+}
+.solve-guard {
+  margin: auto;
+  padding: 22px;
+  text-align: center;
+}
+.solve-guard h1 {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.solve-guard .solve-submit {
+  display: inline-flex;
+}
+.solve-guard p {
+  margin: 10px 0 16px;
+}
+@media (max-width: 760px) {
+  .solve-workspace {
+    height: auto;
+    min-height: 100dvh;
+  }
+  .solve-header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-inline: 10px;
+    gap: 8px;
+  }
+  .solve-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .solve-divider {
+    display: none;
+  }
+  .solve-panel-content {
+    max-height: 58dvh;
+    padding: 15px;
+  }
+  .solve-editor {
+    height: max(410px, 65dvh);
+  }
+}
+
+#solve-tab-history {
+  --solve-tab-color: var(--solve-tag-violet);
+}
+.solve-tabs {
+  flex-wrap: wrap;
+}
+.solve-history-list {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+.solve-history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--solve-border);
+  border-radius: 6px;
+  text-align: start;
+  flex-wrap: wrap;
+}
+.solve-history-entry {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.solve-history-entry time {
+  color: var(--solve-muted);
+  font-size: 0.75rem;
+}
+.solve-history-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-inline-start: auto;
+}
+.solve-history-tag {
+  --history-tone: var(--solve-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--history-tone) 13%, var(--solve-pane));
+  color: var(--history-tone);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.solve-history-outcome {
+  border: 1px solid
+    color-mix(in srgb, var(--history-tone) 26%, var(--solve-pane));
+}
+.solve-history-tag:is([data-tone="AC"], [data-tone="final"]) {
+  --history-tone: var(--solve-tag-green);
+}
+.solve-history-tag:is(
+  [data-tone="WA"],
+  [data-tone="RE"],
+  [data-tone="failed"]
+) {
+  --history-tone: var(--solve-danger);
+}
+.solve-history-tag:is(
+  [data-tone="TLE"],
+  [data-tone="queued"],
+  [data-tone="provisional"]
+) {
+  --history-tone: var(--solve-gold);
+}
+.solve-history-tag:is([data-tone="MLE"], [data-tone="CE"]) {
+  --history-tone: var(--solve-tag-violet);
+}
+.solve-history-tag[data-tone="running"] {
+  --history-tone: var(--solve-blue);
+}
+.solve-history-pagination {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}

@@ -93,3 +93,159 @@ Changed:
 Rejected: Lowering the gate thresholds or hardcoding answers from the dev set.
 
 Validation: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run format:check -- --end-of-line auto` on the Windows checkout, and `npm test` (762/762 passed). The tests include CKEY and Gemini with mocked transport, disagreement, evidence validation, budget exhaustion and timeout. Live evaluation of the verification step is pending.
+
+## 2026-12-04 — Student submission workspace
+
+Tool: Codex.
+
+Asked for: Give students a two-column coding workspace with the statement and test results on the left, a C++ editor on the right, and submission controls in the header.
+
+Changed:
+
+- Added a standalone submission route with keyboard-accessible tabs, an inline lab statement and deductions, and a CodeMirror C++ editor with light and dark syntax themes. The editor loads with the submission route.
+- Kept file upload, submission validation, polling, receipt history and published-grade display. The results tab opens on successful submission. Narrow screens stack the panels.
+
+Validation: Lint, typecheck, frontend build, formatting check with Windows line-ending detection, and 762 tests passed. Headless Chrome with a synthetic API verified desktop and mobile layout, keyboard navigation, editor theme and highlighting, a single submission, polling to a completed verdict and the back link.
+
+## 2026-12-04 — Resizable submission workspace and charcoal dark theme
+
+Tool: Codex.
+
+Asked for: Let students resize the statement and editor columns and give the application a near-black dark theme.
+
+Changed:
+
+- Added a pointer- and keyboard-operated separator that limits each pane's width, resets on double-click, and is hidden when the panes stack.
+- Updated dark surface, border and text colors across the application. The submission workspace uses the shared palette and the dark editor preserves C++ syntax highlighting.
+
+Validation: Lint, typecheck, frontend build, formatting check with Windows line-ending detection, and 762 tests passed. Headless Chrome verified dragging, keyboard bounds, double-click reset, the dark workspace and application backgrounds, mobile stacking, and submission through a synthetic API.
+
+## 2026-12-04 — Compact submission panels
+
+Tool: Codex.
+
+Asked for: Reduce the gap, section headers and statement typography, simplify the constraints, and remove the editor theme selector.
+
+Changed: Reduced the desktop divider to 8 px and panel toolbars to 36 px. The editor follows the application theme. Constraint rows show an ID and rule alongside the deduction.
+
+Validation: Headless Chrome verified both toolbar heights, divider width, theme switching, constraint display, pointer and keyboard resizing, mobile layout, and a synthetic submit and poll flow. Lint, format check, typecheck, and frontend build passed. Three tests failed during the parallel checks, and the isolated rerun passed all 762.
+
+## 2026-12-04 — Submission dark panel colors
+
+Tool: Codex.
+
+Changed: Applied #282828 to the statement and editor panes and #333 to their toolbars in dark mode.
+
+Validation: Chrome verified the computed colors, the light theme, and the synthetic submission flow.
+
+## 2026-12-04 — Submission lab picker and green accent
+
+Tool: Codex.
+
+Changed: Removed manual lab ID entry and reused catalog pagination for the submission picker. Applied the requested green accent to the workspace controls.
+
+Validation: Chrome verified pagination, the computed accent color, and the synthetic submission flow on desktop and mobile.
+
+## 2026-12-04 — Submission tab colors and lab labels
+
+Tool: Codex.
+
+Changed: Gave the statement and results tabs distinct blue and amber accents. Presented class, deadline, and availability as compact labels with readable text in both themes.
+
+Validation: Headless Chrome verified the tab colors and metadata labels, lab pagination, the submission flow, and mobile layout.
+
+## 2026-12-04 — VS Code syntax palette for the C++ editor
+
+Tool: Codex.
+
+Changed: Used the VS Code dark highlighting palette with the workspace's existing editor background. Added C++ parser styling so built-in types and member function declarations use the requested blue and yellow colors.
+
+Validation: Headless Chrome verified the computed colors of C++ keywords, built-in types, user-defined types, function names, variables, and numbers. The synthetic submission flow also passed.
+
+## 2026-12-04 — Header lab picker
+
+Tool: Codex.
+
+Changed: Added the LeeTKOB logo to the back control and moved the lab picker out of the statement panel. A compact modal lists labs with their class and availability, supports search over loaded entries, and preserves catalog pagination.
+
+Validation: Headless Chrome verified the drawer dimensions, search, pagination, Escape and backdrop dismissal, focus restoration, draft retention while switching labs, mobile layout, and the synthetic submission flow.
+
+## 2026-12-04 — Main application dark surfaces
+
+Tool: Codex.
+
+Changed: Scoped the #1a1a1a background and #262626 card colors to the main application shell in dark mode.
+
+Validation: Headless Chrome verified both colors on the lab detail page and checked the existing dark colors on the standalone submission page.
+
+## 2026-12-04 — Sidebar toggle theme
+
+Tool: Codex.
+
+Changed: Made the topbar sidebar toggle and its icon use the active theme's surface and foreground tokens. Exposed the sidebar's expanded state to assistive technologies.
+
+Validation: Headless Chrome verified the toggle's dark and light backgrounds, inherited icon color, and collapse behavior.
+
+## 2026-12-05 — Submission history tab
+
+Tool: Codex.
+
+Changed: Added a keyboard-accessible history tab that lists the current student's attempts for the active lab, with submission time, verdict or status, pagination, and a link to the full history page.
+
+Validation: The history tab reuses the existing authenticated history endpoint and is scoped to the current lab.
+
+## 2026-12-05 — Submission history badges
+
+Tool: Codex.
+
+Changed: Added color-coded verdict and status badges to the current lab's submission history and displayed provisional and final counting states.
+
+Validation: Headless Chrome verified five outcome colors, both counting labels, lab scoping, both themes, and the mobile layout.
+
+## 2026-12-05 — Alternating lab picker rows
+
+Tool: Codex.
+
+Changed: Added alternating backgrounds to lab picker rows and excluded those rows from the workspace hover style.
+
+Validation: Headless Chrome verified distinct alternating backgrounds and stable selected and unselected colors on hover.
+
+## 2026-12-05 — Selected lab picker colors
+
+Tool: Codex.
+
+Changed: Gave the selected lab a light background and dark foreground, with legible class text and availability tags.
+
+Validation: Headless Chrome checked the selected row and label colors and verified that the alternating rows and hover behavior still work.
+
+## 2026-12-05 — Light mode lab selection contrast
+
+Tool: Codex.
+
+Changed: Used a pale green fill and accent border for the active lab in light mode so it stands apart from alternating rows.
+
+Validation: Headless Chrome confirmed the light selection, stable hover colors, and the existing dark selection.
+
+## 2026-12-05 — Lab picker search and class filter
+
+Tool: Codex.
+
+Changed: Shrunk the picker search field and added a class filter. The picker uses the catalog's class filter and pagination while preserving the open lab and editor draft.
+
+Validation: Headless Chrome verified the mobile layout, requests scoped to the selected class, clearing the filter, search, and draft retention.
+
+## 2026-12-05 — Submission divider focus indicator
+
+Tool: Codex.
+
+Changed: Kept the submission divider's focus cue on the center grip so the entire divider no longer shows a bright outline or fill.
+
+Validation: Headless Chrome verified pointer resizing, keyboard resizing, double-click reset, and a visible grip focus indicator.
+
+## 2026-12-05 — Prettier formatting on Windows
+
+Tool: Codex.
+
+Changed: Formatted the selected lab's CSS color and configured Git to check out repository text files with LF to match Prettier. Official eval data and archived runs retain byte-preserving attributes.
+
+Validation: The default `npm run format:check`, `npm run lint`, `npm run typecheck`, and all 762 tests passed on Windows.

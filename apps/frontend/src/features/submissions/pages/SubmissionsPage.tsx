@@ -2,311 +2,283 @@ import {
   useEffect,
   useRef,
   useState,
-  type FormEvent,
   type ChangeEvent,
+  type CSSProperties,
+  type FormEvent,
 } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
+import CodeMirror from "@uiw/react-codemirror";
+import { cpp, cppLanguage } from "@codemirror/lang-cpp";
+import { styleTags, tags } from "@lezer/highlight";
+import { vscodeDarkInit } from "@uiw/codemirror-theme-vscode";
+import {
+  ClipboardList,
+  Clock,
+  Layers,
+  List,
+  Search,
+  X,
+  CodeXml,
+  FileText,
+  Filter,
+  Send,
+  Upload,
+  ChevronLeft,
+} from "lucide-react";
 import { useAuth } from "../../auth/AuthProvider";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { useTheme } from "@/config";
 import { ApiError } from "../../../services";
 import {
   useMutationSubmitCode,
-  useQueryLabs,
+  useQueryLabDetail,
+  useInfiniteLabs,
+  useInfiniteClasses,
   useQuerySubmission,
 } from "../../../hooks";
-import type { SubmissionReceipt } from "../types";
 import type { LabSummary } from "../../catalog/types";
-import { SelectDropdown } from "@/components/ui/select-dropdown";
+import type { SubmissionReceipt } from "../types";
 import { PublishedGradeCard, SubmissionResult } from "../SubmissionResult";
+import logoUrl from "@/assets/logo.png";
+import { SubmissionHistoryTab } from "./SubmissionHistoryTab";
+import "./submission-workspace.css";
 
 interface StoredSubmission {
   submissionId: string;
   labId: string;
   submittedAt: string;
-  status: string;
+  status: SubmissionReceipt["status"];
   verdict?: string;
 }
 
 function getStoredSubmissions(
-  userId?: string,
+  userId: string,
 ): Record<string, StoredSubmission> {
   try {
-    const key = `leetkob_submissions_${userId || "student"}`;
-    const raw = localStorage.getItem(key);
-    return raw ? JSON.parse(raw) : {};
+    return (
+      JSON.parse(
+        localStorage.getItem(`leetkob_submissions_${userId}`) ?? "{}",
+      ) ?? {}
+    );
   } catch {
     return {};
   }
 }
 
-function saveStoredSubmission(
-  userId: string | undefined,
-  sub: StoredSubmission,
-) {
+function saveStoredSubmission(userId: string, receipt: SubmissionReceipt) {
   try {
-    const key = `leetkob_submissions_${userId || "student"}`;
     const all = getStoredSubmissions(userId);
-    all[sub.labId] = sub;
-    localStorage.setItem(key, JSON.stringify(all));
+    all[receipt.labId] = {
+      submissionId: receipt.submissionId,
+      labId: receipt.labId,
+      submittedAt: receipt.submittedAt,
+      status: receipt.status,
+      verdict: receipt.result?.verdict,
+    };
+    localStorage.setItem(`leetkob_submissions_${userId}`, JSON.stringify(all));
   } catch {
-    // ignore
+    // Tracking still works for the current visit.
   }
 }
 
-const statuses: Record<string, { label: string; class: string }> = {
-  queued: { label: "Đang chờ chấm", class: "status-queued" },
-  running: { label: "Đang biên dịch & chấm Sandbox", class: "status-running" },
-  completed: { label: "Đã có kết quả chấm test", class: "status-completed" },
-  failed: { label: "Xử lý thất bại", class: "status-failed" },
-};
+const statuses = {
+  queued: "Đang chờ chấm",
+  running: "Đang chấm",
+  completed: "Đã có kết quả",
+  failed: "Chấm bài gặp lỗi",
+} satisfies Record<SubmissionReceipt["status"], string>;
 
-const SAMPLE_CODE = `// LeeTKOB Solution C++17
-#include <iostream>
-#include <vector>
-#include <numeric>
+const labAvailabilityLabels = {
+  open: "Đang nhận bài",
+  closed: "Đã hết hạn",
+  upcoming: "Chưa mở nhận bài",
+} satisfies Record<LabSummary["availability"], string>;
+const workspaceTabs = ["statement", "results", "history"] as const;
+const labIdPattern = /^lab-[a-z0-9][a-z0-9-]{0,59}$/;
+const defaultSplit = 42;
+const minSplit = 28;
+const maxSplit = 72;
+const clampSplit = (value: number) =>
+  Math.min(maxSplit, Math.max(minSplit, Math.round(value)));
+const maxBytes = 65_536;
+const cppExtensions = [cpp()];
+const darkCppExtensions = [
+  cppLanguage.configure({
+    props: [
+      styleTags({
+        FieldIdentifier: tags.propertyName,
+        "CallExpression/FieldExpression/FieldIdentifier FunctionDeclarator/FieldIdentifier":
+          tags.function(tags.propertyName),
+      }),
+    ],
+  }),
+];
+const editorDarkTheme = vscodeDarkInit({
+  settings: {
+    background: "var(--solve-pane)",
+    gutterBackground: "var(--solve-pane)",
+    gutterBorder: "#353535",
+    lineHighlight: "#2e2e2e",
+    fontFamily: 'Consolas, "SFMono-Regular", monospace',
+  },
+  styles: [
+    { tag: tags.standard(tags.typeName), color: "#569cd6" },
+    {
+      tag: tags.function(tags.definition(tags.variableName)),
+      color: "#dcdcaa",
+    },
+  ],
+});
+const sampleCode = `#include <iostream>
 
 int main() {
-    std::ios_base::sync_with_stdio(false);
-    std::cin.tie(NULL);
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
 
-    int n;
-    if (!(std::cin >> n)) return 0;
-
-    std::vector<long long> a(n);
-    long long sum = 0;
-    for (int i = 0; i < n; ++i) {
-        std::cin >> a[i];
-        sum += a[i];
-    }
-
-    std::cout << sum << "\\n";
     return 0;
 }
 `;
+const dateTime = (value: string) => new Date(value).toLocaleString("vi-VN");
 
 export function SubmissionsPage() {
   const { session } = useAuth();
   const location = useLocation();
 
-  if (!session) {
+  if (session?.user.role === "student") {
     return (
-      <div className="submission-auth-guard">
-        <div className="auth-guard-card">
-          <div className="guard-icon">
-            <svg
-              width="48"
-              height="48"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-            >
-              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-              <polyline points="10 17 15 12 10 7" />
-              <line x1="15" y1="12" x2="3" y2="12" />
-            </svg>
-          </div>
-          <h2>Yêu cầu đăng nhập Sinh viên</h2>
-          <p>
-            Bạn cần đăng nhập bằng tài khoản Sinh viên để nộp bài làm C++ và
-            nhận mã biên nhận.
-          </p>
+      <SubmissionForm
+        key={session.user.userId}
+        userId={session.user.userId}
+        token={session.token}
+      />
+    );
+  }
+
+  return (
+    <main className="solve-workspace">
+      <header className="solve-header">
+        <WorkspaceBack to="/labs" />
+      </header>
+      <section className="solve-guard">
+        <h1>Dành cho tài khoản sinh viên</h1>
+        <p>Bạn cần tài khoản sinh viên để nộp và xem kết quả bài làm.</p>
+        {!session && (
           <Link
             to="/login"
             state={{ returnTo: location.pathname + location.search }}
-            className="btn btn-primary btn-lg"
+            className="solve-submit"
           >
-            Đến trang đăng nhập →
+            Đăng nhập
           </Link>
-        </div>
-      </div>
-    );
-  }
-
-  if (session.user.role !== "student") {
-    return (
-      <div className="submission-auth-guard">
-        <div className="auth-guard-card">
-          <div className="guard-icon warning">
-            <svg
-              width="48"
-              height="48"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.75"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </div>
-          <h2>Dành cho tài khoản Sinh viên</h2>
-          <p>
-            Tài khoản hiện tại của bạn là{" "}
-            <strong>{session.user.role.toUpperCase()}</strong>. Chức năng nộp
-            bài thi được cấu hình riêng cho sinh viên thực hành.
-          </p>
-          <Link to="/labs" className="btn btn-outline">
-            Quay lại trang quản lý lab
-          </Link>
-        </div>
-      </div>
-    );
-  }
-
-  return <SubmissionForm key={session.token} token={session.token} />;
+        )}
+      </section>
+    </main>
+  );
 }
 
-function SubmissionForm({ token }: { token: string }) {
-  const auth = useAuth();
+function SubmissionForm({ token, userId }: { token: string; userId: string }) {
   const [params, setParams] = useSearchParams();
-  const [labId, setLabId] = useState(params.get("labId") ?? "");
-  const [source, setSource] = useState("");
-  const [trackedId, setTrackedId] = useState<string | null>(null);
-  const [receipt, setReceipt] = useState<SubmissionReceipt | null>(null);
+  const [split, setSplit] = useState(defaultSplit);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const requestedLab = params.get("labId");
+  const labs = useInfiniteLabs(token, undefined, !requestedLab);
+  const labId = requestedLab ?? labs.data?.pages[0]?.items[0]?.labId ?? "";
+
+  return (
+    <LabWorkspace
+      key={labId}
+      token={token}
+      userId={userId}
+      labId={labId}
+      loadingLabs={labs.isLoading}
+      split={split}
+      setSplit={setSplit}
+      selectLab={(value) => setParams({ labId: value })}
+      source={drafts[labId] ?? ""}
+      setSource={(value) =>
+        setDrafts((prior) => ({ ...prior, [labId]: value }))
+      }
+    />
+  );
+}
+
+function LabWorkspace({
+  token,
+  userId,
+  labId,
+  loadingLabs,
+  split,
+  setSplit,
+  selectLab,
+  source,
+  setSource,
+}: {
+  token: string;
+  userId: string;
+  labId: string;
+  loadingLabs: boolean;
+  split: number;
+  setSplit: (value: number) => void;
+  selectLab: (value: string) => void;
+  source: string;
+  setSource: (value: string) => void;
+}) {
+  const [tab, setTab] = useState<(typeof workspaceTabs)[number]>("statement");
+  const { theme } = useTheme();
+  const [lastReceipt, setLastReceipt] = useState<SubmissionReceipt | null>(
+    () => {
+      const stored = getStoredSubmissions(userId)[labId];
+      return stored ? { ...stored, language: "cpp17" } : null;
+    },
+  );
   const [fileBusy, setFileBusy] = useState(false);
   const [error, setError] = useState("");
-  const [trackingError, setTrackingError] = useState("");
-  const [manualLabInput, setManualLabInput] = useState(false);
-  const [savedSubmissions, setSavedSubmissions] = useState<
-    Record<string, StoredSubmission>
-  >(() => getStoredSubmissions(auth.session?.user.userId));
-  const receiptPanel = useRef<HTMLDivElement | null>(null);
-  const autoScrollOnReceipt = useRef(false);
-  const bytes = new TextEncoder().encode(source).byteLength;
+  const tabList = useRef<HTMLDivElement>(null);
 
-  const labsQuery = useQueryLabs(token);
-  const labs: LabSummary[] = labsQuery.data?.items ?? [];
-  const loadingLabs = labsQuery.isLoading;
-
+  const validLab = labIdPattern.test(labId);
+  const detail = useQueryLabDetail(labId, token, validLab);
+  const lab = detail.data;
+  const submission = useQuerySubmission(
+    lastReceipt?.submissionId ?? null,
+    token,
+  );
   const submitMutation = useMutationSubmitCode();
-  const trackedQuery = useQuerySubmission(trackedId, token, {
-    enabled: Boolean(trackedId),
-    pollWhenPending: true,
-  });
+  const bytes = new TextEncoder().encode(source).byteLength;
+  const validSource =
+    source.trim() &&
+    bytes <= maxBytes &&
+    !/[\uD800-\uDFFF]/u.test(source) &&
+    !source.includes("\0");
+  const busy = fileBusy || submitMutation.isPending;
+  const unavailable =
+    submission.error instanceof ApiError &&
+    [403, 404].includes(submission.error.status);
+  const receipt = unavailable ? null : (submission.data ?? lastReceipt);
+  const backPath = lab ? `/labs/${encodeURIComponent(labId)}` : "/labs";
 
-  const busy = fileBusy || submitMutation.isPending || trackedQuery.isFetching;
-
-  function revealReceipt() {
-    receiptPanel.current?.focus({ preventScroll: true });
-    receiptPanel.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "start",
-    });
-  }
-
-  function handleSelectLab(selectedId: string) {
-    setLabId(selectedId);
-    setParams({ labId: selectedId });
-    setError("");
-    setTrackingError("");
-    const stored = savedSubmissions[selectedId];
-    if (stored) {
-      setReceipt({
-        submissionId: stored.submissionId,
-        labId: stored.labId,
-        language: "cpp17",
-        status: stored.status as SubmissionReceipt["status"],
-        submittedAt: stored.submittedAt,
-      });
-      setTrackedId(stored.submissionId);
-    } else {
-      setTrackedId(null);
-      setReceipt(null);
-    }
-  }
-
-  // Select initial lab once labs finish loading
   useEffect(() => {
-    if (!labs.length) return;
-    const initialLab = params.get("labId") || labs[0].labId;
-    if (initialLab && !labId) {
-      handleSelectLab(initialLab);
-    } else if (labId && !receipt && !trackedId) {
-      handleSelectLab(labId);
-    }
-  }, [labs]);
-
-  // Sync tracked submission updates from React Query into receipt & local storage
-  useEffect(() => {
-    const next = trackedQuery.data;
-    if (!next) return;
-    setReceipt(next);
-    setTrackingError("");
-    const updated: StoredSubmission = {
-      submissionId: next.submissionId,
-      labId: next.labId,
-      submittedAt: next.submittedAt,
-      status: next.status,
-      verdict: next.result?.verdict,
-    };
-    saveStoredSubmission(auth.session?.user.userId, updated);
-    setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
-  }, [trackedQuery.data]);
-
-  // Handle query errors while polling/fetching submission
-  useEffect(() => {
-    if (!trackedQuery.isError) return;
-    const failure = trackedQuery.error;
-    if (failure instanceof ApiError) {
-      if (failure.status === 403 || failure.status === 404) {
-        setReceipt(null);
-      }
-    }
-    setTrackingError(
-      "Tự động cập nhật đã dừng. Hãy nhấn Tra cứu ngay để tải lại kết quả.",
-    );
-  }, [trackedQuery.isError, trackedQuery.error]);
-
-  // Reveal a newly received/looked-up submission once on explicit action. Poll updates
-  // or passive lab browsing must not pull the student away or jump the viewport.
-  useEffect(() => {
-    if (receipt?.submissionId && autoScrollOnReceipt.current) {
-      revealReceipt();
-      autoScrollOnReceipt.current = false;
-    }
-  }, [receipt?.submissionId]);
-
-  function report(error: unknown, submitting = false) {
-    if (error instanceof ApiError) {
-      const message =
-        error.status === 409
-          ? "Bài lab chưa mở nhận bài hoặc đã quá hạn chót nộp bài (Deadline)."
-          : error.status === 404
-            ? "Không tìm thấy mã lab hoặc bạn không có quyền xem bài nộp này."
-            : error.status === 400 || error.status === 413
-              ? "Vui lòng kiểm tra mã lab, mã bài nộp và mã nguồn UTF-8 tối đa 64 KiB."
-              : error.message;
-      setError(message);
-    } else {
-      setError(
-        submitting
-          ? "Chưa xác nhận được máy chủ đã nhận bài. Không tự động gửi lại; vui lòng kiểm tra kết nối mạng."
-          : "Không thể tải trạng thái bài nộp. Vui lòng thử lại.",
-      );
-    }
-  }
+    if (submission.data) saveStoredSubmission(userId, submission.data);
+  }, [submission.data, userId]);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
-    setError("");
-    if (file.size > 65_536) {
-      setError("Dung lượng file vượt quá giới hạn 64 KiB.");
+    if (file.size > maxBytes) {
+      setError("Dung lượng file vượt quá 64 KiB.");
       return;
     }
+    setError("");
     setFileBusy(true);
     try {
-      const text = new TextDecoder("utf-8", {
+      const code = new TextDecoder("utf-8", {
         fatal: true,
         ignoreBOM: true,
       }).decode(await file.arrayBuffer());
-      if (text.includes("\0")) throw new Error("NUL");
-      setSource(text);
+      if (code.includes("\0")) throw new Error("NUL");
+      setSource(code);
     } catch {
-      setError(
-        "File tải lên phải là mã nguồn UTF-8 hợp lệ và không chứa ký tự NUL.",
-      );
+      setError("File phải là mã nguồn UTF-8 hợp lệ và không chứa ký tự NUL.");
     } finally {
       setFileBusy(false);
     }
@@ -314,493 +286,605 @@ function SubmissionForm({ token }: { token: string }) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || !validLab || lab?.availability !== "open" || !validSource)
+      return;
     setError("");
-    if (!/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId.trim())) {
-      setError("Mã bài lab không hợp lệ (định dạng đúng: lab-...).");
-      return;
-    }
-    if (
-      !source.trim() ||
-      bytes > 65_536 ||
-      /[\uD800-\uDFFF]/u.test(source) ||
-      source.includes("\0")
-    ) {
-      setError("Mã nguồn phải là chuỗi UTF-8 không rỗng, tối đa 64 KiB.");
-      return;
-    }
-    setTrackingError("");
-    autoScrollOnReceipt.current = true;
     try {
-      const result = await submitMutation.mutateAsync({
-        labId: labId.trim(),
-        source,
-      });
-      setReceipt(result);
-      setTrackedId(result.submissionId);
-      const newStored: StoredSubmission = {
-        submissionId: result.submissionId,
-        labId: result.labId,
-        submittedAt: result.submittedAt,
-        status: result.status,
-      };
-      saveStoredSubmission(auth.session?.user.userId, newStored);
-      setSavedSubmissions(getStoredSubmissions(auth.session?.user.userId));
-    } catch (err) {
-      report(err, true);
-      if (receipt)
-        setTrackingError(
-          "Tự động cập nhật đã dừng. Bạn có thể tra cứu lại mã bài đã nhận.",
-        );
+      const result = await submitMutation.mutateAsync({ labId, source });
+      saveStoredSubmission(userId, result);
+      setLastReceipt(result);
+      setTab("results");
+    } catch (failure) {
+      setError(
+        failure instanceof ApiError
+          ? failure.status === 409
+            ? "Bài lab chưa mở nhận bài hoặc đã quá hạn."
+            : failure.message
+          : "Chưa xác nhận được máy chủ đã nhận bài. Hãy kiểm tra kết nối trước khi thử lại.",
+      );
     }
   }
 
   return (
-    <div className="submission-workspace">
-      <header className="page-header">
-        <span className="eyebrow">CỔNG NỘP BÀI THỰC HÀNH</span>
-        <h1>Nộp bài mã nguồn C++17</h1>
-        <p className="page-description">
-          Nhập mã lab do Trợ giảng cung cấp, dán code hoặc tải file{" "}
-          <code>.cpp</code> lên để chấm tự động qua Docker Sandbox.
-        </p>
+    <main className="solve-workspace">
+      <header className="solve-header">
+        <WorkspaceBack to={backPath} />
+        <LabPicker
+          token={token}
+          currentLab={lab}
+          selected={labId}
+          busy={busy}
+          onSelect={selectLab}
+        />
+        <div className="solve-header-actions">
+          <ThemeToggle className="solve-theme-toggle" />
+          <button
+            className="solve-submit"
+            type="submit"
+            form="solve-form"
+            disabled={busy || !validSource || lab?.availability !== "open"}
+          >
+            <Send size={16} aria-hidden="true" />
+            {submitMutation.isPending ? "Đang nộp…" : "Nộp bài"}
+          </button>
+        </div>
       </header>
 
-      {/* Student Labs Overview */}
-      <section className="form-card student-labs-section">
-        <div className="card-top-bar">
-          <div>
-            <h2>Danh sách Bài Lab của bạn</h2>
-            <p className="page-description">
-              Theo dõi tình trạng nộp bài và xem kết quả trực tiếp không cần
-              nhập mã tra cứu.
-            </p>
+      <div
+        className="solve-columns"
+        style={{ "--solve-left-width": `${split}%` } as CSSProperties}
+      >
+        <section
+          id="solve-info"
+          className="solve-panel"
+          aria-label="Bài thực hành và kết quả"
+        >
+          <div
+            className="solve-tabs"
+            role="tablist"
+            aria-label="Bài thực hành"
+            ref={tabList}
+            onKeyDown={(event) => {
+              if (
+                !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)
+              )
+                return;
+              event.preventDefault();
+              const index = workspaceTabs.indexOf(tab);
+              const nextIndex =
+                event.key === "Home"
+                  ? 0
+                  : event.key === "End"
+                    ? workspaceTabs.length - 1
+                    : (index +
+                        (event.key === "ArrowRight" ? 1 : -1) +
+                        workspaceTabs.length) %
+                      workspaceTabs.length;
+              const next = workspaceTabs[nextIndex]!;
+              setTab(next);
+              tabList.current
+                ?.querySelector<HTMLButtonElement>(`#solve-tab-${next}`)
+                ?.focus();
+            }}
+          >
+            <button
+              type="button"
+              role="tab"
+              id="solve-tab-statement"
+              aria-selected={tab === "statement"}
+              aria-controls="solve-statement"
+              tabIndex={tab === "statement" ? 0 : -1}
+              onClick={() => setTab("statement")}
+            >
+              <FileText size={15} aria-hidden="true" /> Đề bài
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="solve-tab-results"
+              aria-selected={tab === "results"}
+              aria-controls="solve-results"
+              tabIndex={tab === "results" ? 0 : -1}
+              onClick={() => setTab("results")}
+            >
+              <ClipboardList size={15} aria-hidden="true" /> Kết quả chấm
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="solve-tab-history"
+              aria-selected={tab === "history"}
+              aria-controls="solve-history"
+              tabIndex={tab === "history" ? 0 : -1}
+              onClick={() => setTab("history")}
+            >
+              <Clock size={15} aria-hidden="true" /> Lịch sử nộp bài
+            </button>
           </div>
-          <div className="flex items-center gap-2">
-            {loadingLabs && (
-              <span className="review-muted">Đang tải danh sách bài lab…</span>
+
+          <div
+            id="solve-statement"
+            className="solve-panel-content"
+            role="tabpanel"
+            aria-labelledby="solve-tab-statement"
+            tabIndex={0}
+            hidden={tab !== "statement"}
+          >
+            {(loadingLabs || (validLab && detail.isLoading)) && (
+              <p role="status">Đang tải đề bài…</p>
             )}
-            <Link to="/submissions/history" className="btn btn-outline btn-sm">
-              Lịch sử bài nộp
-            </Link>
-          </div>
-        </div>
-
-        {labs.length > 0 ? (
-          <div className="student-labs-grid">
-            {labs.map((item) => {
-              const sub = savedSubmissions[item.labId];
-              const isSelected = labId === item.labId;
-              return (
-                <div
-                  key={item.labId}
-                  className={`student-lab-card ${isSelected ? "selected" : ""}`}
-                >
-                  <div className="student-lab-header">
-                    <div>
-                      <h3 className="student-lab-title">{item.title}</h3>
-                      <div className="student-lab-meta">
-                        <span>
-                          Lớp: <strong>{item.className}</strong>
-                        </span>
-                        {(item.creatorCode ||
-                          item.creatorName ||
-                          item.createdBy) && (
-                          <span>
-                            GV:{" "}
-                            <strong className="font-medium text-slate-700">
-                              {item.creatorCode && item.creatorName
-                                ? `${item.creatorCode} · ${item.creatorName}`
-                                : item.creatorCode ||
-                                  item.creatorName ||
-                                  item.createdBy}
-                            </strong>
-                          </span>
-                        )}
-                        <span>
-                          Hạn nộp:{" "}
-                          {new Date(item.deadline).toLocaleString("vi-VN")}
-                        </span>
-                      </div>
-                    </div>
-                    <div>
-                      {sub ? (
-                        <span
-                          className={`submission-status-pill ${
-                            sub.verdict === "AC"
-                              ? "verdict-ac"
-                              : sub.verdict === "WA" || sub.verdict === "CE"
-                                ? "verdict-wa"
-                                : sub.status === "completed"
-                                  ? "submitted"
-                                  : "queued"
-                          }`}
-                        >
-                          {sub.verdict
-                            ? `Đã nộp • ${sub.verdict}`
-                            : sub.status === "completed"
-                              ? "Đã nộp • Xong"
-                              : "Đã nộp • Đang chấm"}
-                        </span>
-                      ) : (
-                        <span className="submission-status-pill unsubmitted">
-                          Chưa nộp bài
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="student-lab-footer">
-                    {sub ? (
-                      <button
-                        type="button"
-                        className="btn btn-outline btn-sm"
-                        onClick={() => {
-                          autoScrollOnReceipt.current = true;
-                          handleSelectLab(item.labId);
-                        }}
-                      >
-                        {isSelected
-                          ? "Đang xem kết quả"
-                          : "Xem kết quả bài nộp"}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        onClick={() => {
-                          autoScrollOnReceipt.current = false;
-                          handleSelectLab(item.labId);
-                        }}
-                      >
-                        Nộp bài giải ngay
-                      </button>
-                    )}
-                    <Link
-                      to={`/labs/${encodeURIComponent(item.labId)}`}
-                      className="catalog-muted"
-                    >
-                      Xem chi tiết đề →
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : !loadingLabs ? (
-          <p className="review-muted">
-            Hiện chưa có bài lab nào đang mở trong các lớp bạn tham gia.
-          </p>
-        ) : null}
-      </section>
-
-      <div className="submission-grid">
-        {/* Left column: Submit code */}
-        <div className="submission-main">
-          <form className="form-card submission-card" onSubmit={submit}>
-            {savedSubmissions[labId] && (
-              <div className="submission-history-banner">
-                <div>
-                  <strong>Bạn đã nộp bài cho lab này</strong> (
-                  {new Date(savedSubmissions[labId].submittedAt).toLocaleString(
-                    "vi-VN",
-                  )}
-                  ). Kết quả chấm tự động hiển thị bên cạnh.
-                </div>
-                <span className="badge-pill">Đã lưu tự động</span>
-              </div>
-            )}
-
-            <div className="card-top-bar">
-              <div className="editor-file-badge">
-                <span className="file-icon">&lt;/&gt;</span>
-                <span className="file-title">main.cpp</span>
-                <span className="compiler-tag">g++ 12 • -std=c++17 -O2</span>
-              </div>
-              <button
-                type="button"
-                className="btn-link-action"
-                onClick={() => setSource(SAMPLE_CODE)}
-              >
-                + Tải code mẫu
-              </button>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="submission-lab">Bài thực hành (Lab)</label>
-              {labs.length > 0 && !manualLabInput ? (
-                <SelectDropdown
-                  id="submission-lab"
-                  ariaLabel="Bài thực hành (Lab)"
-                  value={labId}
-                  onChange={handleSelectLab}
-                  disabled={busy}
-                  placeholder="-- Chọn bài lab từ danh sách --"
-                  options={labs.map((l) => ({
-                    value: l.labId,
-                    label: `${l.title} (${l.className})${
-                      savedSubmissions[l.labId] ? " [Đã nộp]" : " [Chưa nộp]"
-                    }`,
-                  }))}
-                />
-              ) : (
-                <input
-                  id="submission-lab"
-                  className="font-mono"
-                  value={labId}
-                  onChange={(event) => {
-                    setLabId(event.target.value);
-                    setParams({ labId: event.target.value });
-                  }}
-                  placeholder="ví dụ: lab-example-01"
-                  required
-                  disabled={busy}
-                />
-              )}
-              <div
-                style={{
-                  marginTop: "6px",
-                  display: "flex",
-                  gap: "12px",
-                  fontSize: "0.8125rem",
-                }}
-              >
+            {detail.isError && (
+              <p role="alert">
+                Không tải được đề bài.{" "}
                 <button
                   type="button"
-                  className="btn-link-action"
-                  onClick={() => setManualLabInput(!manualLabInput)}
+                  className="solve-link"
+                  onClick={() => void detail.refetch()}
                 >
-                  {manualLabInput
-                    ? "← Chọn từ danh sách bài lab"
-                    : "Tự nhập mã lab thủ công..."}
+                  Thử lại
                 </button>
-                {/^lab-[a-z0-9][a-z0-9-]{0,59}$/.test(labId.trim()) && (
-                  <Link to={`/labs/${encodeURIComponent(labId.trim())}`}>
-                    Xem đề bài và ràng buộc →
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            <div className="file-upload-zone">
-              <input
-                id="submission-file"
-                type="file"
-                accept=".cpp,.cc,.cxx,.txt"
-                onChange={upload}
-                disabled={busy}
-                className="hidden-file-input"
-              />
-              <label htmlFor="submission-file" className="file-upload-label">
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="17 8 12 3 7 8" />
-                  <line x1="12" y1="3" x2="12" y2="15" />
-                </svg>
-                <span>
-                  Kéo thả file C++ vào đây hoặc{" "}
-                  <strong>nhấn để chọn file</strong>
-                </span>
-                <span className="upload-hint">
-                  Hỗ trợ .cpp, .cc, .cxx (Tối đa 64 KiB)
-                </span>
-              </label>
-            </div>
-
-            <div className="form-group">
-              <div className="source-label-row">
-                <label htmlFor="submission-source">
-                  Trình soạn thảo mã nguồn
-                </label>
-                <span
-                  className={`byte-counter ${bytes > 65536 ? "byte-overflow" : ""}`}
-                >
-                  {bytes.toLocaleString("vi-VN")} / 65.536 byte UTF-8
-                </span>
-              </div>
-              <div className="editor-frame">
-                <textarea
-                  id="submission-source"
-                  className="code-editor-area"
-                  rows={15}
-                  spellCheck={false}
-                  placeholder="// Nhập hoặc dán toàn bộ mã nguồn bài giải C++ vào đây...&#10;#include <iostream>&#10;&#10;int main() {&#10;    std::cout << 42 << std::endl;&#10;    return 0;&#10;}"
-                  value={source}
-                  onChange={(event) => setSource(event.target.value)}
-                  disabled={busy}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="submission-notice-box">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              >
-                <circle cx="12" cy="12" r="10" />
-                <line x1="12" y1="16" x2="12" y2="12" />
-                <line x1="12" y1="8" x2="12.01" y2="8" />
-              </svg>
-              <p>
-                Mã nguồn sẽ được biên dịch và chạy trong Docker Sandbox cô lập.
-                Hệ thống tự động loại bỏ thông tin cá nhân và chú thích trước
-                khi chuyển cho mô hình AI kiểm tra ràng buộc thuật toán.
               </p>
-            </div>
-
-            {error && (
-              <div className="auth-alert error" role="alert">
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                >
-                  <circle cx="12" cy="12" r="10" />
-                  <line x1="12" y1="8" x2="12" y2="12" />
-                  <line x1="12" y1="16" x2="12.01" y2="16" />
-                </svg>
-                <span>{error}</span>
-              </div>
             )}
+            {!labId && !loadingLabs && (
+              <p>Mở danh sách bài lab trên thanh đầu trang để chọn đề.</p>
+            )}
+            {lab && (
+              <article className="solve-statement">
+                <h1>{lab.title}</h1>
+                <ul className="solve-lab-tags" aria-label="Thông tin bài lab">
+                  <li className="solve-lab-tag tag-class">
+                    <Layers size={13} aria-hidden="true" />
+                    {lab.className}
+                  </li>
+                  <li className="solve-lab-tag tag-deadline">
+                    <Clock size={13} aria-hidden="true" />
+                    <span>
+                      Hạn nộp{" "}
+                      <time dateTime={lab.deadline}>
+                        {dateTime(lab.deadline)}
+                      </time>
+                    </span>
+                  </li>
+                  <li className={`solve-lab-tag tag-${lab.availability}`}>
+                    <span className="solve-tag-dot" aria-hidden="true" />
+                    <span role="status">
+                      {labAvailabilityLabels[lab.availability]}
+                    </span>
+                  </li>
+                </ul>
+                <div className="solve-statement-text">{lab.statement}</div>
+                {lab.constraints.length > 0 && (
+                  <>
+                    <h2>Ràng buộc</h2>
+                    <ul className="solve-constraints">
+                      {lab.constraints.map((constraint) => (
+                        <li key={constraint.constraintId}>
+                          <div className="solve-constraint">
+                            <span>
+                              <code>{constraint.constraintId}</code>{" "}
+                              {constraint.text}
+                            </span>
+                            <span className="solve-deduction">
+                              −{constraint.deduction} điểm
+                            </span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <p className="solve-notice">
+                  Mã được soát bằng luật cứng và mô hình sau khi bỏ chú thích và
+                  thông tin nhận dạng đã biết. TA duyệt đề xuất trừ điểm trước
+                  khi công bố.
+                </p>
+              </article>
+            )}
+          </div>
 
-            <button
-              className="btn btn-primary btn-lg btn-block"
-              type="submit"
-              disabled={busy || !source.trim() || bytes > 65_536}
-            >
-              {busy ? (
-                <>
-                  <span className="spinner" />
-                  <span>Đang gửi mã nguồn lên hệ thống…</span>
-                </>
-              ) : (
-                <>
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                  >
-                    <polyline points="16 18 22 12 16 6" />
-                    <polyline points="8 6 2 12 8 18" />
-                  </svg>
-                  <span>Nộp bài</span>
-                </>
-              )}
-            </button>
-            {receipt && (
+          <div
+            id="solve-results"
+            className="solve-panel-content"
+            role="tabpanel"
+            aria-labelledby="solve-tab-results"
+            tabIndex={0}
+            hidden={tab !== "results"}
+          >
+            {receipt ? (
+              <>
+                <div className="solve-receipt" role="status">
+                  <strong>{statuses[receipt.status] ?? receipt.status}</strong>
+                  <span>Đã nhận lúc {dateTime(receipt.submittedAt)}</span>
+                  <code>{receipt.submissionId}</code>
+                </div>
+                {receipt.result && <SubmissionResult result={receipt.result} />}
+                {receipt.publishedGrade && (
+                  <PublishedGradeCard grade={receipt.publishedGrade} />
+                )}
+                {(receipt.status === "queued" ||
+                  receipt.status === "running") &&
+                  !submission.isError && <p>Đang tự động cập nhật kết quả.</p>}
+                {receipt.status === "failed" && (
+                  <p>Hãy cung cấp mã bài nộp cho TA để kiểm tra.</p>
+                )}
+              </>
+            ) : (
+              !submission.isError && (
+                <p className="solve-empty">
+                  Kết quả sẽ xuất hiện sau khi bạn nộp bài.
+                </p>
+              )
+            )}
+            {submission.isError && (
+              <p role="alert">
+                Không tải được kết quả.{" "}
+                <button
+                  type="button"
+                  className="solve-link"
+                  onClick={() => void submission.refetch()}
+                >
+                  Tra cứu lại
+                </button>
+              </p>
+            )}
+          </div>
+          <div
+            id="solve-history"
+            className="solve-panel-content"
+            role="tabpanel"
+            aria-labelledby="solve-tab-history"
+            tabIndex={0}
+            hidden={tab !== "history"}
+          >
+            <SubmissionHistoryTab
+              labId={validLab ? labId : ""}
+              token={token}
+              active={tab === "history"}
+              statuses={statuses}
+            />
+          </div>
+        </section>
+
+        <div
+          className="solve-divider"
+          role="separator"
+          tabIndex={0}
+          aria-label="Độ rộng cột đề bài"
+          aria-orientation="vertical"
+          aria-controls="solve-info"
+          aria-valuemin={minSplit}
+          aria-valuemax={maxSplit}
+          aria-valuenow={split}
+          aria-valuetext={`${split}%`}
+          title="Kéo để chỉnh độ rộng. Nhấp đúp để đặt lại."
+          onDoubleClick={() => setSplit(defaultSplit)}
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.currentTarget.focus();
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            const handle = event.currentTarget;
+            if (!handle.hasPointerCapture(event.pointerId)) return;
+            const bounds = handle.parentElement?.getBoundingClientRect();
+            if (!bounds?.width) return;
+            setSplit(
+              clampSplit(
+                ((event.clientX - bounds.left - handle.offsetWidth / 2) /
+                  bounds.width) *
+                  100,
+              ),
+            );
+          }}
+          onKeyDown={(event) => {
+            const next = {
+              ArrowLeft: split - 3,
+              ArrowRight: split + 3,
+              Home: minSplit,
+              End: maxSplit,
+            }[event.key];
+            if (next === undefined) return;
+            event.preventDefault();
+            setSplit(clampSplit(next));
+          }}
+        />
+
+        <form
+          className="solve-panel solve-editor"
+          id="solve-form"
+          onSubmit={submit}
+          aria-label="Soạn mã nguồn"
+        >
+          <div className="solve-editor-toolbar">
+            <span className="solve-file">
+              <CodeXml size={20} aria-hidden="true" /> main.cpp{" "}
+              <small>C++17</small>
+            </span>
+            <div className="solve-editor-actions">
               <button
                 type="button"
-                className="btn btn-outline btn-block"
-                onClick={revealReceipt}
+                disabled={busy || Boolean(source.trim())}
+                onClick={() => setSource(sampleCode)}
               >
-                Xem biên nhận và kết quả
+                Mã mẫu
               </button>
-            )}
-          </form>
-        </div>
-
-        {/* Right column: Status & Lookup */}
-        <div className="submission-sidebar">
-          {receipt ? (
-            <div
-              className="form-card receipt-card"
-              role="status"
-              aria-label="Biên nhận bài nộp"
-              ref={receiptPanel}
-              tabIndex={-1}
-            >
-              <div className="receipt-header">
-                <span className="receipt-badge">BIÊN NHẬN BÀI NỘP</span>
-                <span
-                  className={`status-pill ${statuses[receipt.status]?.class ?? ""}`}
-                >
-                  {statuses[receipt.status]?.label ?? receipt.status}
-                </span>
-              </div>
-
-              <div className="receipt-details">
-                <div className="receipt-item">
-                  <span className="receipt-label">Thời điểm nhận:</span>
-                  <span className="receipt-value">
-                    {new Date(receipt.submittedAt).toLocaleString("vi-VN")}
-                  </span>
-                </div>
-              </div>
-
-              <div className="receipt-tip">
-                <p>
-                  ✓ Hệ thống đã <strong>tự động lưu bài nộp</strong> này vào tài
-                  khoản của bạn. Lần tới khi bạn mở bài lab này, kết quả sẽ tự
-                  động hiển thị mà không cần tra cứu lại bằng mã.
-                </p>
-              </div>
-              {receipt.result && <SubmissionResult result={receipt.result} />}
-              {receipt.publishedGrade && (
-                <PublishedGradeCard grade={receipt.publishedGrade} />
-              )}
-              {(receipt.status === "queued" || receipt.status === "running") &&
-                !trackingError && (
-                  <p className="submission-tracking">
-                    Tự động cập nhật mỗi 2 giây. Không cần nộp lại bài.
-                  </p>
-                )}
-              {receipt.status === "failed" && (
-                <p className="submission-failure">
-                  Quá trình chấm gặp lỗi hệ thống. Đây không phải verdict bài
-                  làm. Hãy liên hệ TA và cung cấp mã bài nộp.
-                </p>
-              )}
+              <label className="solve-upload" data-disabled={busy}>
+                <Upload size={15} aria-hidden="true" /> Tải tệp
+                <input
+                  type="file"
+                  aria-label="Tải tệp mã nguồn"
+                  accept=".cpp,.cc,.cxx,.txt"
+                  onChange={upload}
+                  disabled={busy}
+                />
+              </label>
             </div>
-          ) : (
-            <div className="form-card receipt-placeholder">
-              <div className="ph-icon">
-                <svg
-                  width="36"
-                  height="36"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                >
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                  <line x1="16" y1="13" x2="8" y2="13" />
-                  <line x1="16" y1="17" x2="8" y2="17" />
-                  <polyline points="10 9 9 9 8 9" />
-                </svg>
-              </div>
-              <h3>Biên nhận nộp bài</h3>
-              <p>
-                Sau khi nộp thành công, trạng thái chấm và kết quả sẽ xuất hiện
-                tại đây.
-              </p>
-            </div>
-          )}
-
-          {trackingError && (
-            <p className="submission-tracking-error" role="alert">
-              {trackingError}
+          </div>
+          <CodeMirror
+            className="solve-codemirror"
+            onCreateEditor={(view) =>
+              view.contentDOM.setAttribute("aria-label", "Mã nguồn C++")
+            }
+            value={source}
+            onChange={setSource}
+            height="100%"
+            theme={theme === "dark" ? editorDarkTheme : "light"}
+            extensions={theme === "dark" ? darkCppExtensions : cppExtensions}
+            editable={!fileBusy}
+            indentWithTab={false}
+            basicSetup={{ foldGutter: false }}
+            placeholder="// Nhập mã nguồn C++17"
+          />
+          {error && (
+            <p className="solve-error" role="alert">
+              {error}
             </p>
           )}
-        </div>
+          <div className="solve-editor-footer">
+            <span>UTF-8</span>
+            <span className={bytes > maxBytes ? "solve-error-text" : undefined}>
+              {bytes.toLocaleString("vi-VN")} / 65.536 byte
+            </span>
+          </div>
+        </form>
       </div>
-    </div>
+    </main>
+  );
+}
+
+function WorkspaceBack({ to }: { to: string }) {
+  return (
+    <Link className="solve-back" to={to} aria-label="Quay lại" title="Quay lại">
+      <ChevronLeft size={25} aria-hidden="true" />
+      <img src={logoUrl} alt="" width={30} height={30} />
+    </Link>
+  );
+}
+
+function LabPicker({
+  token,
+  currentLab,
+  selected,
+  busy,
+  onSelect,
+}: {
+  token: string;
+  currentLab?: LabSummary;
+  selected: string;
+  busy: boolean;
+  onSelect: (labId: string) => void;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [search, setSearch] = useState("");
+  const [showClassFilter, setShowClassFilter] = useState(false);
+  const [classId, setClassId] = useState("");
+  const labsQuery = useInfiniteLabs(
+    token,
+    { classId: classId || undefined },
+    expanded,
+  );
+  const classesQuery = useInfiniteClasses(token, expanded && showClassFilter);
+  const classes = classesQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const labs = labsQuery.data?.pages.flatMap((page) => page.items) ?? [];
+  const availableLabs =
+    currentLab &&
+    (!classId || currentLab.classId === classId) &&
+    !labs.some((lab) => lab.labId === selected)
+      ? [currentLab, ...labs]
+      : labs;
+  const query = search.trim().toLocaleLowerCase("vi-VN");
+  const matches = availableLabs.filter((lab) =>
+    [lab.title, lab.className, lab.labId].some((text) =>
+      text.toLocaleLowerCase("vi-VN").includes(query),
+    ),
+  );
+
+  function close() {
+    dialog.current?.close();
+  }
+
+  return (
+    <>
+      <button
+        ref={trigger}
+        className="solve-list-trigger"
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={expanded}
+        aria-controls="solve-lab-picker"
+        onClick={() => {
+          dialog.current?.showModal();
+          setExpanded(true);
+          searchInput.current?.focus();
+        }}
+      >
+        <List size={16} aria-hidden="true" /> Bài lab
+      </button>
+      <dialog
+        ref={dialog}
+        id="solve-lab-picker"
+        className="solve-lab-dialog"
+        aria-labelledby="solve-lab-picker-title"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          close();
+        }}
+        onClick={(event) => {
+          if (event.target === event.currentTarget) close();
+        }}
+        onClose={() => {
+          setExpanded(false);
+          setSearch("");
+          setShowClassFilter(false);
+          trigger.current?.focus();
+        }}
+      >
+        <div className="solve-lab-drawer">
+          <header className="solve-drawer-header">
+            <h2 id="solve-lab-picker-title">Danh sách bài lab</h2>
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Đóng danh sách bài lab"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </header>
+          <div className="solve-drawer-controls">
+            <label className="solve-lab-search">
+              <Search size={14} aria-hidden="true" />
+              <input
+                ref={searchInput}
+                type="search"
+                aria-label="Tìm bài lab"
+                placeholder="Tìm bài lab"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <button
+              type="button"
+              className="solve-filter-toggle"
+              aria-label="Lọc theo lớp"
+              title="Lọc theo lớp"
+              aria-controls="solve-class-filter"
+              aria-expanded={showClassFilter}
+              data-active={Boolean(classId)}
+              onClick={() => setShowClassFilter((open) => !open)}
+            >
+              <Filter size={15} aria-hidden="true" />
+            </button>
+          </div>
+          <div
+            className="solve-class-filter"
+            id="solve-class-filter"
+            hidden={!showClassFilter}
+          >
+            <label>
+              Lớp
+              <select
+                value={classId}
+                disabled={classesQuery.isLoading}
+                onChange={(event) => setClassId(event.target.value)}
+              >
+                <option value="">Tất cả lớp</option>
+                {classes.map((item) => (
+                  <option key={item.classId} value={item.classId}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {classesQuery.isError ? (
+              <button
+                type="button"
+                className="solve-link"
+                onClick={() => void classesQuery.refetch()}
+              >
+                Thử tải lại danh sách lớp
+              </button>
+            ) : (
+              classesQuery.hasNextPage && (
+                <button
+                  type="button"
+                  className="solve-link"
+                  disabled={classesQuery.isFetchingNextPage}
+                  onClick={() => void classesQuery.fetchNextPage()}
+                >
+                  Tải thêm lớp
+                </button>
+              )
+            )}
+          </div>
+          <div className="solve-drawer-content">
+            {labsQuery.isLoading && <p role="status">Đang tải danh sách…</p>}
+            {!labsQuery.isLoading &&
+              !labsQuery.isError &&
+              matches.length === 0 && (
+                <p role="status">
+                  {query
+                    ? "Không tìm thấy bài lab trong danh sách đã tải."
+                    : "Chưa có bài lab."}
+                </p>
+              )}
+            {matches.length > 0 && (
+              <ul className="solve-drawer-list">
+                {matches.map((lab) => (
+                  <li key={lab.labId}>
+                    <button
+                      type="button"
+                      aria-current={lab.labId === selected ? "true" : undefined}
+                      disabled={busy}
+                      onClick={() => {
+                        close();
+                        if (lab.labId !== selected) onSelect(lab.labId);
+                      }}
+                    >
+                      <span className="solve-drawer-lab-name">
+                        <strong>{lab.title}</strong>
+                        <small>{lab.className}</small>
+                      </span>
+                      <span className={`solve-lab-tag tag-${lab.availability}`}>
+                        {labAvailabilityLabels[lab.availability]}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {labsQuery.isError ? (
+              <p role="alert">
+                Không tải được danh sách.{" "}
+                <button
+                  type="button"
+                  className="solve-link"
+                  onClick={() => void labsQuery.refetch()}
+                >
+                  Thử lại
+                </button>
+              </p>
+            ) : (
+              labsQuery.hasNextPage && (
+                <button
+                  type="button"
+                  className="solve-link"
+                  disabled={labsQuery.isFetchingNextPage}
+                  onClick={() => void labsQuery.fetchNextPage()}
+                >
+                  {labsQuery.isFetchingNextPage
+                    ? "Đang tải thêm…"
+                    : "Tải thêm bài lab"}
+                </button>
+              )
+            )}
+          </div>
+        </div>
+      </dialog>
+    </>
   );
 }
