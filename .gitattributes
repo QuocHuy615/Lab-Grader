@@ -1,4 +1,5 @@
+* text=auto eol=lf
 db/migrations/*.sql text eol=lf
 docker/*.sh text eol=lf
-eval/official/** -text
-eval/runs/** -text
+eval/official/** -text !eol
+eval/runs/** -text !eol

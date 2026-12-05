@@ -241,3 +241,11 @@ Tool: Codex.
 Changed: Kept the submission divider's focus cue on the center grip so the entire divider no longer shows a bright outline or fill.
 
 Validation: Headless Chrome verified pointer resizing, keyboard resizing, double-click reset, and a visible grip focus indicator.
+
+## 2026-12-05 — Prettier formatting on Windows
+
+Tool: Codex.
+
+Changed: Formatted the selected lab's CSS color and configured Git to check out repository text files with LF to match Prettier. Official eval data and archived runs retain byte-preserving attributes.
+
+Validation: The default `npm run format:check`, `npm run lint`, `npm run typecheck`, and all 762 tests passed on Windows.
