@@ -196,6 +196,10 @@
   background: var(--solve-pane);
   color: #141414;
 }
+:root:not(.dark) .solve-drawer-list button[aria-current="true"] {
+  --solve-pane: #dcfce7;
+  border-color: var(--solve-accent);
+}
 .solve-drawer-lab-name {
   display: grid;
   min-width: 0;

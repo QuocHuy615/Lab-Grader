@@ -217,3 +217,11 @@ Tool: Codex.
 Changed: Gave the selected lab a light background and dark foreground, with legible class text and availability tags.
 
 Validation: Headless Chrome checked the selected row and label colors and verified that the alternating rows and hover behavior still work.
+
+## 2026-12-05 — Light mode lab selection contrast
+
+Tool: Codex.
+
+Changed: Used a pale green fill and accent border for the active lab in light mode so it stands apart from alternating rows.
+
+Validation: Headless Chrome confirmed the light selection, stable hover colors, and the existing dark selection.
