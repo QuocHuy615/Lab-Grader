@@ -233,3 +233,11 @@ Tool: Codex.
 Changed: Shrunk the picker search field and added a class filter. The picker uses the catalog's class filter and pagination while preserving the open lab and editor draft.
 
 Validation: Headless Chrome verified the mobile layout, requests scoped to the selected class, clearing the filter, search, and draft retention.
+
+## 2026-12-05 — Submission divider focus indicator
+
+Tool: Codex.
+
+Changed: Kept the submission divider's focus cue on the center grip so the entire divider no longer shows a bright outline or fill.
+
+Validation: Headless Chrome verified pointer resizing, keyboard resizing, double-click reset, and a visible grip focus indicator.

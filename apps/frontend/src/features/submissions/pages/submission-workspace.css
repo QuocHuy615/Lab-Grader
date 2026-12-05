@@ -301,8 +301,11 @@
   border-radius: 4px;
   background: var(--solve-muted);
 }
-.solve-divider:is(:hover, :focus-visible, :active) {
-  background: var(--solve-active);
+.solve-workspace .solve-divider:focus-visible {
+  outline: none;
+}
+.solve-divider:focus-visible::after {
+  box-shadow: 0 0 0 3px var(--solve-active);
 }
 .solve-divider:is(:hover, :focus-visible, :active)::after {
   background: var(--solve-accent);
