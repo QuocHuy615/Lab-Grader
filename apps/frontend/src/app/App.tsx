@@ -385,9 +385,15 @@ export function App() {
               loggingOut={loggingOut}
             />
           ) : (
-            <Link to="/login" className="btn btn-primary btn-sm">
-              Đăng nhập
-            </Link>
+            <>
+              <Link to="/login" className="btn btn-primary btn-sm">
+                Đăng nhập
+              </Link>
+              <CircleUserRound
+                className="topbar-guest-avatar"
+                aria-hidden="true"
+              />
+            </>
           )}
         </div>
       </header>

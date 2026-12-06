@@ -4,7 +4,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 520px) {
   .app-shell .app-topbar {
     gap: 8px;
     padding-inline: 12px;
@@ -25,11 +25,45 @@
   }
 
   .app-topbar .topbar-nav-link {
-    padding-inline: 6px;
+    --topbar-nav-padding: 6px;
+    font-size: 0.9375rem;
+  }
+
+  .app-topbar .topbar-guest-avatar {
+    width: 26px;
+    height: 26px;
   }
 
   .topbar-right > .btn-sm {
     padding-inline: 10px;
     white-space: nowrap;
+  }
+}
+
+@media (max-width: 360px) {
+  .app-shell .app-topbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+
+  .app-topbar .topbar-left {
+    display: contents;
+  }
+
+  .topbar-left > .brand,
+  .topbar-left > .topbar-toggle-btn {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+
+  .app-topbar .topbar-right {
+    grid-area: 1 / 2;
+    min-height: 48px;
+  }
+
+  .app-topbar .topbar-nav {
+    grid-area: 2 / 1 / 3 / -1;
+    min-height: 40px;
   }
 }

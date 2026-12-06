@@ -297,3 +297,11 @@ Tool: Codex.
 Changed: Replaced the shared header breadcrumb with links to classes and labs. Limited the sidebar to class and lab routes, and moved the home logo into the header on other routes. The admin class link opens class management.
 
 Validation: Headless Chrome with a synthetic API verified navigation and active links for students, TAs, admins, and guests. The first mobile check caught header overflow at 320 px, which was fixed by applying the compact header spacing over the default styles. The rerun verified both themes, sidebar state across routes, and logout error feedback on a page without a sidebar. Lint, formatting, typecheck, frontend build, and all 765 tests passed.
+
+## 2026-12-06 — Header tab styling and guest avatar
+
+Tool: Codex.
+
+Changed: Increased the header tab text size and matched the selected tab's underline to its text color. Placed the sign-in link immediately before the guest avatar. At widths of 360 px and below, the tabs sit on a separate row.
+
+Validation: Headless Chrome checked both themes from 320 px through 1280 px, including active tab styles, sign-in navigation, and the signed-in account menu. Lint, formatting, typecheck, frontend build, and all 765 tests passed.

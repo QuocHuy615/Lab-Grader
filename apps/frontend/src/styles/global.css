@@ -887,12 +887,13 @@ input[type="radio"] {
 }
 
 .topbar-nav-link {
+  --topbar-nav-padding: 14px;
+  position: relative;
   display: flex;
   align-items: center;
-  border-bottom: 2px solid transparent;
-  padding: 2px 12px 0;
+  padding-inline: var(--topbar-nav-padding);
   color: var(--color-text-muted);
-  font-size: 0.875rem;
+  font-size: 1.0625rem;
   font-weight: 600;
   white-space: nowrap;
   transition: color var(--transition-fast);
@@ -903,8 +904,13 @@ input[type="radio"] {
   color: var(--color-text-main);
 }
 
-.topbar-nav-link[aria-current="page"] {
-  border-bottom-color: var(--color-primary);
+.topbar-nav-link[aria-current="page"]::after {
+  position: absolute;
+  inset-inline: var(--topbar-nav-padding);
+  bottom: 0;
+  height: 2px;
+  background: currentColor;
+  content: "";
 }
 
 .topbar-nav-link:focus-visible {
@@ -916,6 +922,14 @@ input[type="radio"] {
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.topbar-guest-avatar {
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  color: var(--color-text-muted);
+  stroke-width: 1.5;
 }
 
 .system-status-indicator {
