@@ -3135,7 +3135,7 @@ input[type="radio"] {
 
   --color-sidebar-bg: #101010;
   --color-sidebar-hover: #222222;
-  --color-sidebar-active: #303030;
+  --color-sidebar-active: #ffffff14;
   --color-sidebar-border: #292929;
 
   --color-accent: #eab308;
@@ -3246,7 +3246,7 @@ html.dark .sidebar-nav-item:hover {
 
 html.dark .sidebar-nav-item.active {
   background-color: var(--color-sidebar-active);
-  color: var(--color-text-main);
+  color: #ffffff;
   border-color: transparent;
   box-shadow: none;
 }
