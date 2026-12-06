@@ -3135,7 +3135,7 @@ input[type="radio"] {
 
   --color-sidebar-bg: #101010;
   --color-sidebar-hover: #222222;
-  --color-sidebar-active: rgba(16, 185, 129, 0.16);
+  --color-sidebar-active: #2a2a2a;
   --color-sidebar-border: #292929;
 
   --color-accent: #eab308;
@@ -3246,25 +3246,18 @@ html.dark .sidebar-nav-item:hover {
 
 html.dark .sidebar-nav-item.active {
   background-color: var(--color-sidebar-active);
-  color: #34d399;
-  border-color: rgba(16, 185, 129, 0.35);
-}
-
-html.dark .sidebar-nav-item.active:hover {
-  background-color: rgba(16, 185, 129, 0.22);
-  color: #6ee7b7;
+  color: var(--color-text-main);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 html.dark .sidebar-item-icon {
   color: var(--color-text-light);
 }
 
-html.dark .sidebar-nav-item:hover .sidebar-item-icon {
-  color: var(--color-text-main);
-}
-
+html.dark .sidebar-nav-item:hover .sidebar-item-icon,
 html.dark .sidebar-nav-item.active .sidebar-item-icon {
-  color: #34d399;
+  color: inherit;
 }
 
 html.dark .sidebar-status-row {
