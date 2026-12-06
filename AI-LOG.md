@@ -281,3 +281,11 @@ Tool: Codex.
 Changed: Alternated the background of the profile submission rows and applied a hover tint based on each row's background.
 
 Validation: Chrome verified alternating colors and hover behavior in both tabs and themes. Lint, formatting, typecheck, and all 765 tests passed.
+
+## 2026-12-06 — Profile history tab colors
+
+Tool: Codex.
+
+Changed: Shared the lighter submission row background with the selected profile history tab. Hovering an unselected tab changes its text color.
+
+Validation: Headless Chrome checked computed styles for each tab in light and dark themes. Lint, typecheck, the frontend build, all 765 tests, and formatting for the changed files passed. The repository-wide formatting check flagged only the local `.vscode/settings.json` file.
