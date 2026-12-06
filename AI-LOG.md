@@ -305,11 +305,3 @@ Tool: Codex.
 Changed: Increased the header tab text size and matched the selected tab's underline to its text color. Placed the sign-in link immediately before the guest avatar. At widths of 360 px and below, the tabs sit on a separate row.
 
 Validation: Headless Chrome checked both themes from 320 px through 1280 px, including active tab styles, sign-in navigation, and the signed-in account menu. Lint, formatting, typecheck, frontend build, and all 765 tests passed.
-
-## 2026-12-06 — Dark theme text color
-
-Tool: Codex.
-
-Changed: Set the shared primary text color in dark mode to `#f5f5f5`.
-
-Validation: Headless Chrome checked the computed body text, selected tab, and underline colors in both themes. Lint, formatting, typecheck, frontend build, and all 765 tests passed.
