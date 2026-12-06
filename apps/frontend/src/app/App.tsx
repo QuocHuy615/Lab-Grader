@@ -1,4 +1,4 @@
-import { NavLink, Outlet, Link, useLocation } from "react-router-dom";
+import { NavLink, Outlet, Link, useMatches } from "react-router-dom";
 import { useState, useRef, useEffect } from "react";
 import {
   ChevronDown,
@@ -106,18 +106,14 @@ const roleNames: Record<string, string> = {
   student: "Sinh viên",
 };
 
-const routeTitles: Record<string, string> = {
-  "/": "Tổng quan hệ thống",
-  "/classes": "Lớp học của bạn",
-  "/admin/classes": "Phân công trợ giảng",
-  "/admin/users": "Quản lý tài khoản",
-  "/labs": "Danh sách bài lab",
-  "/profile": "Trang cá nhân",
-  "/labs/new": "Tạo bài lab",
-  "/submissions": "Cổng nộp bài C++",
-  "/submissions/history": "Lịch sử bài nộp",
-  "/reviews": "Hàng chờ TA Duyệt điểm",
-};
+function AppBrand({ compact = false }: { compact?: boolean }) {
+  return (
+    <Link className="brand" to="/" aria-label="LeeTKOB – Trang tổng quan">
+      <img src={logoUrl} alt="" className="brand-logo-img" />
+      {!compact && <span className="brand-title">LeeTKOB</span>}
+    </Link>
+  );
+}
 
 function UserHeaderMenu({
   session,
@@ -303,10 +299,7 @@ function UserHeaderMenu({
 export function App() {
   const auth = useAuth();
   const role = auth.session?.user.role;
-  const visibleNavigation = navigation.filter(
-    (item) => !item.roles || (role !== undefined && item.roles.includes(role)),
-  );
-  const location = useLocation();
+  const showSidebar = useMatches().some(({ handle }) => handle === "sidebar");
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
 
@@ -330,14 +323,6 @@ export function App() {
     });
   };
 
-  const currentTitle =
-    routeTitles[location.pathname] ||
-    (/^\/reviews\/[^/]+\/[^/]+/.test(location.pathname)
-      ? "Thẩm định mã nguồn"
-      : location.pathname.startsWith("/reviews/")
-        ? "Hàng chờ duyệt bài lab"
-        : "LeeTKOB Lab Grader");
-
   async function logout() {
     setLoggingOut(true);
     setLogoutError("");
@@ -350,195 +335,203 @@ export function App() {
     }
   }
 
+  const shellClass = showSidebar
+    ? `app-shell has-sidebar${collapsed ? " sidebar-collapsed" : ""}`
+    : "app-shell";
+
   return (
-    <div className={`app-shell ${collapsed ? "sidebar-collapsed" : ""}`}>
-      {/* Unslop Modern Sidebar */}
-      <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-        {/* Brand Header */}
-        <div className="sidebar-brand-wrapper">
-          <Link className="brand" to="/" title="LeeTKOB - Lab Grader">
-            {/* <div className="brand-glyph"> */}
-            <img src={logoUrl} alt="LeeTKOB" className="brand-logo-img" />
-            {/* </div> */}
-            {!collapsed && <span className="brand-title">LeeTKOB</span>}
-          </Link>
-          <button
-            type="button"
-            onClick={toggleSidebar}
-            className="sidebar-collapse-trigger"
-            title={
-              collapsed
-                ? "Mở rộng thanh điều hướng"
-                : "Thu gọn thanh điều hướng"
-            }
-            aria-label={
-              collapsed
-                ? "Mở rộng thanh điều hướng"
-                : "Thu gọn thanh điều hướng"
-            }
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="w-4 h-4" />
-            ) : (
-              <PanelLeftClose className="w-4 h-4" />
-            )}
-          </button>
-        </div>
-
-        {/* Search / Command Trigger */}
-        {/* <div className="sidebar-search-wrapper">
-          <Link
-            to="/labs"
-            className="sidebar-search"
-            title={collapsed ? "Tìm kiếm bài lab (⌘K)" : undefined}
-          >
-            <Search className="w-3.5 h-3.5 sidebar-search-icon" />
-            {!collapsed && (
-              <>
-                <span className="sidebar-search-placeholder">Search</span>
-                <span className="sidebar-search-keycaps">
-                  <span className="keycap">⌘</span>
-                  <span className="keycap">K</span>
-                </span>
-              </>
-            )}
-          </Link>
-        </div> */}
-
-        {/* Navigation Section */}
-        <nav className="sidebar-nav" aria-label="Điều hướng chính">
-          <div className="sidebar-section-header">
-            {!collapsed && <span>Navigation</span>}
-          </div>
-
-          <div className="sidebar-nav-list">
-            {visibleNavigation.map(({ to, label, icon }) => (
-              <NavLink
-                key={to}
-                to={to}
-                end={to === "/" || to === "/submissions"}
-                className={({ isActive }) =>
-                  `sidebar-nav-item ${isActive ? "active" : ""}`
-                }
-                title={collapsed ? label : undefined}
-                aria-label={label}
-              >
-                <span className="sidebar-item-icon">{icon}</span>
-                {!collapsed && (
-                  <span className="sidebar-item-label">{label}</span>
-                )}
-              </NavLink>
-            ))}
-          </div>
-
-          {/* Environment Status Section */}
-          <div className="sidebar-section-header sidebar-section-mt">
-            {!collapsed && <span>Environment</span>}
-          </div>
-
-          <div className="sidebar-status-list">
-            {envStatus.map((item) => (
-              <div
-                key={item.label}
-                className="sidebar-status-row"
-                title={`${item.label}: ${item.value}`}
-              >
-                <span
-                  className="sidebar-status-dot"
-                  style={{ backgroundColor: item.color }}
-                />
-                {!collapsed && (
-                  <>
-                    <span className="sidebar-status-name">{item.label}</span>
-                    <span className="sidebar-status-val">{item.value}</span>
-                  </>
-                )}
-              </div>
-            ))}
-          </div>
-        </nav>
-
-        {/* Footer Security Badge */}
-        <div className="sidebar-footer">
-          {logoutError && (
-            <p className="sidebar-error" role="alert">
-              {logoutError}
-            </p>
-          )}
-          <div
-            className="sidebar-security-badge"
-            title="Sandbox g++ • TA Verified"
-          >
-            <span className="dot" />
-            {!collapsed && <span>Sandbox g++ • TA Verified</span>}
-          </div>
-        </div>
-      </aside>
-
-      <div className="app-main-container">
-        {/* Top Navbar */}
-        <header className="app-topbar">
-          <div className="topbar-left">
-            <button
-              type="button"
+    <div className={shellClass}>
+      <header className="app-topbar">
+        <div className="topbar-left">
+          {showSidebar ? (
+            <SidebarToggle
+              collapsed={collapsed}
               onClick={toggleSidebar}
               className="topbar-toggle-btn"
-              aria-expanded={!collapsed}
-              title={
-                collapsed
-                  ? "Mở rộng thanh điều hướng"
-                  : "Thu gọn thanh điều hướng"
-              }
-              aria-label={
-                collapsed
-                  ? "Mở rộng thanh điều hướng"
-                  : "Thu gọn thanh điều hướng"
-              }
+            />
+          ) : (
+            <AppBrand />
+          )}
+
+          <nav className="topbar-nav" aria-label="Điều hướng chính">
+            <NavLink
+              className="topbar-nav-link"
+              to={role === "admin" ? "/admin/classes" : "/classes"}
             >
-              {collapsed ? (
-                <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
-              ) : (
-                <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
-
-            <div className="topbar-breadcrumb">
-              <Link to="/" className="breadcrumb-root">
-                LeeTKOB
-              </Link>
-              <span className="breadcrumb-sep">/</span>
-              <span className="breadcrumb-current">{currentTitle}</span>
-            </div>
-          </div>
-
-          <div className="topbar-right">
-            <div className="system-status-indicator">
-              <span className="live-status-dot" />
-              <span className="status-label">
-                Sandbox: <strong>C++17 Active</strong>
-              </span>
-            </div>
-
-            <ThemeToggle />
-
-            {auth.session ? (
-              <UserHeaderMenu
-                session={auth.session}
-                onLogout={logout}
-                loggingOut={loggingOut}
-              />
-            ) : (
-              <Link to="/login" className="btn btn-primary btn-sm">
-                Đăng nhập
-              </Link>
+              Lớp học
+            </NavLink>
+            {role !== "admin" && (
+              <NavLink className="topbar-nav-link" to="/labs">
+                Bài lab
+              </NavLink>
             )}
-          </div>
-        </header>
+          </nav>
+        </div>
 
-        <main id="main-content" className="main-viewport">
-          <Outlet />
-        </main>
-      </div>
+        <div className="topbar-right">
+          <div className="system-status-indicator">
+            <span className="live-status-dot" />
+            <span className="status-label">
+              Sandbox: <strong>C++17 Active</strong>
+            </span>
+          </div>
+
+          <ThemeToggle />
+
+          {auth.session ? (
+            <UserHeaderMenu
+              session={auth.session}
+              onLogout={logout}
+              loggingOut={loggingOut}
+            />
+          ) : (
+            <Link to="/login" className="btn btn-primary btn-sm">
+              Đăng nhập
+            </Link>
+          )}
+        </div>
+      </header>
+
+      {showSidebar && (
+        <AppSidebar
+          role={role}
+          collapsed={collapsed}
+          onToggle={toggleSidebar}
+        />
+      )}
+
+      <main id="main-content" className="main-viewport">
+        {logoutError && (
+          <p className="app-logout-error" role="alert">
+            {logoutError}
+          </p>
+        )}
+        <Outlet />
+      </main>
     </div>
+  );
+}
+
+function SidebarToggle({
+  collapsed,
+  onClick,
+  className,
+}: {
+  collapsed: boolean;
+  onClick: () => void;
+  className: string;
+}) {
+  const label = collapsed
+    ? "Mở rộng thanh điều hướng"
+    : "Thu gọn thanh điều hướng";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={className}
+      title={label}
+      aria-label={label}
+      aria-expanded={!collapsed}
+      aria-controls="app-sidebar"
+    >
+      {collapsed ? (
+        <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+      ) : (
+        <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
+function AppSidebar({
+  role,
+  collapsed,
+  onToggle,
+}: {
+  role: UserRole | undefined;
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
+  const visibleNavigation = navigation.filter(
+    (item) => !item.roles || (role !== undefined && item.roles.includes(role)),
+  );
+
+  return (
+    <aside
+      id="app-sidebar"
+      className={`sidebar ${collapsed ? "collapsed" : ""}`}
+    >
+      <div className="sidebar-brand-wrapper">
+        <AppBrand compact={collapsed} />
+        <SidebarToggle
+          collapsed={collapsed}
+          onClick={onToggle}
+          className="sidebar-collapse-trigger"
+        />
+      </div>
+
+      <nav className="sidebar-nav" aria-label="Điều hướng bên">
+        <div className="sidebar-section-header">
+          {!collapsed && <span>Navigation</span>}
+        </div>
+
+        <div className="sidebar-nav-list">
+          {visibleNavigation.map(({ to, label, icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={to === "/" || to === "/submissions"}
+              className={({ isActive }) =>
+                `sidebar-nav-item ${isActive ? "active" : ""}`
+              }
+              title={collapsed ? label : undefined}
+              aria-label={label}
+            >
+              <span className="sidebar-item-icon">{icon}</span>
+              {!collapsed && (
+                <span className="sidebar-item-label">{label}</span>
+              )}
+            </NavLink>
+          ))}
+        </div>
+
+        {/* Environment Status Section */}
+        <div className="sidebar-section-header sidebar-section-mt">
+          {!collapsed && <span>Environment</span>}
+        </div>
+
+        <div className="sidebar-status-list">
+          {envStatus.map((item) => (
+            <div
+              key={item.label}
+              className="sidebar-status-row"
+              title={`${item.label}: ${item.value}`}
+            >
+              <span
+                className="sidebar-status-dot"
+                style={{ backgroundColor: item.color }}
+              />
+              {!collapsed && (
+                <>
+                  <span className="sidebar-status-name">{item.label}</span>
+                  <span className="sidebar-status-val">{item.value}</span>
+                </>
+              )}
+            </div>
+          ))}
+        </div>
+      </nav>
+
+      <div className="sidebar-footer">
+        <div
+          className="sidebar-security-badge"
+          title="Sandbox g++ • TA Verified"
+        >
+          <span className="dot" />
+          {!collapsed && <span>Sandbox g++ • TA Verified</span>}
+        </div>
+      </div>
+    </aside>
   );
 }

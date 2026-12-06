@@ -1,35 +1,35 @@
-@media (max-width: 600px) {
-  .app-topbar {
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-inline: 16px;
+@media (max-width: 700px) {
+  .app-topbar .system-status-indicator {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .app-shell .app-topbar {
+    gap: 8px;
+    padding-inline: 12px;
   }
 
-  .topbar-left {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  .topbar-breadcrumb {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
+  .app-topbar .topbar-left,
   .app-topbar .topbar-right {
-    flex-wrap: wrap;
-    min-width: 0;
-    max-width: 100%;
-    gap: 12px;
+    gap: 6px;
   }
 
-  .app-topbar .topbar-user-badge {
-    min-width: 0;
-    max-width: 100%;
+  .app-topbar .brand-logo-img {
+    width: 28px;
+    height: 28px;
   }
 
-  .app-topbar .topbar-email {
-    min-width: 0;
-    overflow-wrap: anywhere;
+  .app-topbar .brand-title {
+    display: none;
+  }
+
+  .app-topbar .topbar-nav-link {
+    padding-inline: 6px;
+  }
+
+  .topbar-right > .btn-sm {
+    padding-inline: 10px;
+    white-space: nowrap;
   }
 }

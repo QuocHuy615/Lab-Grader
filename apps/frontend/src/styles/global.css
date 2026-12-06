@@ -472,11 +472,20 @@ input[type="radio"] {
    App Shell & Topbar
    ========================================================================== */
 .app-shell {
-  display: flex;
+  display: grid;
+  grid-template-areas: "header" "main";
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   min-height: 100vh;
 }
 
+.app-shell.has-sidebar {
+  grid-template-areas: "sidebar header" "sidebar main";
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
 .sidebar {
+  grid-area: sidebar;
   width: 240px;
   background-color: #f1f5f9;
   color: #334155;
@@ -814,25 +823,20 @@ input[type="radio"] {
   padding: 4px 0;
 }
 
-.sidebar-error {
-  font-size: 0.75rem;
-  color: #dc2626;
-  margin: 6px 0 0;
-}
-
-/* App Main Container with Topbar */
-.app-main-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
+.app-logout-error {
+  margin: 0 0 16px;
+  color: var(--color-danger);
+  font-size: 0.875rem;
 }
 
 .app-topbar {
+  grid-area: header;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px clamp(16px, 2.5vw, 36px);
+  gap: 12px;
+  min-height: 60px;
+  padding: 0 clamp(16px, 2.5vw, 36px);
   background-color: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -846,7 +850,8 @@ input[type="radio"] {
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  align-self: stretch;
+  gap: 16px;
 }
 
 .topbar-toggle-btn {
@@ -876,31 +881,35 @@ input[type="radio"] {
   border-color: var(--color-border-focus);
 }
 
-.topbar-breadcrumb {
+.topbar-nav {
+  display: flex;
+  align-self: stretch;
+}
+
+.topbar-nav-link {
   display: flex;
   align-items: center;
-  gap: 8px;
+  border-bottom: 2px solid transparent;
+  padding: 2px 12px 0;
+  color: var(--color-text-muted);
   font-size: 0.875rem;
-}
-
-.breadcrumb-root {
-  font-weight: 700;
-  color: var(--color-primary);
-  transition: opacity var(--transition-fast);
-}
-
-.breadcrumb-root:hover {
-  opacity: 0.85;
-}
-
-.breadcrumb-sep {
-  color: var(--color-text-light);
-  font-size: 0.8125rem;
-}
-
-.breadcrumb-current {
   font-weight: 600;
+  white-space: nowrap;
+  transition: color var(--transition-fast);
+}
+
+.topbar-nav-link:hover,
+.topbar-nav-link[aria-current="page"] {
   color: var(--color-text-main);
+}
+
+.topbar-nav-link[aria-current="page"] {
+  border-bottom-color: var(--color-primary);
+}
+
+.topbar-nav-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -3px;
 }
 
 .topbar-right {
@@ -929,16 +938,8 @@ input[type="radio"] {
   box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2);
 }
 
-.topbar-user-badge {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.topbar-email {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--color-text-muted);
+.app-shell > .main-viewport {
+  grid-area: main;
 }
 
 /* Main Viewport */
@@ -3020,14 +3021,29 @@ input[type="radio"] {
 }
 
 @media (max-width: 900px) {
-  .app-shell {
-    flex-direction: column;
+  .app-shell.has-sidebar {
+    grid-template-areas: "header" "sidebar" "main";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
   }
   .sidebar {
     width: 100%;
     height: auto;
     position: relative;
+    z-index: auto;
     padding: 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--color-sidebar-border);
+  }
+  .sidebar.collapsed {
+    width: 100%;
+  }
+  .sidebar.collapsed .sidebar-nav-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .sidebar.collapsed .sidebar-nav-item {
+    min-width: 36px;
   }
   .sidebar-brand-wrapper {
     margin-bottom: 12px;
@@ -3049,7 +3065,7 @@ input[type="radio"] {
     display: none;
   }
   .app-topbar {
-    padding: 12px 16px;
+    padding-inline: 16px;
   }
   .main-viewport {
     padding: 24px 16px;

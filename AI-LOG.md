@@ -289,3 +289,11 @@ Tool: Codex.
 Changed: Shared the lighter submission row background with the selected profile history tab. Hovering an unselected tab changes its text color.
 
 Validation: Headless Chrome checked computed styles for each tab in light and dark themes. Lint, typecheck, the frontend build, all 765 tests, and formatting for the changed files passed. The repository-wide formatting check flagged only the local `.vscode/settings.json` file.
+
+## 2026-12-06 — Header and sidebar navigation
+
+Tool: Codex.
+
+Changed: Replaced the shared header breadcrumb with links to classes and labs. Limited the sidebar to class and lab routes, and moved the home logo into the header on other routes. The admin class link opens class management.
+
+Validation: Headless Chrome with a synthetic API verified navigation and active links for students, TAs, admins, and guests. The first mobile check caught header overflow at 320 px, which was fixed by applying the compact header spacing over the default styles. The rerun verified both themes, sidebar state across routes, and logout error feedback on a page without a sidebar. Lint, formatting, typecheck, frontend build, and all 765 tests passed.
