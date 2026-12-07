@@ -32,9 +32,19 @@ assert(
 );
 let role = "admin",
   mode = "ok",
+  restoreUnavailable = false,
   tas = [],
   posts = 0,
+  logouts = 0,
   adminRequests = 0;
+const accessToken = "synthetic-smoke-access-token";
+const refreshToken = "synthetic-smoke-refresh-token";
+const user = () => ({
+  userId: "synthetic-user",
+  email: `${role}@example.test`,
+  role,
+  classIds: [],
+});
 const classroom = () => ({
   classId: "class-a",
   name: "Lớp kiểm thử quản trị",
@@ -44,19 +54,24 @@ const api = createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   let status = 200,
     value;
-  if (url.pathname === "/auth/me") {
-    status = role ? 200 : 401;
-    value = role
-      ? {
-          userId: "synthetic-user",
-          email: `${role}@example.test`,
-          role,
-          classIds: [],
-        }
-      : {};
+  const authenticated = req.headers.authorization === `Bearer ${accessToken}`;
+  if (url.pathname === "/auth/login" && req.method === "POST") {
+    req.resume();
+    value = {
+      accessToken,
+      refreshToken,
+      expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      user: user(),
+    };
+  } else if (url.pathname === "/auth/me") {
+    status = restoreUnavailable ? 503 : role && authenticated ? 200 : 401;
+    value = status === 200 ? user() : {};
+  } else if (url.pathname === "/auth/logout" && req.method === "POST") {
+    status = authenticated ? 204 : 401;
+    if (authenticated) logouts++;
   } else if (url.pathname.startsWith("/admin/")) {
     adminRequests++;
-    if (role !== "admin" || mode === "denied") {
+    if (!authenticated || role !== "admin" || mode === "denied") {
       status = 403;
       value = {};
     } else if (url.pathname === "/admin/classes")
@@ -221,9 +236,6 @@ try {
   const command = (method, params) => send(method, params, sessionId);
   await command("Page.enable");
   await command("Runtime.enable");
-  await command("Page.addScriptToEvaluateOnNewDocument", {
-    source: `sessionStorage.setItem('leetkob.session.v1',JSON.stringify({token:'${"a".repeat(43)}',expiresAt:'${new Date(Date.now() + 3600000).toISOString()}'}));`,
-  });
   const evaluate = async (expression) => {
     const result = await command("Runtime.evaluate", {
       expression,
@@ -245,21 +257,67 @@ try {
     `document.body.innerText.includes(${JSON.stringify(text)})`;
   const navigate = async (path) =>
     command("Page.navigate", { url: origin + path });
+  const fill = (selector, value) =>
+    evaluate(
+      `(()=>{const el=document.querySelector(${JSON.stringify(selector)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(value)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`,
+    );
+  const state = () =>
+    evaluate(
+      `import(location.origin + '/src/store/store.ts').then(({store}) => store.getState())`,
+    );
+  async function login() {
+    await wait("!!document.querySelector('#login-email')");
+    await fill("#login-email", "admin@example.test");
+    await fill("#login-password", "synthetic-password");
+    await evaluate("document.querySelector('.auth-form').requestSubmit()");
+    await wait("location.pathname === '/'");
+  }
   async function assign(email) {
     await wait(
       "!!document.querySelector('#class-ta-email') && !document.querySelector('#class-ta-email').disabled",
     );
-    await evaluate(
-      `(()=>{const el=document.querySelector('#class-ta-email');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,${JSON.stringify(email)});el.dispatchEvent(new Event('input',{bubbles:true}));})()`,
-    );
+    await fill("#class-ta-email", email);
     await wait("!document.querySelector('button[type=submit]')?.disabled");
     await evaluate("document.querySelector('form').requestSubmit()");
   }
+  await navigate("/login");
+  await wait("!!document.querySelector('#login-email')");
+  const nextTheme = (await state()).theme === "dark" ? "light" : "dark";
+  await evaluate("document.querySelector('button[aria-pressed]').click()");
+  await wait(`document.documentElement.dataset.theme === '${nextTheme}'`);
+  assert.equal((await state()).theme, nextTheme);
+  assert.equal(
+    await evaluate("localStorage.getItem('leetkob_theme')"),
+    nextTheme,
+  );
+  await login();
+  const signedIn = await state();
+  assert.equal(signedIn.auth.profile.user.role, "admin");
+  assert.deepEqual(Object.keys(signedIn.auth.profile).sort(), [
+    "expiresAt",
+    "user",
+  ]);
+
+  restoreUnavailable = true;
+  const beforeRestore = adminRequests;
   await navigate("/admin/classes");
+  await wait(textHas("Chưa xác minh được phiên đăng nhập"));
+  assert.equal((await state()).auth.restoration.status, "failed");
+  assert.equal(adminRequests, beforeRestore);
+  assert.equal(
+    await evaluate("document.documentElement.dataset.theme"),
+    nextTheme,
+  );
+  restoreUnavailable = false;
+  await evaluate(
+    `Array.from(document.querySelectorAll('button')).find((button) => button.textContent.trim() === 'Thử lại').click()`,
+  );
   await wait(textHas("Lớp kiểm thử quản trị"));
+  assert.equal((await state()).auth.profile.user.role, "admin");
+  assert.equal((await state()).auth.restoration.status, "ready");
   assert(
     await evaluate(
-      "!!document.querySelector('a[aria-label=\"Phân công trợ giảng\"]')",
+      `document.querySelector('a[href="/admin/classes/class-a"]').textContent.trim() === 'Quản lý trợ giảng'`,
     ),
   );
   await evaluate(
@@ -304,6 +362,20 @@ try {
   await wait(textHas("Bạn không có quyền"));
   assert(await evaluate("!document.querySelector('#class-ta-email')"));
   mode = "ok";
+  await navigate("/login");
+  await wait(textHas("Đăng xuất tài khoản"));
+  await evaluate(
+    `Array.from(document.querySelectorAll('button')).find((button) => button.textContent.trim() === 'Đăng xuất tài khoản').click()`,
+  );
+  await wait("!!document.querySelector('#login-email')");
+  assert.equal(logouts, 1);
+  assert.equal((await state()).auth.profile, null);
+  assert(
+    await evaluate(
+      "!sessionStorage.getItem('access_token') && !sessionStorage.getItem('refresh_token')",
+    ),
+  );
+  await login();
   role = "student";
   const adminBefore = adminRequests;
   await navigate("/admin/classes");
@@ -315,14 +387,16 @@ try {
   );
   assert(
     await evaluate(
-      "!document.querySelector('a[aria-label=\"Phân công trợ giảng\"]')",
+      `!document.querySelector('a[href="/admin/classes/class-a"]')`,
     ),
   );
   role = null;
   await navigate("/admin/classes");
   await wait(textHas("Đăng nhập để quản lý lớp"));
+  assert.equal((await state()).auth.profile, null);
+  assert(await evaluate("!sessionStorage.getItem('access_token')"));
   console.log(
-    "PASS: admin navigation, empty roster, invalid account, assignment/count refresh, duplicate, no POST retry, mobile layout, revoked role, student/anonymous gate; synthetic API only.",
+    "PASS: Redux theme persistence, login, restore/retry, logout, revoked session, admin navigation, empty roster, invalid account, assignment/count refresh, duplicate, no POST retry, mobile layout and student/anonymous gates; synthetic API only.",
   );
 } finally {
   try {
