@@ -695,7 +695,7 @@ input[type="radio"] {
   padding: 6px 9px;
   border-radius: 6px;
   color: #334155;
-  font-size: 0.8125rem;
+  font-size: 0.9rem;
   font-weight: 500;
   text-decoration: none;
   transition: all 0.15s ease;
@@ -835,7 +835,7 @@ input[type="radio"] {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 60px;
+  min-height: 50px;
   padding: 0 clamp(16px, 2.5vw, 36px);
   background-color: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(8px);
@@ -887,14 +887,14 @@ input[type="radio"] {
 }
 
 .topbar-nav-link {
-  --topbar-nav-padding: 14px;
+  --topbar-nav-padding: 10px;
   position: relative;
   display: flex;
   align-items: center;
   padding-inline: var(--topbar-nav-padding);
   color: var(--color-text-muted);
-  font-size: 1.0625rem;
-  font-weight: 600;
+  font-size: 1rem;
+  font-weight: 500;
   white-space: nowrap;
   transition: color var(--transition-fast);
 }

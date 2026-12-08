@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ArrowUpRight, CheckSquare, List } from "lucide-react";
+import { CheckSquare, ChevronRight, List } from "lucide-react";
 import { Link } from "react-router-dom";
 import {
   apiErrorMessage,
@@ -37,7 +37,7 @@ export function ProfileSubmissionHistory({ token }: { token: string }) {
       <header className="profile-history-header">
         <h2 id="profile-history-title">Lịch sử nộp bài</h2>
         <Link className="profile-history-more" to="/submissions/history">
-          Xem toàn bộ <ArrowUpRight aria-hidden="true" size={16} />
+          Xem toàn bộ <ChevronRight aria-hidden="true" size={16} />
         </Link>
       </header>
       <div
