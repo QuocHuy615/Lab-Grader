@@ -14,6 +14,7 @@ const databaseName = `leetkob_test_${randomBytes(12).toString("hex")}`;
 const ta = randomUUID(),
   otherTa = randomUUID(),
   student = randomUUID(),
+  studentWithoutSubmission = randomUUID(),
   adminId = randomUUID();
 const labId = `lab-${randomBytes(12).toString("hex")}`,
   otherLab = `lab-${randomBytes(12).toString("hex")}`;
@@ -50,6 +51,7 @@ before(async () => {
     [ta, "ta"],
     [otherTa, "ta"],
     [student, "student"],
+    [studentWithoutSubmission, "student"],
     [adminId, "admin"],
   ])
     await app.query(
@@ -69,7 +71,7 @@ before(async () => {
       "INSERT INTO leetkob.classes(class_id,name,created_by) VALUES($1,'Review fixture',$2)",
       [id, creator],
     );
-  for (const id of [ta, student])
+  for (const id of [ta, student, studentWithoutSubmission])
     await app.query(
       "INSERT INTO leetkob.class_memberships(class_id,user_id) VALUES('class-review',$1)",
       [id],
@@ -227,6 +229,70 @@ test("publish refuses an open lab even when no reviews are pending", async () =>
     [labId],
   );
   assert.equal(lab.rows[0].published_at, null);
+});
+
+test("publish waits for the last submitted attempt and skips enrolled students without a submission", async (t) => {
+  await submit(student, "AC");
+  const latest = await createPostgresSubmissionStore(app).enqueue({
+    labId,
+    actorId: student,
+    language: "cpp17",
+    source,
+    receivedAt: new Date(Date.parse("2026-11-24T01:00:00Z") + sequence++),
+  });
+  await admin.query(
+    "UPDATE leetkob.labs SET deadline='2026-11-25T00:00:00Z' WHERE lab_id=$1",
+    [labId],
+  );
+  t.after(() =>
+    admin.query(
+      "UPDATE leetkob.labs SET deadline='2099-01-01', published_at=NULL, published_by=NULL WHERE lab_id=$1",
+      [labId],
+    ),
+  );
+
+  const publish = () => get(`/labs/${labId}/publish`, "ta", { method: "POST" });
+  const readGrades = async () =>
+    (
+      await app.query(
+        "SELECT user_id, submission_id, final_score_units, verdict FROM leetkob.published_grades WHERE lab_id=$1",
+        [labId],
+      )
+    ).rows;
+
+  const pending = await publish();
+  assert.equal(pending.status, 409);
+  assert.deepEqual(await readGrades(), []);
+
+  const queue = createPostgresWorkerQueue(app);
+  const claim = await queue.claim(30000);
+  assert.equal(claim.payload.submissionId, latest.submissionId);
+  assert.equal(
+    await queue.complete(claim, {
+      verdict: "WA",
+      tests: [{ position: 1, verdict: "WA" }],
+    }),
+    true,
+  );
+
+  const responses = await Promise.all([publish(), publish()]);
+  for (const response of responses) assert.equal(response.status, 200);
+  const publications = await Promise.all(
+    responses.map((response) => response.json()),
+  );
+  assert.ok(publications.every((publication) => publication.gradedCount === 1));
+  assert.equal(
+    publications.filter((publication) => publication.alreadyPublished).length,
+    1,
+  );
+  assert.deepEqual(await readGrades(), [
+    {
+      user_id: student,
+      submission_id: latest.submissionId,
+      final_score_units: 0,
+      verdict: "WA",
+    },
+  ]);
 });
 
 test("real queue projects existing reports read-only and omits identity, tests and provider logs", async () => {

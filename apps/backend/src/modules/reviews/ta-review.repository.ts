@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { withTransaction } from "../../db/pool.js";
-import { reviewCandidates } from "./ta-review.query.js";
+import { countedSubmissions, reviewCandidates } from "./ta-review.query.js";
 import {
   ReviewError,
   type TaReviewStore,
@@ -40,20 +40,20 @@ async function authorize(
   client: Pool | PoolClient,
   labId: string,
   actorId: string,
-  lock = false,
+  labLock: "" | " FOR SHARE" | " FOR UPDATE" = "",
 ) {
   const lab = await client.query<{ class_id: string }>(
-    `SELECT class_id FROM leetkob.labs WHERE lab_id=$1${lock ? " FOR SHARE" : ""}`,
+    `SELECT class_id FROM leetkob.labs WHERE lab_id=$1${labLock}`,
     [labId],
   );
   if (!lab.rows[0]) throw new ReviewError("not-found");
   const user = await client.query<{ role: string }>(
-    `SELECT role FROM leetkob.users WHERE user_id=$1${lock ? " FOR SHARE" : ""}`,
+    `SELECT role FROM leetkob.users WHERE user_id=$1${labLock ? " FOR SHARE" : ""}`,
     [actorId],
   );
   if (user.rows[0]?.role !== "ta") throw new ReviewError("forbidden");
   const member = await client.query(
-    `SELECT user_id FROM leetkob.class_memberships WHERE class_id=$1 AND user_id=$2${lock ? " FOR SHARE" : ""}`,
+    `SELECT user_id FROM leetkob.class_memberships WHERE class_id=$1 AND user_id=$2${labLock ? " FOR SHARE" : ""}`,
     [lab.rows[0].class_id, actorId],
   );
   if (!member.rowCount) throw new ReviewError("forbidden");
@@ -231,7 +231,7 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
     async decide(labId, id, actorId, value) {
       const input = validateReviewDecision(value);
       return withTransaction(pool, async (client) => {
-        await authorize(client, labId, actorId, true);
+        await authorize(client, labId, actorId, " FOR SHARE");
         await client.query(
           "SELECT constraint_id FROM leetkob.constraints WHERE lab_id=$1 FOR SHARE",
           [labId],
@@ -286,16 +286,14 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
     },
     async publish(labId, actorId) {
       return withTransaction(pool, async (client) => {
-        await authorize(client, labId, actorId, true);
+        await authorize(client, labId, actorId, " FOR UPDATE");
         const labRes = await client.query<{
-          lab_id: string;
-          opens_at: Date;
           deadline: Date;
           max_score_units: number;
           published_at: Date | null;
         }>(
-          `SELECT lab_id, opens_at, deadline, max_score_units, published_at
-           FROM leetkob.labs WHERE lab_id = $1 FOR UPDATE`,
+          `SELECT deadline, max_score_units, published_at
+           FROM leetkob.labs WHERE lab_id = $1`,
           [labId],
         );
         const lab = labRes.rows[0];
@@ -321,6 +319,31 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
           };
         }
 
+        const countedRes = await client.query<{
+          student_id: string;
+          submission_id: string;
+          status: string | null;
+          verdict: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE" | null;
+        }>(
+          `WITH latest AS (${countedSubmissions})
+           SELECT s.student_id, s.submission_id, j.status, r.verdict
+           FROM latest s
+           LEFT JOIN leetkob.judge_jobs j USING (submission_id)
+           LEFT JOIN leetkob.judge_results r ON r.submission_id = s.submission_id AND r.job_id = j.job_id`,
+          [labId],
+        );
+        if (
+          countedRes.rows.some(
+            (submission) =>
+              submission.status !== "completed" || submission.verdict === null,
+          )
+        ) {
+          throw new ReviewError(
+            "conflict",
+            "Vẫn còn bài nộp được tính điểm chưa có kết quả chấm.",
+          );
+        }
+
         const pendingRes = await client.query<{ pending: number }>(
           reviewCandidates +
             "SELECT count(*)::int AS pending FROM active WHERE NOT COALESCE(decided, false) AND (verdict IN ('violation','unsure') OR selected)",
@@ -332,24 +355,6 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
             "Vẫn còn bài nộp chưa thẩm định xong trong hàng chờ.",
           );
         }
-
-        const countedRes = await client.query<{
-          student_id: string;
-          submission_id: string;
-          verdict: "AC" | "WA" | "TLE" | "MLE" | "RE" | "CE";
-        }>(
-          `SELECT DISTINCT ON (s.student_id)
-             s.student_id, s.submission_id, r.verdict
-           FROM leetkob.submissions s
-           JOIN leetkob.judge_jobs j USING (submission_id)
-           JOIN leetkob.judge_results r ON r.submission_id = s.submission_id AND r.job_id = j.job_id
-           WHERE s.lab_id = $1
-             AND s.submitted_at >= $2
-             AND s.submitted_at < $3
-             AND j.status = 'completed'
-           ORDER BY s.student_id, s.submitted_at DESC, s.submission_no DESC`,
-          [labId, lab.opens_at, lab.deadline],
-        );
 
         const now = new Date();
         for (const sub of countedRes.rows) {

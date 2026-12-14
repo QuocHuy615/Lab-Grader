@@ -305,3 +305,13 @@ Tool: Codex.
 Changed: Increased the header tab text size and matched the selected tab's underline to its text color. Placed the sign-in link immediately before the guest avatar. At widths of 360 px and below, the tabs sit on a separate row.
 
 Validation: Headless Chrome checked both themes from 320 px through 1280 px, including active tab styles, sign-in navigation, and the signed-in account menu. Lint, formatting, typecheck, frontend build, and all 765 tests passed.
+
+## 2026-12-14 — PA5 publication and counted submissions
+
+Tool: Codex.
+
+Changed: Added PostgreSQL coverage for the existing deadline guard. Publish and the TA review queue share the same selection of the last valid attempt for each student who submitted. Publish returns `409` while a counted attempt lacks a verdict. Concurrent Publish requests serialize on the lab row and write one set of grades.
+
+Rejected: Selecting the latest completed attempt. The new regression test received `200` from the previous query with an older `AC` and a newer queued attempt, where it expected `409`.
+
+Validation: All 112 PostgreSQL integration tests and 765 unit and HTTP tests passed, as did lint, typecheck and formatting for the changed code. The repository-wide formatting check flagged the existing `LoginPage.tsx`.

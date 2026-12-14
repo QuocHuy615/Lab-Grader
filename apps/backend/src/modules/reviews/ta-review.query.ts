@@ -1,9 +1,13 @@
-// $1 is always a lab ID. Keep scope inside the latest-submission query, before
-// ranking pass pairs. Expected test I/O, identities and provider logs are absent.
-export const reviewCandidates = `WITH latest AS (
- SELECT DISTINCT ON (student_id) submission_id FROM leetkob.submissions
- WHERE lab_id=$1 ORDER BY student_id, submitted_at DESC, submission_no DESC
-), raw AS (
+// $1 is always a lab ID. Select counted attempts before looking at judge results.
+export const countedSubmissions = `
+ SELECT DISTINCT ON (s.student_id) s.student_id, s.submission_id
+ FROM leetkob.submissions s JOIN leetkob.labs l USING(lab_id)
+ WHERE s.lab_id=$1 AND s.submitted_at>=l.opens_at AND s.submitted_at<l.deadline
+ ORDER BY s.student_id, s.submitted_at DESC, s.submission_no DESC
+`;
+
+// Rank pass pairs within the lab, without test I/O, identities or provider logs.
+export const reviewCandidates = `WITH latest AS (${countedSubmissions}), raw AS (
  SELECT s.submission_id,s.submitted_at,s.source,c.constraint_id,c.text AS constraint_text,
  c.deduction_units,l.statement,
  'review-' || md5(jsonb_build_array(s.submission_id,c.constraint_id)::text) AS review_id,
