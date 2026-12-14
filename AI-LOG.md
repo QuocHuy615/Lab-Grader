@@ -323,3 +323,11 @@ Tool: Codex.
 Changed: Specified the student POST for a published deduction, including provenance, ownership, the seven-day window and one appeal per submission and constraint. Added 12 HTTP contract tests covering those rules, competing requests, response fields and input errors with an injected persistence fixture.
 
 Validation: The 12 new tests reach the HTTP app and receive `404` while the route is pending. All 765 existing tests passed on the isolated rerun after a startup test failed during parallel checks. The fixture exercises HTTP behavior. PostgreSQL uniqueness and authorization checks require the repository implementation. Lint, typecheck and formatting for the new files passed. The repository-wide formatting check still flagged `LoginPage.tsx`.
+
+## 2026-12-14 — PA5 appeal migration and local history mismatch
+
+Tool: Codex.
+
+Changed: Granted the application role read and insert access to the appeal table. Extended PostgreSQL integration coverage for the migration, including the default pending status, uniqueness for each submission and constraint, and the explanation length limit. Included the appeal table when clearing disposable fixtures that reference submissions.
+
+Validation: The configured local database has an applied checksum for `011_user_profile.sql` that differs from the file in the checkout. Migration 012 applied on a disposable database and all 113 PostgreSQL integration tests passed. The original migration and local database history were preserved.

@@ -163,7 +163,7 @@ test("migrations apply once and serialize concurrent runners", async () => {
     runs.flat().filter((name) => name === "007_ta_review.sql").length,
     1,
   );
-  assert.equal(history.rowCount, 11);
+  assert.equal(history.rowCount, 12);
   assert.deepEqual(history.rows.map((row) => row.name).sort(), [
     "001_lab_foundation.sql",
     "002_auth_sessions.sql",
@@ -176,6 +176,7 @@ test("migrations apply once and serialize concurrent runners", async () => {
     "009_lab_max_score.sql",
     "010_lab_publish.sql",
     "011_user_profile.sql",
+    "012_submission_appeals.sql",
   ]);
   for (const row of history.rows) assert.match(row.checksum, /^[a-f0-9]{64}$/);
   assert.match(history.rows[0].checksum, /^[a-f0-9]{64}$/);
@@ -819,6 +820,7 @@ async function withMigrationCopy(operation) {
       "009_lab_max_score.sql",
       "010_lab_publish.sql",
       "011_user_profile.sql",
+      "012_submission_appeals.sql",
     ]) {
       await copyFile(
         new URL(`../../../db/migrations/${name}`, import.meta.url),
@@ -833,7 +835,7 @@ async function withMigrationCopy(operation) {
 
 test("failed migration rolls back DDL and history; a repaired new migration can retry", async () => {
   await withMigrationCopy(async (directory, url) => {
-    const path = join(directory, "012_transaction_probe.sql");
+    const path = join(directory, "013_transaction_probe.sql");
     await writeFile(
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer); SELECT 1/0;\n",
@@ -850,7 +852,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
     assert.equal(
       (
         await admin.query(
-          "SELECT 1 FROM public.schema_migrations WHERE name = '012_transaction_probe.sql'",
+          "SELECT 1 FROM public.schema_migrations WHERE name = '013_transaction_probe.sql'",
         )
       ).rowCount,
       0,
@@ -860,7 +862,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer);\n",
     );
-    assert.deepEqual(await migrate(admin, url), ["012_transaction_probe.sql"]);
+    assert.deepEqual(await migrate(admin, url), ["013_transaction_probe.sql"]);
     assert.deepEqual(await migrate(admin, url), []);
   });
 });
@@ -1189,6 +1191,30 @@ async function submissionCounts(labId) {
   );
   return result.rows[0];
 }
+test("appeal migration lets the app insert one appeal per submission and deduction", async () => {
+  const fixture = await submissionFixture();
+  const { submissionId } = await createPostgresSubmissionStore(app).enqueue(
+    submissionInput(fixture),
+  );
+  const insert = (constraintId, explanation) =>
+    app.query(
+      `INSERT INTO leetkob.submission_appeals (submission_id, constraint_id, explanation)
+       VALUES ($1, $2, $3) RETURNING appeal_id, status`,
+      [submissionId, constraintId, explanation],
+    );
+
+  const {
+    rows: [first],
+  } = await insert("C1", "Please review deduction C1.");
+  assert.equal(first.status, "pending");
+  assert.match(first.appeal_id, /^[0-9a-f-]{36}$/);
+  await assert.rejects(insert("C1", "Please review it again."), {
+    code: "23505",
+  });
+  assert.equal((await insert("C2", "Please review deduction C2.")).rowCount, 1);
+  await assert.rejects(insert("C3", "x".repeat(1001)), { code: "23514" });
+});
+
 test("submission and unique durable job survive API/pool recreation without a worker", async () => {
   const fixture = await submissionFixture();
   const principal = {
