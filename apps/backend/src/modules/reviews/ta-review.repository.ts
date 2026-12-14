@@ -301,6 +301,13 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
         const lab = labRes.rows[0];
         if (!lab) throw new ReviewError("not-found");
 
+        if (lab.deadline.getTime() > Date.now()) {
+          throw new ReviewError(
+            "conflict",
+            "Chưa đến hạn nộp bài, không thể công bố điểm.",
+          );
+        }
+
         if (lab.published_at) {
           const existingCount = await client.query<{ total: number }>(
             "SELECT count(*)::int AS total FROM leetkob.published_grades WHERE lab_id = $1",

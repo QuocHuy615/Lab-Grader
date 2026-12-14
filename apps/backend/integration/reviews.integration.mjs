@@ -215,6 +215,20 @@ const get = (path, token = "ta", options = {}) =>
     ...options,
     headers: { Authorization: `Bearer ${token}`, ...options.headers },
   });
+test("publish refuses an open lab even when no reviews are pending", async () => {
+  const response = await get(`/labs/${labId}/publish`, "ta", {
+    method: "POST",
+  });
+  assert.equal(response.status, 409);
+  assert.equal((await response.json()).type, "urn:leetkob:problem:conflict");
+
+  const lab = await app.query(
+    "SELECT published_at FROM leetkob.labs WHERE lab_id=$1",
+    [labId],
+  );
+  assert.equal(lab.rows[0].published_at, null);
+});
+
 test("real queue projects existing reports read-only and omits identity, tests and provider logs", async () => {
   await submit();
   const path = `/labs/${labId}/review-queue`;
