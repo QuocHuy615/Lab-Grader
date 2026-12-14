@@ -315,3 +315,11 @@ Changed: Added PostgreSQL coverage for the existing deadline guard. Publish and 
 Rejected: Selecting the latest completed attempt. The new regression test received `200` from the previous query with an older `AC` and a newer queued attempt, where it expected `409`.
 
 Validation: All 112 PostgreSQL integration tests and 765 unit and HTTP tests passed, as did lint, typecheck and formatting for the changed code. The repository-wide formatting check flagged the existing `LoginPage.tsx`.
+
+## 2026-12-14 — PA5 student appeal intake contract
+
+Tool: Codex.
+
+Changed: Specified the student POST for a published deduction, including provenance, ownership, the seven-day window and one appeal per submission and constraint. Added 12 HTTP contract tests covering those rules, competing requests, response fields and input errors with an injected persistence fixture.
+
+Validation: The 12 new tests reach the HTTP app and receive `404` while the route is pending. All 765 existing tests passed on the isolated rerun after a startup test failed during parallel checks. The fixture exercises HTTP behavior. PostgreSQL uniqueness and authorization checks require the repository implementation. Lint, typecheck and formatting for the new files passed. The repository-wide formatting check still flagged `LoginPage.tsx`.
