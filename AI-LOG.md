@@ -331,3 +331,5 @@ Tool: Codex.
 Changed: Granted the application role read and insert access to the appeal table. Extended PostgreSQL integration coverage for the migration, including the default pending status, uniqueness for each submission and constraint, and the explanation length limit. Included the appeal table when clearing disposable fixtures that reference submissions.
 
 Validation: The configured local database has an applied checksum for `011_user_profile.sql` that differs from the file in the checkout. Migration 012 applied on a disposable database and all 113 PostgreSQL integration tests passed. The original migration and local database history were preserved.
+
+Recovery: Recovered the exact previously applied SQL from the editor's saved file-write record and verified its checksum against the original local `leetkob` database. Restored that version locally and applied migration 012 with the existing runner. Before and after the migration, fingerprints matched for all 145 existing rows across 14 tables and for the submission sequence state. The application role could read the new appeal table and had insert permission.
