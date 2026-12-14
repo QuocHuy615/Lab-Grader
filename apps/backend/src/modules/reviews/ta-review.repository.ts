@@ -40,20 +40,21 @@ async function authorize(
   client: Pool | PoolClient,
   labId: string,
   actorId: string,
-  labLock: "" | " FOR SHARE" | " FOR UPDATE" = "",
+  labLock?: "FOR SHARE" | "FOR UPDATE",
 ) {
+  const permissionLock = labLock ? "FOR SHARE" : "";
   const lab = await client.query<{ class_id: string }>(
-    `SELECT class_id FROM leetkob.labs WHERE lab_id=$1${labLock}`,
+    `SELECT class_id FROM leetkob.labs WHERE lab_id=$1 ${labLock ?? ""}`,
     [labId],
   );
   if (!lab.rows[0]) throw new ReviewError("not-found");
   const user = await client.query<{ role: string }>(
-    `SELECT role FROM leetkob.users WHERE user_id=$1${labLock ? " FOR SHARE" : ""}`,
+    `SELECT role FROM leetkob.users WHERE user_id=$1 ${permissionLock}`,
     [actorId],
   );
   if (user.rows[0]?.role !== "ta") throw new ReviewError("forbidden");
   const member = await client.query(
-    `SELECT user_id FROM leetkob.class_memberships WHERE class_id=$1 AND user_id=$2${labLock ? " FOR SHARE" : ""}`,
+    `SELECT user_id FROM leetkob.class_memberships WHERE class_id=$1 AND user_id=$2 ${permissionLock}`,
     [lab.rows[0].class_id, actorId],
   );
   if (!member.rowCount) throw new ReviewError("forbidden");
@@ -231,7 +232,7 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
     async decide(labId, id, actorId, value) {
       const input = validateReviewDecision(value);
       return withTransaction(pool, async (client) => {
-        await authorize(client, labId, actorId, " FOR SHARE");
+        await authorize(client, labId, actorId, "FOR SHARE");
         await client.query(
           "SELECT constraint_id FROM leetkob.constraints WHERE lab_id=$1 FOR SHARE",
           [labId],
@@ -286,7 +287,7 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
     },
     async publish(labId, actorId) {
       return withTransaction(pool, async (client) => {
-        await authorize(client, labId, actorId, " FOR UPDATE");
+        await authorize(client, labId, actorId, "FOR UPDATE");
         const labRes = await client.query<{
           deadline: Date;
           max_score_units: number;

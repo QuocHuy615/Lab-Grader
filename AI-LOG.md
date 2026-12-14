@@ -310,7 +310,7 @@ Validation: Headless Chrome checked both themes from 320 px through 1280 px, inc
 
 Tool: Codex.
 
-Changed: Added PostgreSQL coverage for the existing deadline guard. Publish and the TA review queue share the same selection of the last valid attempt for each student who submitted. Publish returns `409` while a counted attempt lacks a verdict. Concurrent Publish requests serialize on the lab row and write one set of grades.
+Changed: Added PostgreSQL coverage for the existing deadline guard. Publish and the TA review queue share the same selection of the last valid attempt for each student who submitted. Publish returns `409` while a counted attempt lacks a verdict. Concurrent Publish requests serialize on the lab row and write one set of grades. Made the authorization helper's lock option optional and removed SQL spacing from the values callers pass.
 
 Rejected: Selecting the latest completed attempt. The new regression test received `200` from the previous query with an older `AC` and a newer queued attempt, where it expected `409`.
 
