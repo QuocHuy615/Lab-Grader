@@ -333,3 +333,11 @@ Changed: Granted the application role read and insert access to the appeal table
 Validation: The configured local database has an applied checksum for `011_user_profile.sql` that differs from the file in the checkout. Migration 012 applied on a disposable database and all 113 PostgreSQL integration tests passed. The original migration and local database history were preserved.
 
 Recovery: Recovered the exact previously applied SQL from the editor's saved file-write record and verified its checksum against the original local `leetkob` database. Restored that version locally and applied migration 012 with the existing runner. Before and after the migration, fingerprints matched for all 145 existing rows across 14 tables and for the submission sequence state. The application role could read the new appeal table and had insert permission.
+
+## 2026-12-14 — PA5 student appeal repository
+
+Tool: Codex.
+
+Changed: Implemented appeal intake in one PostgreSQL transaction. The repository checks submission ownership, current student role and class membership, publication, the appeal window and the deduction on the published grade. It returns a conflict for prior appeals and handles competing inserts with the database uniqueness constraint. Formatted each SQL clause on its own line.
+
+Validation: All 114 PostgreSQL integration tests passed. The new test verifies that another student in the same class and a removed class member cannot appeal, that publication and the seven-day cutoff are enforced, and that two concurrent requests produce one pending appeal while preserving the published grade. Lint and typecheck passed. The unit and HTTP suite had 765 passing tests and 12 pending-route failures for appeal intake. The repository-wide formatting check still flagged `LoginPage.tsx`.

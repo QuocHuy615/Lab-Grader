@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { createDatabasePool, withTransaction } from "../src/db/pool.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { createApp } from "../src/app.ts";
+import { createPostgresAppealStore } from "../src/modules/appeals/appeal.repository.ts";
 import { createPostgresSubmissionStore } from "../src/modules/submissions/submission.repository.ts";
 import {
   createAuthService,
@@ -1213,6 +1214,90 @@ test("appeal migration lets the app insert one appeal per submission and deducti
   });
   assert.equal((await insert("C2", "Please review deduction C2.")).rowCount, 1);
   await assert.rejects(insert("C3", "x".repeat(1001)), { code: "23514" });
+});
+
+test("appeal storage enforces student ownership and enrollment, publication and a single insert", async () => {
+  const fixture = await submissionFixture();
+  const other = await submissionFixture();
+  await app.query(
+    "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ($1, $2)",
+    [fixture.classId, other.studentId],
+  );
+  const { submissionId } = await createPostgresSubmissionStore(app).enqueue(
+    submissionInput(fixture),
+  );
+  const input = {
+    submissionId,
+    actorId: fixture.studentId,
+    constraintId: "C1",
+    explanation: "Please check the call on the first line.",
+    receivedAt: new Date("2026-11-26T10:00:00.000Z"),
+  };
+  const store = createPostgresAppealStore(app);
+  assert.deepEqual(await store.create({ ...input, actorId: other.studentId }), {
+    kind: "not-found",
+  });
+  assert.deepEqual(await store.create(input), { kind: "conflict" });
+
+  const publishedAt = "2026-11-25T15:00:00.000Z";
+  await app.query(
+    "UPDATE leetkob.labs SET published_at = $2 WHERE lab_id = $1",
+    [fixture.labId, publishedAt],
+  );
+  await app.query(
+    `INSERT INTO leetkob.published_grades (
+       lab_id, user_id, submission_id, max_score_units, base_score_units,
+       deduction_units, final_score_units, verdict, violations, published_at
+     )
+     VALUES ($1, $2, $3, 1000, 1000, 300, 700, 'AC', $4::jsonb, $5)`,
+    [
+      fixture.labId,
+      fixture.studentId,
+      submissionId,
+      JSON.stringify([{ constraintId: "C1" }]),
+      publishedAt,
+    ],
+  );
+  assert.deepEqual(await store.create({ ...input, constraintId: "C2" }), {
+    kind: "not-found",
+  });
+  assert.deepEqual(
+    await store.create({
+      ...input,
+      receivedAt: new Date("2026-12-02T15:00:00.000Z"),
+    }),
+    { kind: "conflict" },
+  );
+
+  await app.query(
+    "DELETE FROM leetkob.class_memberships WHERE class_id = $1 AND user_id = $2",
+    [fixture.classId, fixture.studentId],
+  );
+  assert.deepEqual(await store.create(input), { kind: "forbidden" });
+  await app.query(
+    "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ($1, $2)",
+    [fixture.classId, fixture.studentId],
+  );
+
+  const results = await Promise.all([store.create(input), store.create(input)]);
+  assert.deepEqual(results.map(({ kind }) => kind).sort(), [
+    "conflict",
+    "created",
+  ]);
+  const saved = results.find(({ kind }) => kind === "created");
+  assert.deepEqual(saved.appeal, {
+    appealId: saved.appeal.appealId,
+    submissionId,
+    constraintId: input.constraintId,
+    explanation: input.explanation,
+    status: "pending",
+    createdAt: input.receivedAt.toISOString(),
+  });
+  const currentGrade = await app.query(
+    "SELECT final_score_units FROM leetkob.published_grades WHERE submission_id = $1",
+    [submissionId],
+  );
+  assert.equal(currentGrade.rows[0].final_score_units, 700);
 });
 
 test("submission and unique durable job survive API/pool recreation without a worker", async () => {
