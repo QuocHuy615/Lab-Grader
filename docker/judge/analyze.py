@@ -91,21 +91,41 @@ def main():
                     refs.add((name, loc.line, False))
             ref = cursor.referenced
             call = cursor.kind == cindex.CursorKind.CALL_EXPR
-            if ref and cursor.kind in (cindex.CursorKind.DECL_REF_EXPR,
-                    cindex.CursorKind.MEMBER_REF_EXPR, cindex.CursorKind.TYPE_REF,
-                    cindex.CursorKind.TEMPLATE_REF, cindex.CursorKind.CALL_EXPR):
+            if ref and cursor.kind in (
+                cindex.CursorKind.DECL_REF_EXPR,
+                cindex.CursorKind.MEMBER_REF_EXPR,
+                cindex.CursorKind.TYPE_REF,
+                cindex.CursorKind.TEMPLATE_REF,
+                cindex.CursorKind.CALL_EXPR,
+            ):
                 name = qualified(ref)
                 if name and len(name) <= 512:
                     refs.add((name, loc.line, call))
-                if call and ref.kind in (cindex.CursorKind.VAR_DECL, cindex.CursorKind.PARM_DECL):
+                if call and ref.kind in (
+                    cindex.CursorKind.VAR_DECL,
+                    cindex.CursorKind.PARM_DECL,
+                ):
                     uncertain = True
             elif call:
                 uncertain = True
         stack.extend(cursor.get_children())
     if len(refs) > 10000 or len(includes) > 1000:
         raise ValueError()
-    print(json.dumps({"references": [{"name": n, "line": l, "call": c} for n,l,c in sorted(refs)],
-        "includes": [{"name": n, "line": l} for n,l in sorted(includes)], "uncertainCalls": uncertain}, separators=(",", ":")))
+
+    print(
+        json.dumps(
+            {
+                "references": [
+                    {"name": n, "line": l, "call": c} for n, l, c in sorted(refs)
+                ],
+                "includes": [
+                    {"name": n, "line": l} for n, l in sorted(includes)
+                ],
+                "uncertainCalls": uncertain,
+            },
+            separators=(",", ":"),
+        )
+    )
 
 
 if __name__ == "__main__":
