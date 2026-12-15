@@ -341,3 +341,11 @@ Tool: Codex.
 Changed: Implemented appeal intake in one PostgreSQL transaction. The repository checks submission ownership, current student role and class membership, publication, the appeal window and the deduction on the published grade. It returns a conflict for prior appeals and handles competing inserts with the database uniqueness constraint. Formatted each SQL clause on its own line.
 
 Validation: All 114 PostgreSQL integration tests passed. The new test verifies that another student in the same class and a removed class member cannot appeal, that publication and the seven-day cutoff are enforced, and that two concurrent requests produce one pending appeal while preserving the published grade. Lint and typecheck passed. The unit and HTTP suite had 765 passing tests and 12 pending-route failures for appeal intake. The repository-wide formatting check still flagged `LoginPage.tsx`.
+
+## 2026-12-15 — PA5 appeal body validation
+
+Tool: Codex.
+
+Changed: Added `validateAppealBody` to require exactly `constraintId` and `explanation`, trim the explanation, enforce its Unicode code-point limit, and report invalid input through the existing `SubmissionValidationError`.
+
+Validation: Direct checks passed for three valid and sixteen invalid bodies, including the 1000- and 1001-code-point emoji boundaries. Typecheck, validator lint and validator formatting passed. The unit and HTTP suite had 765 passing tests and 12 failures for the unwired appeal route. Repository-wide lint and formatting flagged the draft appeal controller, and formatting also flagged the existing `LoginPage.tsx`.
