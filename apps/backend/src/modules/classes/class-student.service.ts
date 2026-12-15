@@ -13,6 +13,7 @@ function publicStudent(value: ClassStudent): ClassStudent {
     joinedAt: value.joinedAt,
   };
 }
+
 export function createClassStudentService(
   store: ClassStudentStore | undefined,
 ) {
@@ -30,6 +31,7 @@ export function createClassStudentService(
         nextCursor: page.nextCursor,
       };
     },
+
     async add(classId: string, actorId: string, email: string) {
       const result = await persistence().add(classId, actorId, email);
       return {
@@ -40,4 +42,5 @@ export function createClassStudentService(
     },
   };
 }
+
 export type ClassStudentService = ReturnType<typeof createClassStudentService>;

@@ -1,4 +1,5 @@
 import { ReviewError, type ReviewDecisionInput } from "./ta-review.types.js";
+
 function object(
   value: unknown,
   keys: string[],
@@ -11,6 +12,7 @@ function object(
     keys.every((k) => Object.hasOwn(value, k))
   );
 }
+
 export function validateReviewPath(
   labId: string,
   reviewId: string,
@@ -23,6 +25,7 @@ export function validateReviewPath(
   )
     throw new ReviewError("invalid-request");
 }
+
 export function validateReviewDecision(value: unknown): ReviewDecisionInput {
   if (
     !object(value, [

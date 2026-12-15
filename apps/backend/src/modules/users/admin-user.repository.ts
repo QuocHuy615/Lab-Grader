@@ -37,7 +37,11 @@ function toItem(row: UserRow): AdminUserItem {
 
 async function assertAdminActor(client: Pool | PoolClient, actorId: string) {
   const { rows } = await client.query<{ role: string; locked_at: Date | null }>(
-    "SELECT role, locked_at FROM leetkob.users WHERE user_id = $1",
+    `SELECT
+       role,
+       locked_at
+     FROM leetkob.users
+     WHERE user_id = $1`,
     [actorId],
   );
   const actor = rows[0];
@@ -60,13 +64,19 @@ export function createPostgresAdminUserStore(pool: Pool): AdminUserStore {
       if (query.search) {
         params.push(`%${query.search.toLowerCase()}%`);
         conditions.push(
-          `(u.email LIKE $${params.length} OR lower(coalesce(u.user_code, '')) LIKE $${params.length} OR lower(coalesce(u.full_name, '')) LIKE $${params.length})`,
+          `(
+            u.email LIKE $${params.length}
+            OR lower(coalesce(u.user_code, '')) LIKE $${params.length}
+            OR lower(coalesce(u.full_name, '')) LIKE $${params.length}
+          )`,
         );
       }
+
       if (query.role) {
         params.push(query.role);
         conditions.push(`u.role = $${params.length}`);
       }
+
       if (query.status === "locked") {
         conditions.push("u.locked_at IS NOT NULL");
       } else if (query.status === "active") {
@@ -78,21 +88,36 @@ export function createPostgresAdminUserStore(pool: Pool): AdminUserStore {
         : "";
 
       const countRes = await pool.query<{ total: number }>(
-        `SELECT count(*)::int AS total FROM leetkob.users u ${whereSql}`,
+        `SELECT count(*)::int AS total
+         FROM leetkob.users u
+         ${whereSql}`,
         params,
       );
+
       const total = countRes.rows[0]?.total ?? 0;
       const totalPages = Math.max(1, Math.ceil(total / query.pageSize));
       const offset = (query.page - 1) * query.pageSize;
 
       const listParams = [...params, query.pageSize, offset];
       const { rows } = await pool.query<UserRow>(
-        `SELECT u.user_id, u.email, u.user_code, u.full_name, u.role, u.locked_at, u.created_at,
-           (SELECT count(*)::int FROM leetkob.class_memberships m WHERE m.user_id = u.user_id) AS class_count
+        `SELECT
+           u.user_id,
+           u.email,
+           u.user_code,
+           u.full_name,
+           u.role,
+           u.locked_at,
+           u.created_at,
+           (
+             SELECT count(*)::int
+             FROM leetkob.class_memberships m
+             WHERE m.user_id = u.user_id
+           ) AS class_count
          FROM leetkob.users u
          ${whereSql}
          ORDER BY u.created_at DESC, u.user_id ASC
-         LIMIT $${listParams.length - 1} OFFSET $${listParams.length}`,
+         LIMIT $${listParams.length - 1}
+         OFFSET $${listParams.length}`,
         listParams,
       );
 
@@ -168,10 +193,24 @@ export function createPostgresAdminUserStore(pool: Pool): AdminUserStore {
 
         const { rows } = await client.query<UserRow>(
           `UPDATE leetkob.users u
-           SET locked_at = CASE WHEN $2::boolean THEN COALESCE(u.locked_at, now()) ELSE NULL END
+           SET
+             locked_at = CASE
+               WHEN $2::boolean THEN COALESCE(u.locked_at, now())
+               ELSE NULL
+             END
            WHERE u.user_id = $1
-           RETURNING u.user_id, u.email, u.user_code, u.full_name, u.role, u.locked_at, u.created_at,
-             (SELECT count(*)::int FROM leetkob.class_memberships m WHERE m.user_id = u.user_id) AS class_count`,
+           RETURNING u.user_id,
+             u.email,
+             u.user_code,
+             u.full_name,
+             u.role,
+             u.locked_at,
+             u.created_at,
+             (
+               SELECT count(*)::int
+               FROM leetkob.class_memberships m
+               WHERE m.user_id = u.user_id
+             ) AS class_count`,
           [targetUserId, locked],
         );
 
@@ -182,7 +221,11 @@ export function createPostgresAdminUserStore(pool: Pool): AdminUserStore {
 
         if (locked) {
           await client.query(
-            "UPDATE leetkob.auth_sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL",
+            `UPDATE leetkob.auth_sessions
+             SET
+               revoked_at = now()
+             WHERE user_id = $1
+               AND revoked_at IS NULL`,
             [targetUserId],
           );
         }

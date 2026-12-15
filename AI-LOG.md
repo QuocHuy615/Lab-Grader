@@ -357,3 +357,11 @@ Tool: Codex.
 Changed: Formatted the appeal controller and submission routes into separate request, repository and response blocks. Reused one clock in the submission router. Broke the appeal and publication SQL into clauses and split the shared TA review query into visibly separate CTEs.
 
 Validation: Compared SQL token sequences for 30 expressions against the prior versions. All 777 unit and HTTP tests and 114 PostgreSQL tests passed, along with lint, typecheck and formatting for the changed files. The repository-wide formatting check still flagged `LoginPage.tsx`.
+
+## 2026-12-15 — Repository-wide readability pass
+
+Tool: Codex.
+
+Changed: Reflowed SQL in backend repositories, scripts and integration fixtures. Separated adjoining TypeScript declarations and methods, wrapped long frontend class lists, and expanded compressed C and Python judge helper blocks. Kept the protected migration and evaluation files out of this change.
+
+Validation: Verified the token sequences of 418 SQL calls and the exact strings of the model prompts. Both generated CSS bundles matched the baseline byte for byte. The Python syntax tree and C token sequence matched the prior versions, and GCC accepted the C file in the judge image. Build, lint, typecheck, repository-wide formatting, 777 unit and HTTP tests, 114 PostgreSQL integration tests and the separate submission history integration test passed.

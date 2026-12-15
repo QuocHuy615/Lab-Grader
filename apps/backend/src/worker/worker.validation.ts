@@ -5,6 +5,7 @@ export class InvalidJudgeResult extends Error {
     super("Invalid judge result.");
   }
 }
+
 function object(
   value: unknown,
   keys: string[],

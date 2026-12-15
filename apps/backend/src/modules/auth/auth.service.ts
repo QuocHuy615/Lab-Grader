@@ -13,18 +13,21 @@ export class AuthenticationError extends Error {
     this.name = "AuthenticationError";
   }
 }
+
 export class AccountLockedError extends Error {
   constructor() {
     super("Account is locked.");
     this.name = "AccountLockedError";
   }
 }
+
 export class LoginRateError extends Error {
   constructor() {
     super("Too many login attempts. Try again later.");
     this.name = "LoginRateError";
   }
 }
+
 export function tokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
@@ -189,6 +192,7 @@ export function createAuthService(
         user,
       };
     },
+
     async authenticate(token: string) {
       const now = clock();
       if (tokenPattern.test(token)) {
@@ -204,6 +208,7 @@ export function createAuthService(
       if (!payload) return undefined;
       return store.resolveSession(tokenHash(payload.sid), now);
     },
+
     async refresh(refreshToken: string) {
       if (!accessSecret || !refreshSecret) throw new AuthenticationError();
       const now = clock();
@@ -237,6 +242,7 @@ export function createAuthService(
         user,
       };
     },
+
     async logout(token: string) {
       const now = clock();
       if (tokenPattern.test(token)) {
@@ -255,4 +261,5 @@ export function createAuthService(
     },
   };
 }
+
 export type AuthService = ReturnType<typeof createAuthService>;

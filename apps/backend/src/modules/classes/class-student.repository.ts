@@ -14,21 +14,34 @@ async function authorize(
   // Same class -> actor -> membership lock order as lab creation. Role and
   // membership cannot be revoked while an authorized enrollment is committing.
   const classroom = await db.query(
-    `SELECT class_id FROM leetkob.classes WHERE class_id=$1${lock ? " FOR KEY SHARE" : ""}`,
+    `SELECT class_id
+     FROM leetkob.classes
+     WHERE class_id = $1
+     ${lock ? "FOR KEY SHARE" : ""}`,
     [classId],
   );
   if (!classroom.rowCount) throw new ClassStudentError("class-not-found");
+
   const actor = await db.query<{ role: string }>(
-    `SELECT role FROM leetkob.users WHERE user_id=$1${lock ? " FOR SHARE" : ""}`,
+    `SELECT role
+     FROM leetkob.users
+     WHERE user_id = $1
+     ${lock ? "FOR SHARE" : ""}`,
     [actorId],
   );
   if (actor.rows[0]?.role !== "ta") throw new ClassStudentError("forbidden");
+
   const membership = await db.query(
-    `SELECT user_id FROM leetkob.class_memberships WHERE class_id=$1 AND user_id=$2${lock ? " FOR SHARE" : ""}`,
+    `SELECT user_id
+     FROM leetkob.class_memberships
+     WHERE class_id = $1
+       AND user_id = $2
+     ${lock ? "FOR SHARE" : ""}`,
     [classId, actorId],
   );
   if (!membership.rowCount) throw new ClassStudentError("forbidden");
 }
+
 export function createPostgresClassStudentStore(pool: Pool): ClassStudentStore {
   return {
     assertCanManage: (classId, actorId) =>
@@ -51,10 +64,20 @@ export function createPostgresClassStudentStore(pool: Pool): ClassStudentStore {
           full_name: string | null;
           created_at: Date;
         }>(
-          `SELECT u.user_id,u.email,u.user_code,u.full_name,m.created_at FROM leetkob.class_memberships m
-         JOIN leetkob.users u USING(user_id)
-         WHERE m.class_id=$1 AND u.role='student' AND u.email COLLATE "C" > $2
-         ORDER BY u.email COLLATE "C" LIMIT 51`,
+          `SELECT
+             u.user_id,
+             u.email,
+             u.user_code,
+             u.full_name,
+             m.created_at
+           FROM leetkob.class_memberships m
+             JOIN leetkob.users u USING (user_id)
+           WHERE m.class_id = $1
+             AND u.role = 'student'
+             AND u.email COLLATE "C" > $2
+           ORDER BY
+             u.email COLLATE "C"
+           LIMIT 51`,
           [classId, after ?? ""],
         );
         const items = result.rows.slice(0, 50).map((row) => ({
@@ -79,21 +102,36 @@ export function createPostgresClassStudentStore(pool: Pool): ClassStudentStore {
           full_name: string | null;
           role: string;
         }>(
-          "SELECT user_id,email,user_code,full_name,role FROM leetkob.users WHERE email=$1 FOR SHARE",
+          `SELECT
+             user_id,
+             email,
+             user_code,
+             full_name,
+             role
+           FROM leetkob.users
+           WHERE email = $1
+           FOR SHARE`,
           [email],
         );
         const user = target.rows[0];
         if (!user || user.role !== "student")
           throw new ClassStudentError("student-not-found");
         const inserted = await db.query<{ created_at: Date }>(
-          "INSERT INTO leetkob.class_memberships(class_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING created_at",
+          `INSERT INTO leetkob.class_memberships (class_id, user_id)
+           VALUES ($1, $2)
+           ON CONFLICT DO NOTHING
+           RETURNING created_at`,
           [classId, user.user_id],
         );
         const membership =
           inserted.rows[0] ??
           (
             await db.query<{ created_at: Date }>(
-              "SELECT created_at FROM leetkob.class_memberships WHERE class_id=$1 AND user_id=$2 FOR SHARE",
+              `SELECT created_at
+               FROM leetkob.class_memberships
+               WHERE class_id = $1
+                 AND user_id = $2
+               FOR SHARE`,
               [classId, user.user_id],
             )
           ).rows[0];

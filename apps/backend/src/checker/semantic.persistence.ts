@@ -12,6 +12,7 @@ export interface SemanticSnapshot {
   statement: string;
   report: SemanticReport;
 }
+
 function invalid(): never {
   throw new Error("Invalid semantic report.");
 }

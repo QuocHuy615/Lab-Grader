@@ -74,7 +74,11 @@ before(async () => {
     );
   }
   await admin.query(
-    "INSERT INTO leetkob.class_memberships(class_id, user_id) VALUES ('class-a', $1), ('class-b', $1), ('class-a', $2)",
+    `INSERT INTO leetkob.class_memberships (class_id, user_id)
+     VALUES
+       ('class-a', $1),
+       ('class-b', $1),
+       ('class-a', $2)`,
     [student1, student2],
   );
 
@@ -113,11 +117,14 @@ before(async () => {
     ],
   ]) {
     await admin.query(
-      "INSERT INTO leetkob.labs(lab_id, class_id, title, statement, opens_at, deadline, created_by) VALUES ($1, $2, $3, 'Solve', $4, $5, $6)",
+      `INSERT INTO
+         leetkob.labs (lab_id, class_id, title, statement, opens_at, deadline, created_by)
+       VALUES ($1, $2, $3, 'Solve', $4, $5, $6)`,
       [labId, classId, title, opensAt, deadline, ta],
     );
     await admin.query(
-      "INSERT INTO leetkob.test_cases(lab_id, position, input, expected_output) VALUES ($1, 1, 'SECRET_IN', 'SECRET_OUT')",
+      `INSERT INTO leetkob.test_cases (lab_id, position, input, expected_output)
+       VALUES ($1, 1, 'SECRET_IN', 'SECRET_OUT')`,
       [labId],
     );
   }
@@ -297,7 +304,9 @@ test("submission history respects isolation, counted-attempt rules, equal timest
 
   // Remove student1 from class-b -> lab-b submission disappears and ?labId=lab-b returns 404
   await admin.query(
-    "DELETE FROM leetkob.class_memberships WHERE class_id = 'class-b' AND user_id = $1",
+    `DELETE FROM leetkob.class_memberships
+     WHERE class_id = 'class-b'
+       AND user_id = $1`,
     [student1],
   );
   assert.equal((await get("/submissions?labId=lab-b")).response.status, 404);

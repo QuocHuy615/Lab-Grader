@@ -16,6 +16,7 @@ const supervisor = "/usr/local/bin/leetkob-limit";
 function failure(code: string) {
   return new Error(`Sandbox driver failed (${code}).`);
 }
+
 function isElf(artifact: Uint8Array) {
   return (
     artifact instanceof Uint8Array &&
@@ -27,6 +28,7 @@ function isElf(artifact: Uint8Array) {
     artifact[3] === 70
   );
 }
+
 interface ActiveContainer {
   policy: SandboxPolicy;
   abort: AbortController;
@@ -226,6 +228,7 @@ export function createDockerSandboxDriver(
         }
       });
     },
+
     async compile(
       policy: SandboxPolicy,
       source: string,
@@ -267,6 +270,7 @@ export function createDockerSandboxDriver(
         return { exitCode: 0, diagnosticBytes, artifact: binary.stdout };
       });
     },
+
     async run(
       policy: SandboxPolicy,
       artifact: Uint8Array,

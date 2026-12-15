@@ -9,6 +9,7 @@ import {
 function invalid(): never {
   throw new Error("Invalid constraint report.");
 }
+
 function object(v: unknown, keys: string[]): v is Record<string, unknown> {
   return (
     v !== null &&
@@ -18,6 +19,7 @@ function object(v: unknown, keys: string[]): v is Record<string, unknown> {
     keys.every((k) => Object.hasOwn(v, k))
   );
 }
+
 export function validateConstraintCheck(
   value: unknown,
   source: string,

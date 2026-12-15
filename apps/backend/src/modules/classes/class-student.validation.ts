@@ -14,6 +14,7 @@ export function emailAddress(value: unknown): string | undefined {
     return;
   return email;
 }
+
 export function classStudentPath(
   classId: string,
   rawUrl: string,
@@ -32,6 +33,7 @@ export function classStudentPath(
     throw new ClassStudentValidationError("Invalid email cursor.");
   return after ?? undefined;
 }
+
 export function enrollmentInput(value: unknown): string {
   if (
     !value ||

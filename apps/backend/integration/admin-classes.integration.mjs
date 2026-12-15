@@ -211,10 +211,19 @@ test("target role is rechecked and non-admin actors cannot assign", async () => 
 });
 test("failed insert rolls back and leaves connection reusable", async () => {
   await admin.query(
-    "CREATE FUNCTION leetkob.fail_admin_assignment() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic failure'; END $$",
+    `CREATE FUNCTION leetkob.fail_admin_assignment()
+     RETURNS trigger
+     LANGUAGE plpgsql
+     AS $$
+     BEGIN
+       RAISE EXCEPTION 'synthetic failure';
+     END
+     $$`,
   );
   await admin.query(
-    "CREATE TRIGGER fail_assignment BEFORE INSERT ON leetkob.class_memberships FOR EACH ROW EXECUTE FUNCTION leetkob.fail_admin_assignment()",
+    `CREATE TRIGGER fail_assignment
+     BEFORE INSERT ON leetkob.class_memberships FOR EACH ROW
+     EXECUTE FUNCTION leetkob.fail_admin_assignment ()`,
   );
   try {
     const r = await assign();
@@ -357,7 +366,8 @@ test("TA roster pagination returns every TA exactly once", async () => {
     assert.equal((await get("/admin/classes/class-b")).body.taCount, 51);
   } finally {
     await app.query(
-      "DELETE FROM leetkob.class_memberships WHERE user_id=ANY($1::uuid[])",
+      `DELETE FROM leetkob.class_memberships
+       WHERE user_id = ANY ($1::uuid[])`,
       [ids],
     );
     await app.query("DELETE FROM leetkob.users WHERE user_id=ANY($1::uuid[])", [

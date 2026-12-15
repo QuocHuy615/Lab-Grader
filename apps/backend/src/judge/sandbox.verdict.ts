@@ -19,6 +19,7 @@ function validateObservation(value: {
   )
     throw new TypeError("Invalid sandbox observation.");
 }
+
 function byteCount(value: number) {
   if (!Number.isSafeInteger(value) || value < 0)
     throw new TypeError("Invalid sandbox observation byte count.");
@@ -50,6 +51,7 @@ export function compareOutput(
       return false;
   }
 }
+
 export function mapRunVerdict(
   value: RunObservation,
   expected: Uint8Array,
@@ -68,6 +70,7 @@ export function mapRunVerdict(
     return "RE";
   return compareOutput(value.stdout, expected) ? "AC" : "WA";
 }
+
 export function readCompiledArtifact(
   value: CompileObservation,
 ): Uint8Array | undefined {

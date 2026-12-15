@@ -29,7 +29,10 @@ export function createCkeyProvider(options: {
           role: "system",
           // Some intermediary routes do not enforce response_format upstream.
           // State the same schema in the prompt; local validation remains strict.
-          content: `${instructions} Output exactly one raw JSON object, starting with { and ending with }. Do not wrap it in Markdown or code fences. Match this JSON schema: ${JSON.stringify(modelOutputSchema)}`,
+          content:
+            `${instructions} Output exactly one raw JSON object, starting with { and ` +
+            "ending with }. Do not wrap it in Markdown or code fences. Match this JSON " +
+            `schema: ${JSON.stringify(modelOutputSchema)}`,
         },
         { role: "user", content: JSON.stringify(input) },
       ],

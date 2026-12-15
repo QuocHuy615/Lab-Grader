@@ -19,9 +19,11 @@ function cancelled() {
   error.name = "AbortError";
   return error;
 }
+
 function assertActive(signal: AbortSignal) {
   if (signal.aborted) throw cancelled();
 }
+
 function validText(value: unknown, maximum: number): value is string {
   return (
     typeof value === "string" &&
@@ -30,6 +32,7 @@ function validText(value: unknown, maximum: number): value is string {
     Buffer.byteLength(value, "utf8") <= maximum
   );
 }
+
 function validatePayload(payload: JudgePayload) {
   if (
     !payload ||

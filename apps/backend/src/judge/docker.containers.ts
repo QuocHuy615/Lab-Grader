@@ -21,6 +21,7 @@ function ensure(result: DockerCommandResult, code: string) {
   if (result.exitCode !== 0) throw new DockerContainerError(code);
   return result.stdout.toString("utf8").trim();
 }
+
 function checkPolicy(policy: SandboxPolicy) {
   if (!namePattern.test(policy.name))
     throw new RangeError("Invalid sandbox container policy name.");
@@ -40,6 +41,7 @@ function checkPolicy(policy: SandboxPolicy) {
   )
     throw new RangeError("Invalid sandbox container policy.");
 }
+
 interface OwnedContainer {
   owner: string;
   pending: Promise<void>;
@@ -51,6 +53,7 @@ export interface ContainerScope {
   scope: string;
   now?: () => number;
 }
+
 export function createDockerContainers(
   cli: DockerCli = createDockerCli(),
   scope?: ContainerScope,
@@ -148,6 +151,7 @@ export function createDockerContainers(
         throw new DockerContainerError("invalid-image-id");
       return id;
     },
+
     async create(policy: SandboxPolicy, signal: AbortSignal) {
       checkPolicy(policy);
       if (signal.aborted) throw new DockerCommandError("aborted");

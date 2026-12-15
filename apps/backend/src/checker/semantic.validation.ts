@@ -12,6 +12,7 @@ export function unsure(
     explanation: "",
   };
 }
+
 export function validateModelDecision(
   value: unknown,
   constraintId: string,

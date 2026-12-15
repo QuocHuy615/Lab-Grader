@@ -55,14 +55,20 @@ export function createPostgresLabStore(pool: Pool): LabStore {
     async assertCanCreate(classId, actorId) {
       // The class lookup intentionally precedes the ownership check (404 vs 403).
       const classroom = await pool.query(
-        "SELECT class_id FROM leetkob.classes WHERE class_id = $1",
+        `SELECT class_id
+         FROM leetkob.classes
+         WHERE class_id = $1`,
         [classId],
       );
       if (classroom.rowCount === 0)
         throw new LabCreationError("class-not-found");
       const access = await pool.query(
-        `SELECT 1 FROM leetkob.users u JOIN leetkob.class_memberships m USING (user_id)
-         WHERE m.class_id = $1 AND u.user_id = $2 AND u.role = 'ta'`,
+        `SELECT 1
+         FROM leetkob.users u
+           JOIN leetkob.class_memberships m USING (user_id)
+         WHERE m.class_id = $1
+           AND u.user_id = $2
+           AND u.role = 'ta'`,
         [classId, actorId],
       );
       if (access.rowCount === 0) throw new LabCreationError("forbidden");
@@ -80,21 +86,30 @@ export async function createLab(
     // All authorization reads and inserts use this single transaction/client.
     // Lock in class -> user -> membership order. Keep these locks until COMMIT.
     const classroom = await client.query(
-      "SELECT class_id FROM leetkob.classes WHERE class_id = $1 FOR KEY SHARE",
+      `SELECT class_id
+       FROM leetkob.classes
+       WHERE class_id = $1
+       FOR KEY SHARE`,
       [input.classId],
     );
     if (classroom.rowCount === 0) throw new LabCreationError("class-not-found");
 
     // FOR SHARE, not KEY SHARE: role is a non-key column and must not change.
     const actor = await client.query<{ role: string }>(
-      "SELECT role FROM leetkob.users WHERE user_id = $1 FOR SHARE",
+      `SELECT role
+       FROM leetkob.users
+       WHERE user_id = $1
+       FOR SHARE`,
       [input.actorId],
     );
     if (actor.rows[0]?.role !== "ta") throw new LabCreationError("forbidden");
 
     const membership = await client.query(
-      `SELECT user_id FROM leetkob.class_memberships
-       WHERE class_id = $1 AND user_id = $2 FOR SHARE`,
+      `SELECT user_id
+       FROM leetkob.class_memberships
+       WHERE class_id = $1
+         AND user_id = $2
+       FOR SHARE`,
       [input.classId, input.actorId],
     );
     if (membership.rowCount === 0) throw new LabCreationError("forbidden");

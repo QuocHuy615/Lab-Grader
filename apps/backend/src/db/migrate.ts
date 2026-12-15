@@ -40,7 +40,12 @@ export async function migrate(
       applied_at timestamptz NOT NULL DEFAULT now()
     )`);
     const history = await client.query<{ name: string; checksum: string }>(
-      "SELECT name, checksum FROM public.schema_migrations ORDER BY name",
+      `SELECT
+         name,
+         checksum
+       FROM public.schema_migrations
+       ORDER BY
+         name`,
     );
     for (const row of history.rows) {
       const file = migrations.find((migration) => migration.name === row.name);

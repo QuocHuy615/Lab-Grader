@@ -5,15 +5,18 @@ export interface ClassStudent {
   fullName?: string | null;
   joinedAt: string;
 }
+
 export interface ClassStudentPage {
   items: ClassStudent[];
   nextCursor: string | null;
 }
+
 export interface EnrollmentResult {
   classId: string;
   student: ClassStudent;
   added: boolean;
 }
+
 export interface ClassStudentStore {
   assertCanManage(classId: string, actorId: string): Promise<void>;
   list(
@@ -38,4 +41,5 @@ export class ClassStudentError extends Error {
     super(messages[code]);
   }
 }
+
 export class ClassStudentValidationError extends Error {}

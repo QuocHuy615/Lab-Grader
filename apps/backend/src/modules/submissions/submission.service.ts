@@ -55,4 +55,5 @@ export function createSubmissionService(store: SubmissionStore | undefined) {
       ),
   };
 }
+
 export type SubmissionService = ReturnType<typeof createSubmissionService>;

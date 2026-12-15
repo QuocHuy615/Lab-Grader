@@ -23,6 +23,7 @@ export interface WorkerOptions {
   jobTimeoutMs?: number;
   pollMs?: number;
 }
+
 export type WorkerOutcome = "idle" | "completed" | "retry" | "lost" | "stopped";
 function settings(options: WorkerOptions) {
   const config = {
@@ -44,6 +45,7 @@ function settings(options: WorkerOptions) {
     throw new RangeError("Worker settings exceed allowed limits.");
   return config;
 }
+
 async function wait(ms: number, signal?: AbortSignal) {
   try {
     await delay(ms, undefined, { signal });
@@ -51,6 +53,7 @@ async function wait(ms: number, signal?: AbortSignal) {
     if (!signal?.aborted) throw error;
   }
 }
+
 export async function processNextJob(
   options: WorkerOptions,
 ): Promise<WorkerOutcome> {

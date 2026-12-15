@@ -2,11 +2,13 @@ export interface ConstraintText {
   constraintId: string;
   text: string;
 }
+
 export interface SyntaxFacts {
   references: { name: string; line: number; call: boolean }[];
   includes: { name: string; line: number }[];
   uncertainCalls: boolean;
 }
+
 export interface HardRuleDecision {
   constraintId: string;
   verdict: "pass" | "violation" | "unsure";
@@ -18,6 +20,7 @@ export interface HardRuleDecision {
     | "unresolved-call";
   evidence: { line: number; text: string }[];
 }
+
 export interface HardRuleReport {
   decisions: HardRuleDecision[];
   semantic: string[];
@@ -35,6 +38,7 @@ function exact(
     keys.every((key) => Object.hasOwn(value, key))
   );
 }
+
 function validFacts(value: unknown, lines: number): value is SyntaxFacts {
   if (
     !exact(value, ["references", "includes", "uncertainCalls"]) ||
@@ -66,9 +70,11 @@ function validFacts(value: unknown, lines: number): value is SyntaxFacts {
     )
   );
 }
+
 export function isBanConstraint(text: string) {
   return /^Do not (?:use|call)\b/.test(text.trim());
 }
+
 export function checkHardRules(
   source: string,
   constraints: readonly ConstraintText[],

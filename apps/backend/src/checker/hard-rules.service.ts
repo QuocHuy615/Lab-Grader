@@ -15,6 +15,7 @@ interface AnalyzerDriver {
   ): Promise<unknown>;
   remove(name: string): Promise<void>;
 }
+
 export function createHardRuleChecker(driver: AnalyzerDriver, imageId: string) {
   return async (
     source: string,

@@ -16,6 +16,7 @@ function classroom(c: ClassSummary): ClassSummary {
     labCount: c.labCount,
   };
 }
+
 function summary(l: LabSummary): LabSummary {
   return {
     labId: l.labId,
@@ -33,6 +34,7 @@ function summary(l: LabSummary): LabSummary {
     createdByMe: l.createdByMe,
   };
 }
+
 function detail(l: LabDetail): LabDetail {
   return {
     ...summary(l),
@@ -49,6 +51,7 @@ function detail(l: LabDetail): LabDetail {
     })),
   };
 }
+
 export function createCatalogService(store: CatalogStore) {
   return {
     async listClasses(actor: CatalogActor, after?: string) {

@@ -1,6 +1,7 @@
 import { createSandboxPolicy } from "../judge/sandbox.policy.js";
 import type { SandboxPolicy } from "../judge/sandbox.types.js";
 import { exactObject } from "./semantic.types.js";
+
 interface SourceDriver {
   create(policy: SandboxPolicy, signal: AbortSignal): Promise<void>;
   analyze(
@@ -11,6 +12,7 @@ interface SourceDriver {
   ): Promise<unknown>;
   remove(name: string): Promise<void>;
 }
+
 export function createSourcePreparer(driver: SourceDriver, imageId: string) {
   return async (
     source: string,

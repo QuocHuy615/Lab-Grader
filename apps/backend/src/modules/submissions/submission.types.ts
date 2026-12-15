@@ -1,4 +1,5 @@
 import type { JudgeResult } from "../../worker/worker.types.js";
+
 export interface SubmissionReceipt {
   submissionId: string;
   labId: string;
@@ -6,6 +7,7 @@ export interface SubmissionReceipt {
   status: "queued" | "running" | "completed" | "failed";
   submittedAt: string;
 }
+
 export interface PublishedGradeViolation {
   constraintId: string;
   constraintText: string;

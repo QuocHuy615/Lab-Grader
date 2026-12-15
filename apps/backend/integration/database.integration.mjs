@@ -118,8 +118,10 @@ async function seedClass() {
 
 async function insertLab(client, fixture, labId) {
   return client.query(
-    `INSERT INTO leetkob.labs (lab_id, class_id, created_by, title, statement, opens_at, deadline)
-     VALUES ($1, $2, $3, 'Synthetic lab', 'Print the input.', $4, $5) RETURNING *`,
+    `INSERT INTO
+       leetkob.labs (lab_id, class_id, created_by, title, statement, opens_at, deadline)
+     VALUES ($1, $2, $3, 'Synthetic lab', 'Print the input.', $4, $5)
+     RETURNING *`,
     [
       labId,
       fixture.classId,
@@ -187,7 +189,14 @@ test("application role can use tables but cannot manage schema or read migration
   const {
     rows: [role],
   } = await app.query(
-    "SELECT rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls FROM pg_roles WHERE rolname = current_user",
+    `SELECT
+       rolsuper,
+       rolcreatedb,
+       rolcreaterole,
+       rolreplication,
+       rolbypassrls
+     FROM pg_roles
+     WHERE rolname = current_user`,
   );
   assert.deepEqual(role, {
     rolsuper: false,
@@ -291,7 +300,13 @@ test("HTTP create-lab commits exact private data and survives API/pool recreatio
       tests: 2,
     });
     const stored = await app.query(
-      "SELECT input, expected_output FROM leetkob.test_cases WHERE lab_id = $1 ORDER BY position",
+      `SELECT
+         input,
+         expected_output
+       FROM leetkob.test_cases
+       WHERE lab_id = $1
+       ORDER BY
+         position`,
       [first.body.labId],
     );
     assert.deepEqual(
@@ -315,9 +330,12 @@ test("HTTP create-lab commits exact private data and survives API/pool recreatio
       assert.notEqual(second.body.labId, first.body.labId);
       assert.equal(
         (
-          await fresh.query("SELECT 1 FROM leetkob.labs WHERE lab_id = $1", [
-            first.body.labId,
-          ])
+          await fresh.query(
+            `SELECT 1
+           FROM leetkob.labs
+           WHERE lab_id = $1`,
+            [first.body.labId],
+          )
         ).rowCount,
         1,
       );
@@ -342,7 +360,9 @@ test("HTTP invalid bodies and unassigned TA fail before writes", async () => {
     input.constraints[0].deduction = 0.001;
     assert.equal((await http.post(input)).response.status, 400);
     await app.query(
-      "DELETE FROM leetkob.class_memberships WHERE class_id = $1 AND user_id = $2",
+      `DELETE FROM leetkob.class_memberships
+       WHERE class_id = $1
+         AND user_id = $2`,
       [fixture.classId, fixture.userId],
     );
     // Wrong media type must not win over a now-revoked assignment.
@@ -435,10 +455,23 @@ function creationError(code) {
 
 async function labCounts(classId) {
   const { rows } = await app.query(
-    `SELECT
-       (SELECT count(*)::int FROM leetkob.labs WHERE class_id = $1) AS labs,
-       (SELECT count(*)::int FROM leetkob.constraints c JOIN leetkob.labs l USING (lab_id) WHERE l.class_id = $1) AS constraints,
-       (SELECT count(*)::int FROM leetkob.test_cases t JOIN leetkob.labs l USING (lab_id) WHERE l.class_id = $1) AS tests`,
+    `SELECT (
+         SELECT count(*)::int
+         FROM leetkob.labs
+         WHERE class_id = $1
+       ) AS labs,
+       (
+         SELECT count(*)::int
+         FROM leetkob.constraints c
+           JOIN leetkob.labs l USING (lab_id)
+         WHERE l.class_id = $1
+       ) AS constraints,
+       (
+         SELECT count(*)::int
+         FROM leetkob.test_cases t
+           JOIN leetkob.labs l USING (lab_id)
+         WHERE l.class_id = $1
+       ) AS tests`,
     [classId],
   );
   return rows[0];
@@ -472,12 +505,22 @@ test("createLab commits the complete lab, ordered constraints and private tests"
     tests: 2,
   });
   const stored = await app.query(
-    "SELECT created_by FROM leetkob.labs WHERE lab_id = $1",
+    `SELECT created_by
+     FROM leetkob.labs
+     WHERE lab_id = $1`,
     [result.labId],
   );
   assert.equal(stored.rows[0].created_by, fixture.userId);
   const constraints = await app.query(
-    "SELECT constraint_id, position, text, deduction_units FROM leetkob.constraints WHERE lab_id = $1 ORDER BY position",
+    `SELECT
+       constraint_id,
+       position,
+       text,
+       deduction_units
+     FROM leetkob.constraints
+     WHERE lab_id = $1
+     ORDER BY
+       position`,
     [result.labId],
   );
   assert.deepEqual(constraints.rows, [
@@ -495,7 +538,13 @@ test("createLab commits the complete lab, ordered constraints and private tests"
     },
   ]);
   const tests = await app.query(
-    "SELECT input, expected_output FROM leetkob.test_cases WHERE lab_id = $1 ORDER BY position",
+    `SELECT
+       input,
+       expected_output
+     FROM leetkob.test_cases
+     WHERE lab_id = $1
+     ORDER BY
+       position`,
     [result.labId],
   );
   assert.deepEqual(
@@ -517,7 +566,10 @@ test("createLab treats SQL-looking text as data and repeated calls as new labs",
   assert.notEqual(first.labId, second.labId);
   assert.equal(second.title, input.title);
   const stored = await app.query(
-    "SELECT input FROM leetkob.test_cases WHERE lab_id = $1 AND position = 1",
+    `SELECT input
+     FROM leetkob.test_cases
+     WHERE lab_id = $1
+       AND position = 1`,
     [first.labId],
   );
   assert.equal(stored.rows[0].input, input.tests[0].input);
@@ -566,7 +618,9 @@ test("createLab rejects another class's TA, revoked membership and missing user"
     creationError("forbidden"),
   );
   await app.query(
-    "DELETE FROM leetkob.class_memberships WHERE class_id = $1 AND user_id = $2",
+    `DELETE FROM leetkob.class_memberships
+     WHERE class_id = $1
+       AND user_id = $2`,
     [fixture.classId, fixture.userId],
   );
   await assert.rejects(
@@ -639,7 +693,9 @@ for (const change of ["membership", "role", "class"]) {
       transactionOpen = true;
       if (change === "membership" || change === "class")
         await revoker.query(
-          "DELETE FROM leetkob.class_memberships WHERE class_id = $1 AND user_id = $2",
+          `DELETE FROM leetkob.class_memberships
+           WHERE class_id = $1
+             AND user_id = $2`,
           [fixture.classId, fixture.userId],
         );
       if (change === "role")
@@ -690,7 +746,9 @@ test("committed lab data is read from a fresh connection, with exact test text a
     assert.equal(result.rows[0].cpu_time_seconds, 1);
     assert.equal(result.rows[0].memory_limit_mb, 256);
     await client.query(
-      "INSERT INTO leetkob.constraints (lab_id, constraint_id, position, text, deduction_units) VALUES ($1, 'C1', 1, 'Use recursion.', 29)",
+      `INSERT INTO
+         leetkob.constraints (lab_id, constraint_id, position, text, deduction_units)
+       VALUES ($1, 'C1', 1, 'Use recursion.', 29)`,
       [labId],
     );
     // Deliberately insert in reverse order so retrieval must use stored positions.
@@ -704,7 +762,14 @@ test("committed lab data is read from a fresh connection, with exact test text a
   const fresh = createDatabasePool(appConnection);
   try {
     const { rows } = await fresh.query(
-      "SELECT position, input, expected_output FROM leetkob.test_cases WHERE lab_id = $1 ORDER BY position",
+      `SELECT
+         position,
+         input,
+         expected_output
+       FROM leetkob.test_cases
+       WHERE lab_id = $1
+       ORDER BY
+         position`,
       [labId],
     );
     assert.deepEqual(
@@ -716,7 +781,9 @@ test("committed lab data is read from a fresh connection, with exact test text a
       })),
     );
     const deduction = await fresh.query(
-      "SELECT deduction_units FROM leetkob.constraints WHERE lab_id = $1",
+      `SELECT deduction_units
+       FROM leetkob.constraints
+       WHERE lab_id = $1`,
       [labId],
     );
     assert.equal(deduction.rows[0].deduction_units, 29);
@@ -732,7 +799,9 @@ test("a test insert failure rolls back the lab and constraints together", async 
     withTransaction(app, async (client) => {
       await insertLab(client, fixture, labId);
       await client.query(
-        "INSERT INTO leetkob.constraints (lab_id, constraint_id, position, text, deduction_units) VALUES ($1, 'C1', 1, 'Use recursion.', 300)",
+        `INSERT INTO
+           leetkob.constraints (lab_id, constraint_id, position, text, deduction_units)
+         VALUES ($1, 'C1', 1, 'Use recursion.', 300)`,
         [labId],
       );
       for (let i = 0; i < 2; i++)
@@ -745,7 +814,9 @@ test("a test insert failure rolls back the lab and constraints together", async 
   );
   for (const table of ["labs", "constraints", "test_cases"]) {
     const result = await app.query(
-      `SELECT 1 FROM leetkob.${table} WHERE lab_id = $1`,
+      `SELECT 1
+       FROM leetkob.${table}
+       WHERE lab_id = $1`,
       [labId],
     );
     assert.equal(result.rowCount, 0, `${table} contains a partial insert`);
@@ -853,7 +924,9 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
     assert.equal(
       (
         await admin.query(
-          "SELECT 1 FROM public.schema_migrations WHERE name = '013_transaction_probe.sql'",
+          `SELECT 1
+           FROM public.schema_migrations
+           WHERE name = '013_transaction_probe.sql'`,
         )
       ).rowCount,
       0,
@@ -936,7 +1009,14 @@ test("seed creates five real hashed accounts in three classes and reruns without
     classes: 3,
   });
   const before = await app.query(
-    "SELECT email, role, password_hash FROM leetkob.users WHERE email = ANY($1::text[]) ORDER BY email",
+    `SELECT
+       email,
+       role,
+       password_hash
+     FROM leetkob.users
+     WHERE email = ANY ($1::text[])
+     ORDER BY
+       email`,
     [authCredentials.map((entry) => entry.email)],
   );
   assert.equal(before.rowCount, 5);
@@ -948,13 +1028,27 @@ test("seed creates five real hashed accounts in three classes and reruns without
   }
   await seedTestAccounts(app, authCredentials);
   const after = await app.query(
-    "SELECT email, role, password_hash FROM leetkob.users WHERE email = ANY($1::text[]) ORDER BY email",
+    `SELECT
+       email,
+       role,
+       password_hash
+     FROM leetkob.users
+     WHERE email = ANY ($1::text[])
+     ORDER BY
+       email`,
     [authCredentials.map((entry) => entry.email)],
   );
   assert.deepEqual(after.rows, before.rows);
   const memberships = await app.query(
-    `SELECT u.email, m.class_id FROM leetkob.class_memberships m
-    JOIN leetkob.users u USING(user_id) WHERE u.email = ANY($1::text[]) ORDER BY u.email, m.class_id`,
+    `SELECT
+       u.email,
+       m.class_id
+     FROM leetkob.class_memberships m
+       JOIN leetkob.users u USING (user_id)
+     WHERE u.email = ANY ($1::text[])
+     ORDER BY
+       u.email,
+       m.class_id`,
     [authCredentials.map((entry) => entry.email)],
   );
   assert.deepEqual(memberships.rows, [
@@ -976,7 +1070,9 @@ test("seed creates five real hashed accounts in three classes and reruns without
     /no account was reset/,
   );
   const final = await app.query(
-    "SELECT password_hash FROM leetkob.users WHERE email = 'admin@leetkob.test'",
+    `SELECT password_hash
+     FROM leetkob.users
+     WHERE email = 'admin@leetkob.test'`,
   );
   assert.equal(
     final.rows[0].password_hash,
@@ -994,7 +1090,9 @@ test("real login permits only the assigned TA to create labs and stores session 
       assert.equal(login.body.user.role, account.role);
       const token = login.body.token;
       const stored = await app.query(
-        "SELECT token_hash FROM leetkob.auth_sessions WHERE token_hash = $1",
+        `SELECT token_hash
+         FROM leetkob.auth_sessions
+         WHERE token_hash = $1`,
         [tokenHash(token)],
       );
       assert.equal(stored.rowCount, 1);
@@ -1145,7 +1243,11 @@ test("active sessions read fresh database role/membership instead of stale login
         [userId],
       );
       await app.query(
-        "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ('class-pa3-a', $1), ('class-pa3-c', $1) ON CONFLICT DO NOTHING",
+        `INSERT INTO leetkob.class_memberships (class_id, user_id)
+         VALUES
+           ('class-pa3-a', $1),
+           ('class-pa3-c', $1)
+         ON CONFLICT DO NOTHING`,
         [userId],
       );
     }
@@ -1186,8 +1288,17 @@ function submissionInput(
 }
 async function submissionCounts(labId) {
   const result = await app.query(
-    `SELECT (SELECT count(*)::integer FROM leetkob.submissions WHERE lab_id = $1) AS submissions,
-      (SELECT count(*)::integer FROM leetkob.judge_jobs j JOIN leetkob.submissions s USING(submission_id) WHERE s.lab_id = $1) AS jobs`,
+    `SELECT (
+         SELECT count(*)::integer
+         FROM leetkob.submissions
+         WHERE lab_id = $1
+       ) AS submissions,
+       (
+         SELECT count(*)::integer
+         FROM leetkob.judge_jobs j
+           JOIN leetkob.submissions s USING (submission_id)
+         WHERE s.lab_id = $1
+       ) AS jobs`,
     [labId],
   );
   return result.rows[0];
@@ -1270,7 +1381,9 @@ test("appeal storage enforces student ownership and enrollment, publication and 
   );
 
   await app.query(
-    "DELETE FROM leetkob.class_memberships WHERE class_id = $1 AND user_id = $2",
+    `DELETE FROM leetkob.class_memberships
+     WHERE class_id = $1
+       AND user_id = $2`,
     [fixture.classId, fixture.studentId],
   );
   assert.deepEqual(await store.create(input), { kind: "forbidden" });
@@ -1294,7 +1407,9 @@ test("appeal storage enforces student ownership and enrollment, publication and 
     createdAt: input.receivedAt.toISOString(),
   });
   const currentGrade = await app.query(
-    "SELECT final_score_units FROM leetkob.published_grades WHERE submission_id = $1",
+    `SELECT final_score_units
+     FROM leetkob.published_grades
+     WHERE submission_id = $1`,
     [submissionId],
   );
   assert.equal(currentGrade.rows[0].final_score_units, 700);
@@ -1367,7 +1482,9 @@ test("submission and unique durable job survive API/pool recreation without a wo
     assert.equal(response.status, 200);
     assert.deepEqual(await response.json(), receipt);
     const stored = await app.query(
-      "SELECT source FROM leetkob.submissions WHERE submission_id = $1",
+      `SELECT source
+       FROM leetkob.submissions
+       WHERE submission_id = $1`,
       [receipt.submissionId],
     );
     assert.equal(stored.rows[0].source, submissionInput(fixture).source);
@@ -1390,10 +1507,19 @@ test("job insert failure rolls back submission too", async () => {
   const fixture = await submissionFixture();
   // Deliberately fail the second insert in the isolated disposable test DB.
   await admin.query(
-    `CREATE FUNCTION leetkob.reject_test_job() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic queue failure'; END $$`,
+    `CREATE FUNCTION leetkob.reject_test_job()
+     RETURNS trigger
+     LANGUAGE plpgsql
+     AS $$
+     BEGIN
+       RAISE EXCEPTION 'synthetic queue failure';
+     END
+     $$`,
   );
   await admin.query(
-    "CREATE TRIGGER reject_test_job BEFORE INSERT ON leetkob.judge_jobs FOR EACH ROW EXECUTE FUNCTION leetkob.reject_test_job()",
+    `CREATE TRIGGER reject_test_job
+     BEFORE INSERT ON leetkob.judge_jobs FOR EACH ROW
+     EXECUTE FUNCTION leetkob.reject_test_job ()`,
   );
   try {
     await assert.rejects(
@@ -1484,7 +1610,15 @@ test("concurrent resubmissions each have one job and deterministic counted order
     jobs: 12,
   });
   const counted = await app.query(
-    "SELECT submission_id, submission_no FROM leetkob.submissions WHERE lab_id = $1 AND student_id = $2 ORDER BY submitted_at DESC, submission_no DESC",
+    `SELECT
+       submission_id,
+       submission_no
+     FROM leetkob.submissions
+     WHERE lab_id = $1
+       AND student_id = $2
+     ORDER BY
+       submitted_at DESC,
+       submission_no DESC`,
     [fixture.labId, fixture.studentId],
   );
   assert.equal(counted.rowCount, 12);
@@ -1497,7 +1631,13 @@ test("concurrent resubmissions each have one job and deterministic counted order
     receivedAt: new Date(input.receivedAt.getTime() + 1),
   });
   const later = await app.query(
-    "SELECT submission_id FROM leetkob.submissions WHERE lab_id = $1 ORDER BY submitted_at DESC, submission_no DESC LIMIT 1",
+    `SELECT submission_id
+     FROM leetkob.submissions
+     WHERE lab_id = $1
+     ORDER BY
+       submitted_at DESC,
+       submission_no DESC
+     LIMIT 1`,
     [fixture.labId],
   );
   assert.equal(later.rows[0].submission_id, newest.submissionId);
@@ -1566,7 +1706,10 @@ for (const change of ["membership", "role", "deadline"]) {
         );
       if (change === "deadline")
         await blocker.query(
-          "UPDATE leetkob.labs SET deadline = '2026-11-22T10:00:00.000Z' WHERE lab_id = $1",
+          `UPDATE leetkob.labs
+           SET
+             deadline = '2026-11-22T10:00:00.000Z'
+           WHERE lab_id = $1`,
           [fixture.labId],
         );
       const {

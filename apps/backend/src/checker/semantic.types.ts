@@ -1,21 +1,25 @@
 import type { ConstraintText } from "./hard-rules.js";
+
 export interface SemanticContext {
   statement: string;
   source: string;
   constraints: ConstraintText[];
   identities: string[];
 }
+
 export interface ModelRequest {
   statement: string;
   constraint: ConstraintText;
   code: { line: number; text: string }[];
 }
+
 export interface ModelMetadata {
   requestId: string | null;
   model: string | null;
   inputTokens: number | null;
   outputTokens: number | null;
 }
+
 export type SemanticReason =
   | "model-decision"
   | "model-unsure"
@@ -27,6 +31,7 @@ export type SemanticReason =
   | "privacy-blocked"
   | "preparation-failed"
   | "call-limit";
+
 export interface SemanticDecision {
   constraintId: string;
   verdict: "pass" | "violation" | "unsure";
@@ -34,6 +39,7 @@ export interface SemanticDecision {
   reason: SemanticReason;
   explanation: string;
 }
+
 export interface ModelCallLog {
   constraintId: string;
   input: ModelRequest;
@@ -41,10 +47,12 @@ export interface ModelCallLog {
   elapsedMs: number;
   outcome: SemanticReason;
 }
+
 export interface SemanticReport {
   decisions: SemanticDecision[];
   calls: ModelCallLog[];
 }
+
 export type ModelProvider = (
   request: ModelRequest,
   signal: AbortSignal,
@@ -53,6 +61,7 @@ export type ModelProvider = (
   value: unknown;
   metadata?: Partial<ModelMetadata>;
 }>;
+
 export function exactObject(
   value: unknown,
   keys: string[],

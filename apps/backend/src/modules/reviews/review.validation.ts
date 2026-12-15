@@ -38,7 +38,8 @@ export function validateReviewQueueQuery(
     return {
       ok: false,
       detail:
-        "page and pageSize must be positive safe integers; pageSize is at most 100 and page * pageSize must be safe.",
+        "page and pageSize must be positive safe integers; " +
+        "pageSize is at most 100 and page * pageSize must be safe.",
     };
   return { ok: true, query: { page, pageSize } };
 }

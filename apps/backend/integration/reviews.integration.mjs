@@ -85,15 +85,30 @@ before(async () => {
     [otherLab, "class-other", otherTa],
   ]) {
     await app.query(
-      "INSERT INTO leetkob.labs(lab_id,class_id,created_by,title,statement,opens_at,deadline) VALUES($1,$2,$3,'Review lab','Review fixture','2026-01-01','2099-01-01')",
+      `INSERT INTO
+         leetkob.labs (lab_id, class_id, created_by, title, statement, opens_at, deadline)
+       VALUES (
+           $1,
+           $2,
+           $3,
+           'Review lab',
+           'Review fixture',
+           '2026-01-01',
+           '2099-01-01'
+         )`,
       [id, cls, creator],
     );
     await app.query(
-      "INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units) VALUES($1,'C1',1,$2,300),($1,'C2',2,'Use recursion.',400)",
+      `INSERT INTO
+         leetkob.constraints (lab_id, constraint_id, position, text, deduction_units)
+       VALUES
+         ($1, 'C1', 1, $2, 300),
+         ($1, 'C2', 2, 'Use recursion.', 400)`,
       [id, "Do not call `std::sort`."],
     );
     await app.query(
-      "INSERT INTO leetkob.test_cases(lab_id,position,input,expected_output) VALUES($1,1,'private test','private expected')",
+      `INSERT INTO leetkob.test_cases (lab_id, position, input, expected_output)
+       VALUES ($1, 1, 'private test', 'private expected')`,
       [id],
     );
   }
@@ -116,7 +131,13 @@ before(async () => {
 beforeEach(async () => {
   assert.match(databaseName, /^leetkob_test_[a-f0-9]{24}$/);
   await admin.query(
-    "TRUNCATE leetkob.submission_appeals,leetkob.published_grades,leetkob.review_events,leetkob.review_decisions,leetkob.judge_results,leetkob.judge_jobs,leetkob.submissions RESTART IDENTITY",
+    `TRUNCATE leetkob.submission_appeals,
+     leetkob.published_grades,
+     leetkob.review_events,
+     leetkob.review_decisions,
+     leetkob.judge_results,
+     leetkob.judge_jobs,
+     leetkob.submissions RESTART IDENTITY`,
   );
 });
 after(async () => {
@@ -225,7 +246,9 @@ test("publish refuses an open lab even when no reviews are pending", async () =>
   assert.equal((await response.json()).type, "urn:leetkob:problem:conflict");
 
   const lab = await app.query(
-    "SELECT published_at FROM leetkob.labs WHERE lab_id=$1",
+    `SELECT published_at
+     FROM leetkob.labs
+     WHERE lab_id = $1`,
     [labId],
   );
   assert.equal(lab.rows[0].published_at, null);
@@ -241,12 +264,20 @@ test("publish waits for the last submitted attempt and skips enrolled students w
     receivedAt: new Date(Date.parse("2026-11-24T01:00:00Z") + sequence++),
   });
   await admin.query(
-    "UPDATE leetkob.labs SET deadline='2026-11-25T00:00:00Z' WHERE lab_id=$1",
+    `UPDATE leetkob.labs
+     SET
+       deadline = '2026-11-25T00:00:00Z'
+     WHERE lab_id = $1`,
     [labId],
   );
   t.after(() =>
     admin.query(
-      "UPDATE leetkob.labs SET deadline='2099-01-01', published_at=NULL, published_by=NULL WHERE lab_id=$1",
+      `UPDATE leetkob.labs
+       SET
+         deadline = '2099-01-01',
+         published_at = NULL,
+         published_by = NULL
+       WHERE lab_id = $1`,
       [labId],
     ),
   );
@@ -255,7 +286,13 @@ test("publish waits for the last submitted attempt and skips enrolled students w
   const readGrades = async () =>
     (
       await app.query(
-        "SELECT user_id, submission_id, final_score_units, verdict FROM leetkob.published_grades WHERE lab_id=$1",
+        `SELECT
+           user_id,
+           submission_id,
+           final_score_units,
+           verdict
+         FROM leetkob.published_grades
+         WHERE lab_id = $1`,
         [labId],
       )
     ).rows;
@@ -340,7 +377,9 @@ test("fresh role and assignment protect real list/detail/decisions", async () =>
   assert.equal((await get(`/labs/${otherLab}/review-queue`)).status, 403);
   assert.equal((await get("/labs/lab-missing/review-queue")).status, 404);
   await app.query(
-    "DELETE FROM leetkob.class_memberships WHERE class_id='class-review' AND user_id=$1",
+    `DELETE FROM leetkob.class_memberships
+     WHERE class_id = 'class-review'
+       AND user_id = $1`,
     [ta],
   );
   try {
@@ -393,7 +432,8 @@ test("pass sample is ceil(10 percent of pairs), stable on reads and pool restart
     const id = randomUUID();
     students.push(id);
     await app.query(
-      "INSERT INTO leetkob.users(user_id,email,password_hash,role) VALUES($1,$2,'unusable-fixture-hash','student')",
+      `INSERT INTO leetkob.users (user_id, email, password_hash, role)
+       VALUES ($1, $2, 'unusable-fixture-hash', 'student')`,
       [id, `${id}@example.test`],
     );
     await app.query(
@@ -421,7 +461,11 @@ test("pass sample is ceil(10 percent of pairs), stable on reads and pool restart
     await other.end();
   }
   const ids = await app.query(
-    "SELECT 'review-'||md5(jsonb_build_array(s.submission_id,c.constraint_id)::text) AS id FROM leetkob.submissions s JOIN leetkob.constraints c USING(lab_id) WHERE s.lab_id=$1",
+    `SELECT
+       'review-' || md5(jsonb_build_array(s.submission_id, c.constraint_id)::text) AS id
+     FROM leetkob.submissions s
+       JOIN leetkob.constraints c USING (lab_id)
+     WHERE s.lab_id = $1`,
     [labId],
   );
   const unsampled = ids.rows.find(
@@ -489,7 +533,10 @@ test("TA decisions are atomic, version fenced, auditable and never change model 
   );
   await assert.rejects(
     app.query(
-      "UPDATE leetkob.review_events SET reason='rewrite' WHERE review_id=$1",
+      `UPDATE leetkob.review_events
+       SET
+         reason = 'rewrite'
+       WHERE review_id = $1`,
       [d.reviewId],
     ),
     { code: "42501" },
@@ -580,10 +627,19 @@ test("failed audit insertion rolls back decision, version and queue completion",
       .items[0],
     d = await store.detail(labId, item.reviewId, ta);
   await admin.query(
-    `CREATE FUNCTION leetkob.reject_audit_fixture() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'PRIVATE_AUDIT_FAILURE'; END $$`,
+    `CREATE FUNCTION leetkob.reject_audit_fixture()
+     RETURNS trigger
+     LANGUAGE plpgsql
+     AS $$
+     BEGIN
+       RAISE EXCEPTION 'PRIVATE_AUDIT_FAILURE';
+     END
+     $$`,
   );
   await admin.query(
-    "CREATE TRIGGER reject_audit_fixture BEFORE INSERT ON leetkob.review_events FOR EACH ROW EXECUTE FUNCTION leetkob.reject_audit_fixture()",
+    `CREATE TRIGGER reject_audit_fixture
+     BEFORE INSERT ON leetkob.review_events FOR EACH ROW
+     EXECUTE FUNCTION leetkob.reject_audit_fixture ()`,
   );
   try {
     const response = await get(
@@ -621,7 +677,11 @@ test("constraint changes invalidate snapshots and fence an already open decision
     ).items.find((i) => i.constraintId === "C2"),
     d = await store.detail(labId, item.reviewId, ta);
   await app.query(
-    "UPDATE leetkob.constraints SET text='Use recursive calls.' WHERE lab_id=$1 AND constraint_id='C2'",
+    `UPDATE leetkob.constraints
+     SET
+       text = 'Use recursive calls.'
+     WHERE lab_id = $1
+       AND constraint_id = 'C2'`,
     [labId],
   );
   try {
@@ -641,7 +701,11 @@ test("constraint changes invalidate snapshots and fence an already open decision
     );
   } finally {
     await app.query(
-      "UPDATE leetkob.constraints SET text='Use recursion.' WHERE lab_id=$1 AND constraint_id='C2'",
+      `UPDATE leetkob.constraints
+       SET
+         text = 'Use recursion.'
+       WHERE lab_id = $1
+         AND constraint_id = 'C2'`,
       [labId],
     );
   }
