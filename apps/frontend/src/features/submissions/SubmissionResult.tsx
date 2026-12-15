@@ -112,6 +112,18 @@ export function PublishedGradeCard({ grade }: { grade: PublishedGradeView }) {
               </div>
               <p className="text-slate-700 m-0">{v.constraintText}</p>
               <p className="text-slate-500 m-0">Lý do TA: {v.reason}</p>
+              {v.evidence && v.evidence.length > 0 && (
+                <div className="text-slate-500 text-[11px] space-y-1">
+                  <span>Bằng chứng:</span>
+                  <ul className="list-disc list-inside m-0">
+                    {v.evidence.map((e, i) => (
+                      <li key={i}>
+                        Dòng {e.line}: <code>{e.text}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           ))}
         </div>

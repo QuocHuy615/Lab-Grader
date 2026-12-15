@@ -11,6 +11,7 @@ export interface PublishedGradeViolation {
   constraintText: string;
   deduction: number;
   reason: string;
+  evidence?: { line: number; text: string }[];
 }
 
 export interface PublishedGradeView {

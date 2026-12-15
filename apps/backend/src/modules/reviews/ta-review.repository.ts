@@ -365,8 +365,9 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
             constraint_text: string;
             deduction_units: number;
             reason: string;
+            evidence: unknown;
           }>(
-            `SELECT rd.constraint_id, c.text AS constraint_text, c.deduction_units, rd.reason
+            `SELECT rd.constraint_id, c.text AS constraint_text, c.deduction_units, rd.reason, rd.evidence
              FROM leetkob.review_decisions rd
              JOIN leetkob.constraints c
                ON c.lab_id = $1 AND c.constraint_id = rd.constraint_id
@@ -385,6 +386,12 @@ export function createPostgresReviewStore(pool: Pool): TaReviewStore {
             constraintText: v.constraint_text,
             deduction: v.deduction_units / 100,
             reason: v.reason,
+            evidence: Array.isArray(v.evidence)
+              ? v.evidence.map((e) => ({
+                  line: e.line,
+                  text: e.text,
+                }))
+              : [],
           }));
 
           await client.query(
