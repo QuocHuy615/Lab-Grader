@@ -346,6 +346,6 @@ Validation: All 114 PostgreSQL integration tests passed. The new test verifies t
 
 Tool: Codex.
 
-Changed: Added `validateAppealBody` to require exactly `constraintId` and `explanation`, trim the explanation, enforce its Unicode code-point limit, and report invalid input through the existing `SubmissionValidationError`.
+Changed: Added `validateAppealBody` to require exactly `constraintId` and `explanation`, trim the explanation, enforce its Unicode code-point limit, and report invalid input through the existing `SubmissionValidationError`. Split field names, constraint ID, explanation type, length and Unicode into separate checks with specific error messages.
 
 Validation: Direct checks passed for three valid and sixteen invalid bodies, including the 1000- and 1001-code-point emoji boundaries. Typecheck, validator lint and validator formatting passed. The unit and HTTP suite had 765 passing tests and 12 failures for the unwired appeal route. Repository-wide lint and formatting flagged the draft appeal controller, and formatting also flagged the existing `LoginPage.tsx`.

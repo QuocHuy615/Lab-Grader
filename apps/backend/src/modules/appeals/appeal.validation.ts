@@ -6,30 +6,43 @@ export function validateAppealBody(body: unknown): CreateAppealBody {
     throw new SubmissionValidationError("Expected an appeal object.");
   }
 
-  const fields = body as Record<string, unknown>;
-  const { constraintId, explanation } = fields;
+  const fieldNames = Object.keys(body);
   if (
-    Object.keys(fields).length !== 2 ||
-    !Object.hasOwn(fields, "constraintId") ||
-    !Object.hasOwn(fields, "explanation") ||
-    typeof constraintId !== "string" ||
-    !/^C[1-9][0-9]*$/.test(constraintId) ||
-    typeof explanation !== "string"
+    fieldNames.length !== 2 ||
+    !fieldNames.includes("constraintId") ||
+    !fieldNames.includes("explanation")
   ) {
     throw new SubmissionValidationError(
-      "Provide only constraintId and explanation with valid values.",
+      "Provide exactly constraintId and explanation.",
     );
   }
 
-  const trimmedExplanation = explanation.trim();
+  const { constraintId, explanation } = body as Record<string, unknown>;
   if (
-    trimmedExplanation.length === 0 ||
-    Array.from(trimmedExplanation).length > 1000 ||
-    trimmedExplanation.includes("\0") ||
-    /[\uD800-\uDFFF]/u.test(trimmedExplanation)
+    typeof constraintId !== "string" ||
+    !/^C[1-9][0-9]*$/.test(constraintId)
   ) {
+    throw new SubmissionValidationError("Use a constraint ID like C1 or C2.");
+  }
+
+  if (typeof explanation !== "string") {
+    throw new SubmissionValidationError("Explanation must be text.");
+  }
+
+  const trimmedExplanation = explanation.trim();
+  // Count Unicode code points so that a single emoji counts as one.
+  const characterCount = Array.from(trimmedExplanation).length;
+  if (characterCount < 1 || characterCount > 1000) {
     throw new SubmissionValidationError(
-      "Explanation must contain 1 to 1000 Unicode characters without NUL or unpaired surrogates.",
+      "Explanation must contain 1 to 1000 Unicode characters.",
+    );
+  }
+
+  const containsNul = trimmedExplanation.includes("\0");
+  const hasUnpairedSurrogate = /[\uD800-\uDFFF]/u.test(trimmedExplanation);
+  if (containsNul || hasUnpairedSurrogate) {
+    throw new SubmissionValidationError(
+      "Explanation must contain valid Unicode text without NUL characters.",
     );
   }
 
