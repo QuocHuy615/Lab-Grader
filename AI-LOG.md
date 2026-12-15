@@ -349,3 +349,11 @@ Tool: Codex.
 Changed: Added `validateAppealBody` to require exactly `constraintId` and `explanation`, trim the explanation, enforce its Unicode code-point limit, and report invalid input through the existing `SubmissionValidationError`. Split field names, constraint ID, explanation type, length and Unicode into separate checks with specific error messages.
 
 Validation: Direct checks passed for three valid and sixteen invalid bodies, including the 1000- and 1001-code-point emoji boundaries. Typecheck, validator lint and validator formatting passed. The unit and HTTP suite had 765 passing tests and 12 failures for the unwired appeal route. Repository-wide lint and formatting flagged the draft appeal controller, and formatting also flagged the existing `LoginPage.tsx`.
+
+## 2026-12-15 — Appeal handler and publication query readability
+
+Tool: Codex.
+
+Changed: Formatted the appeal controller and submission routes into separate request, repository and response blocks. Reused one clock in the submission router. Broke the appeal and publication SQL into clauses and split the shared TA review query into visibly separate CTEs.
+
+Validation: Compared SQL token sequences for 30 expressions against the prior versions. All 777 unit and HTTP tests and 114 PostgreSQL tests passed, along with lint, typecheck and formatting for the changed files. The repository-wide formatting check still flagged `LoginPage.tsx`.

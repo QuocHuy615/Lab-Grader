@@ -13,6 +13,7 @@ async function checkCanCreate(
   input: CreateAppealInput,
 ): Promise<AppealFailureKind | undefined> {
   const { submissionId, actorId, constraintId } = input;
+
   const {
     rows: [submission],
   } = await client.query<{ lab_id: string }>(
@@ -29,10 +30,11 @@ async function checkCanCreate(
   } = await client.query<{ published_at: Date | null }>(
     `SELECT l.published_at
      FROM leetkob.labs l
-     JOIN leetkob.users u ON u.user_id = $2
+     JOIN leetkob.users u
+       ON u.user_id = $2
      JOIN leetkob.class_memberships m
        ON m.class_id = l.class_id
-      AND m.user_id = u.user_id
+       AND m.user_id = u.user_id
      WHERE l.lab_id = $1
        AND u.role = 'student'
      FOR SHARE OF l, u, m`,
@@ -47,15 +49,17 @@ async function checkCanCreate(
     !Number.isFinite(receivedAt) ||
     receivedAt < publishedAt ||
     receivedAt >= publishedAt + appealWindowMs
-  )
+  ) {
     return "conflict";
+  }
 
   const {
     rows: [grade],
   } = await client.query<{ has_deduction: boolean }>(
-    `SELECT violations @> jsonb_build_array(
-       jsonb_build_object('constraintId', $4::text)
-     ) AS has_deduction
+    `SELECT
+       violations @> jsonb_build_array(
+         jsonb_build_object('constraintId', $4::text)
+       ) AS has_deduction
      FROM leetkob.published_grades
      WHERE lab_id = $1
        AND user_id = $2
@@ -73,6 +77,7 @@ async function checkCanCreate(
     [submissionId, constraintId],
   );
   if (existing.rows.length > 0) return "conflict";
+
   return grade.has_deduction ? undefined : "not-found";
 }
 
@@ -94,11 +99,21 @@ export function createPostgresAppealStore(pool: Pool): AppealStore {
           created_at: Date;
         }>(
           `INSERT INTO leetkob.submission_appeals (
-             submission_id, constraint_id, explanation, created_at
+             submission_id,
+             constraint_id,
+             explanation,
+             created_at
            )
            VALUES ($1, $2, $3, $4)
-           ON CONFLICT (submission_id, constraint_id) DO NOTHING
-           RETURNING appeal_id, submission_id, constraint_id, explanation, status, created_at`,
+           ON CONFLICT (submission_id, constraint_id)
+           DO NOTHING
+           RETURNING
+             appeal_id,
+             submission_id,
+             constraint_id,
+             explanation,
+             status,
+             created_at`,
           [
             input.submissionId,
             input.constraintId,
@@ -107,6 +122,7 @@ export function createPostgresAppealStore(pool: Pool): AppealStore {
           ],
         );
         if (!appeal) return { kind: "conflict" };
+
         return {
           kind: "created",
           appeal: {
