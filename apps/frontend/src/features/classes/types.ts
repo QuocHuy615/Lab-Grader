@@ -5,6 +5,7 @@ export interface ClassStudent {
   fullName?: string | null;
   joinedAt: string;
 }
+
 export interface EnrollmentResult {
   classId: string;
   student: ClassStudent;

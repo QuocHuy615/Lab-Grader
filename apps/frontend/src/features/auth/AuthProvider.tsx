@@ -143,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setRestoreError("");
       return normalized;
     },
+
     async logout() {
       const active = current.current;
       if (!active) {

@@ -7,6 +7,13 @@ import type {
 } from "@/features/reviews/types";
 import axiosInstance from "@/services";
 
+function reviewEndpoint(labId: string, reviewId: string) {
+  const labPath = `${API_ROUTE.LABS.DETAIL.API}/${encodeURIComponent(labId)}`;
+  const reviewPath = `${API_ROUTE.REVIEWS.LIST.API}/${encodeURIComponent(reviewId)}`;
+
+  return labPath + reviewPath;
+}
+
 export function fetchReviewQueue(
   labId: string,
   page = 1,
@@ -31,7 +38,7 @@ export function fetchReview(
   signal?: AbortSignal,
 ): Promise<ReviewDetail> {
   return axiosInstance.get<ReviewDetail, ReviewDetail>(
-    `${API_ROUTE.LABS.DETAIL.API}/${encodeURIComponent(labId)}${API_ROUTE.REVIEWS.LIST.API}/${encodeURIComponent(reviewId)}`,
+    reviewEndpoint(labId, reviewId),
     { signal },
   );
 }
@@ -42,7 +49,7 @@ export function saveReview(
   input: ReviewDecisionInput,
 ): Promise<ReviewDetail> {
   return axiosInstance.post<ReviewDetail, ReviewDetail>(
-    `${API_ROUTE.LABS.DETAIL.API}/${encodeURIComponent(labId)}${API_ROUTE.REVIEWS.LIST.API}/${encodeURIComponent(reviewId)}${API_ROUTE.REVIEWS.DECISION.API}`,
+    reviewEndpoint(labId, reviewId) + API_ROUTE.REVIEWS.DECISION.API,
     input,
   );
 }

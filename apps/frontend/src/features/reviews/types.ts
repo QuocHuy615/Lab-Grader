@@ -24,10 +24,12 @@ export interface ReviewQueue {
     nextPage: number | null;
   };
 }
+
 export interface Evidence {
   line: number;
   text: string;
 }
+
 export interface Decision {
   verdict: "pass" | "violation";
   evidence: Evidence[];
@@ -35,6 +37,7 @@ export interface Decision {
   actorId: string;
   decidedAt: string;
 }
+
 export interface ReviewDetail {
   reviewId: string;
   submissionId: string;
@@ -55,6 +58,7 @@ export interface ReviewDetail {
   decision: Decision | null;
   history: { version: number; previousVerdict: string; decision: Decision }[];
 }
+
 export interface PublishLabResult {
   labId: string;
   publishedAt: string;
@@ -69,6 +73,7 @@ export interface ReviewDecisionInput {
   expectedVersion: number;
   expectedRevision: string;
 }
+
 export interface ReviewList {
   labId: string;
   items: (Omit<ReviewQueue["items"][number], "status"> & {

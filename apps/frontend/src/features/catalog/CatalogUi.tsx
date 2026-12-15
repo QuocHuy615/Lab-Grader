@@ -43,6 +43,7 @@ export function CatalogGate({
     );
   return children(session.token, session.user.role);
 }
+
 export function apiErrorMessage(error: unknown) {
   return error instanceof ApiError && error.status === 404
     ? "Không tìm thấy nội dung hoặc bạn không còn quyền truy cập."
@@ -50,6 +51,7 @@ export function apiErrorMessage(error: unknown) {
       ? error.message
       : "Không tải được dữ liệu. Hãy kiểm tra kết nối và thử lại.";
 }
+
 export function ReadState({
   loading,
   error,
@@ -73,6 +75,7 @@ export function ReadState({
     </>
   );
 }
+
 export function MoreButton({
   next,
   loading,
@@ -87,7 +90,11 @@ export function MoreButton({
   return next && !error ? (
     <div className="flex justify-center pt-2">
       <button
-        className="inline-flex items-center gap-2 px-5 py-2.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs transition-colors cursor-pointer"
+        className={
+          "inline-flex items-center gap-2 px-5 py-2.5 rounded-md border " +
+          "border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold " +
+          "text-slate-700 shadow-xs transition-colors cursor-pointer"
+        }
         type="button"
         disabled={loading}
         onClick={loadMore}
@@ -108,41 +115,71 @@ export const availabilityLabels = {
 export function dateTime(value: string) {
   return new Date(value).toLocaleString("vi-VN");
 }
+
 export function LabCards({ items }: { items: LabSummary[] }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {items.map((lab) => (
         <article
           key={lab.labId}
-          className="bg-white rounded-lg border border-slate-200/90 shadow-xs hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between p-6 group hover:-translate-y-0.5"
+          className={
+            "bg-white rounded-lg border border-slate-200/90 shadow-xs hover:shadow-md " +
+            "hover:border-slate-300 transition-all duration-200 flex flex-col " +
+            "justify-between p-6 group hover:-translate-y-0.5"
+          }
         >
           <div>
             <div className="flex items-center justify-between gap-2 mb-3.5">
               {lab.availability === "open" ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                <span
+                  className={
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-semibold " +
+                    "bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"
+                  }
+                >
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 animate-pulse" />
                   Đang nhận bài
                 </span>
               ) : lab.availability === "closed" ? (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap">
+                <span
+                  className={
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium " +
+                    "bg-slate-100 text-slate-600 border border-slate-200 whitespace-nowrap"
+                  }
+                >
                   <Clock className="w-3 h-3 text-slate-400 shrink-0" />
                   Đã hết hạn
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+                <span
+                  className={
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium " +
+                    "bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap"
+                  }
+                >
                   <Calendar className="w-3 h-3 text-amber-500 shrink-0" />
                   Chưa mở
                 </span>
               )}
               {lab.createdByMe && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded whitespace-nowrap">
+                <span
+                  className={
+                    "inline-flex items-center gap-1 text-[11px] font-medium text-slate-500 " +
+                    "bg-slate-50 border border-slate-200 px-2 py-0.5 rounded whitespace-nowrap"
+                  }
+                >
                   <UserCheck className="w-3 h-3 text-emerald-600" />
                   Bạn tạo
                 </span>
               )}
             </div>
 
-            <h2 className="text-base font-bold text-slate-900 group-hover:text-emerald-700 transition-colors line-clamp-2 leading-snug m-0">
+            <h2
+              className={
+                "text-base font-bold text-slate-900 group-hover:text-emerald-700 " +
+                "transition-colors line-clamp-2 leading-snug m-0"
+              }
+            >
               <Link to={`/labs/${encodeURIComponent(lab.labId)}`}>
                 {lab.title}
               </Link>
@@ -158,7 +195,12 @@ export function LabCards({ items }: { items: LabSummary[] }) {
               </Link>
             </div>
 
-            <div className="bg-slate-50/80 rounded-md p-3 border border-slate-100 text-xs text-slate-600 space-y-2 mb-5">
+            <div
+              className={
+                "bg-slate-50/80 rounded-md p-3 border border-slate-100 text-xs " +
+                "text-slate-600 space-y-2 mb-5"
+              }
+            >
               <div className="flex items-center justify-between">
                 <span className="text-slate-400 flex items-center gap-1 text-[11px]">
                   <Calendar className="w-3 h-3 text-slate-400" /> Mở:
@@ -192,13 +234,19 @@ export function LabCards({ items }: { items: LabSummary[] }) {
 
           <div>
             <Link
-              className={`w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-md text-xs font-semibold shadow-xs transition-all cursor-pointer ${
-                lab.availability === "open"
-                  ? "bg-emerald-600 hover:bg-emerald-700 !bg-emerald-600 hover:!bg-emerald-700 !text-white shadow-emerald-700/10"
-                  : lab.availability === "closed"
-                    ? "bg-slate-700 hover:bg-slate-800 !bg-slate-700 hover:!bg-slate-800 !text-white"
-                    : "bg-slate-100 hover:bg-slate-200 !bg-slate-100 hover:!bg-slate-200 !text-slate-800 border border-slate-300"
-              }`}
+              className={
+                "w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 " +
+                "rounded-md text-xs font-semibold shadow-xs transition-all cursor-pointer " +
+                `${
+                  lab.availability === "open"
+                    ? "bg-emerald-600 hover:bg-emerald-700 !bg-emerald-600 " +
+                      "hover:!bg-emerald-700 !text-white shadow-emerald-700/10"
+                    : lab.availability === "closed"
+                      ? "bg-slate-700 hover:bg-slate-800 !bg-slate-700 hover:!bg-slate-800 !text-white"
+                      : "bg-slate-100 hover:bg-slate-200 !bg-slate-100 " +
+                        "hover:!bg-slate-200 !text-slate-800 border border-slate-300"
+                }`
+              }
               style={{
                 color: lab.availability === "upcoming" ? "#1e293b" : "#ffffff",
               }}

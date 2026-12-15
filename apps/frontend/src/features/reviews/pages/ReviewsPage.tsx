@@ -62,6 +62,7 @@ function message(error: unknown) {
     ? error.message
     : "Không thực hiện được yêu cầu.";
 }
+
 export function ReviewsPage() {
   const { session } = useAuth();
   const [params] = useSearchParams();
@@ -154,7 +155,11 @@ export function ReviewDetailPage() {
       <div>
         <Link
           to={`/reviews/${encodeURIComponent(labId)}`}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 transition-colors bg-white px-3.5 py-2 rounded-lg border border-slate-200 shadow-xs"
+          className={
+            "inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 " +
+            "hover:text-emerald-700 transition-colors bg-white px-3.5 py-2 rounded-lg " +
+            "border border-slate-200 shadow-xs"
+          }
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Quay lại danh sách bài nộp của lab</span>
@@ -228,7 +233,12 @@ function ReviewLabListWorkspace({ token }: { token: string }) {
 
       {/* VIEW 1: BẢNG DANH SÁCH CÁC BÀI LAB CẦN DUYỆT */}
       <div className="space-y-6">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-lg border border-slate-200 shadow-xs">
+        <div
+          className={
+            "flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white " +
+            "p-6 rounded-lg border border-slate-200 shadow-xs"
+          }
+        >
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2 m-0">
               <Layers className="w-5 h-5 text-emerald-600" />
@@ -240,14 +250,23 @@ function ReviewLabListWorkspace({ token }: { token: string }) {
             </p>
           </div>
           <div className="w-full md:w-72 relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search
+              className={
+                "w-4 h-4 text-slate-400 absolute left-3 top-1/2 " +
+                "-translate-y-1/2 pointer-events-none"
+              }
+            />
             <input
               type="text"
               value={labSearch}
               onChange={(e) => setLabSearch(e.target.value)}
               placeholder="Tìm bài lab hoặc lớp..."
               style={{ paddingLeft: "36px" }}
-              className="w-full pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+              className={
+                "w-full pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-md " +
+                "focus:bg-white focus:outline-none focus:border-emerald-600 " +
+                "transition-colors"
+              }
             />
           </div>
         </div>
@@ -255,7 +274,12 @@ function ReviewLabListWorkspace({ token }: { token: string }) {
         <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-700">
-              <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+              <thead
+                className={
+                  "bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase " +
+                  "tracking-wider border-b border-slate-200"
+                }
+              >
                 <tr>
                   <th scope="col" className="px-6 py-3.5 whitespace-nowrap">
                     Tiêu đề bài tập
@@ -309,12 +333,22 @@ function ReviewLabListWorkspace({ token }: { token: string }) {
                       className="hover:bg-slate-50/90 cursor-pointer transition-colors group"
                     >
                       <td className="px-6 py-4">
-                        <div className="font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                        <div
+                          className={
+                            "font-semibold text-slate-900 group-hover:text-emerald-700 " +
+                            "transition-colors"
+                          }
+                        >
                           {item.title}
                         </div>
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-700 whitespace-nowrap">
+                        <span
+                          className={
+                            "inline-flex items-center px-2.5 py-0.5 rounded text-xs font-medium " +
+                            "bg-slate-100 text-slate-700 whitespace-nowrap"
+                          }
+                        >
                           {item.className}
                         </span>
                       </td>
@@ -325,16 +359,31 @@ function ReviewLabListWorkspace({ token }: { token: string }) {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {item.availability === "open" ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                          <span
+                            className={
+                              "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium " +
+                              "bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"
+                            }
+                          >
                             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                             Đang mở
                           </span>
                         ) : item.availability === "closed" ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600 whitespace-nowrap">
+                          <span
+                            className={
+                              "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium " +
+                              "bg-slate-100 text-slate-600 whitespace-nowrap"
+                            }
+                          >
                             Đã đóng
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+                          <span
+                            className={
+                              "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded text-xs font-medium " +
+                              "bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap"
+                            }
+                          >
                             Sắp mở
                           </span>
                         )}
@@ -346,7 +395,11 @@ function ReviewLabListWorkspace({ token }: { token: string }) {
                             e.stopPropagation();
                             openLab(item.labId);
                           }}
-                          className="inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                          className={
+                            "inline-flex items-center gap-1 text-xs font-semibold px-3 py-1.5 " +
+                            "rounded-md bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs " +
+                            "transition-colors cursor-pointer whitespace-nowrap"
+                          }
                         >
                           <span>Duyệt lab</span>
                           <ChevronRight className="w-3.5 h-3.5 shrink-0" />
@@ -361,7 +414,12 @@ function ReviewLabListWorkspace({ token }: { token: string }) {
         </div>
 
         {/* Quick open by ID fallback */}
-        <div className="bg-white p-5 rounded-lg border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div
+          className={
+            "bg-white p-5 rounded-lg border border-slate-200 flex flex-col sm:flex-row " +
+            "items-center justify-between gap-4"
+          }
+        >
           <span className="text-xs text-slate-500">
             Hoặc nhập trực tiếp mã định danh bài lab để mở nhanh hàng đợi:
           </span>
@@ -374,12 +432,19 @@ function ReviewLabListWorkspace({ token }: { token: string }) {
               onChange={(e) => setLab(e.target.value)}
               placeholder="lab-..."
               required
-              className="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md w-full sm:w-48 focus:bg-white focus:outline-none focus:border-emerald-600 font-mono"
+              className={
+                "px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md w-full " +
+                "sm:w-48 focus:bg-white focus:outline-none focus:border-emerald-600 " +
+                "font-mono"
+              }
             />
             <button
               type="submit"
               disabled={busy || !lab.trim()}
-              className="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-white hover:bg-slate-900 transition-colors whitespace-nowrap cursor-pointer"
+              className={
+                "px-3.5 py-1.5 text-xs font-semibold rounded-md bg-slate-800 text-white " +
+                "hover:bg-slate-900 transition-colors whitespace-nowrap cursor-pointer"
+              }
             >
               Mở lab
             </button>
@@ -482,16 +547,30 @@ function LabReviewQueueWorkspace({
         <div className="bg-white p-6 rounded-lg border border-slate-200 shadow-xs">
           <Link
             to="/reviews"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 transition-colors mb-4 cursor-pointer bg-slate-50 hover:bg-slate-100 px-3 py-1.5 rounded-md border border-slate-200"
+            className={
+              "inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 " +
+              "hover:text-emerald-700 transition-colors mb-4 cursor-pointer bg-slate-50 " +
+              "hover:bg-slate-100 px-3 py-1.5 rounded-md border border-slate-200"
+            }
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Quay lại danh sách tất cả bài lab</span>
           </Link>
 
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4">
+          <div
+            className={
+              "flex flex-col md:flex-row md:items-center justify-between " +
+              "gap-4 border-b border-slate-100 pb-4"
+            }
+          >
             <div>
               <div className="flex items-center gap-2 mb-1 flex-wrap">
-                <span className="font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100">
+                <span
+                  className={
+                    "font-mono text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 " +
+                    "rounded border border-emerald-100"
+                  }
+                >
                   {activeLab}
                 </span>
                 {currentLab && (
@@ -507,7 +586,12 @@ function LabReviewQueueWorkspace({
 
             <div className="flex items-center gap-2 flex-wrap">
               {currentLab?.publishedAt ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
+                <span
+                  className={
+                    "inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-emerald-50 border " +
+                    "border-emerald-200 text-xs font-semibold text-emerald-700"
+                  }
+                >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>
                     Đã công bố điểm (
@@ -535,7 +619,12 @@ function LabReviewQueueWorkspace({
                       });
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={
+                    "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 " +
+                    "hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs " +
+                    "transition-colors cursor-pointer disabled:opacity-50 " +
+                    "disabled:cursor-not-allowed"
+                  }
                 >
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>
@@ -606,7 +695,12 @@ function LabReviewQueueWorkspace({
 
         {/* Submissions & Constraints Table */}
         <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
-          <div className="p-4 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div
+            className={
+              "p-4 border-b border-slate-200 flex flex-col lg:flex-row " +
+              "lg:items-center justify-between gap-3"
+            }
+          >
             <div className="text-sm font-semibold text-slate-800">
               {all ? "Toàn bộ bài nộp" : "Danh sách bài nộp cần thẩm định"}
               <span className="ml-2 text-xs font-normal text-slate-500">
@@ -646,7 +740,11 @@ function LabReviewQueueWorkspace({
                 onClick={() =>
                   void load(activeLab, queue?.pagination.page ?? 1, all, false)
                 }
-                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 transition-colors cursor-pointer"
+                className={
+                  "inline-flex items-center gap-1.5 px-3 py-2 rounded-md border " +
+                  "border-slate-200 bg-white hover:bg-slate-50 text-xs font-medium " +
+                  "text-slate-700 transition-colors cursor-pointer"
+                }
                 title="Tải lại dữ liệu"
               >
                 <RotateCcw
@@ -656,14 +754,23 @@ function LabReviewQueueWorkspace({
               </button>
 
               <div className="w-full sm:w-64 relative">
-                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <Search
+                  className={
+                    "w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 " +
+                    "-translate-y-1/2 pointer-events-none"
+                  }
+                />
                 <input
                   type="text"
                   value={submissionSearch}
                   onChange={(e) => setSubmissionSearch(e.target.value)}
                   placeholder="Lọc mã bài nộp, tiêu chí..."
                   style={{ paddingLeft: "32px" }}
-                  className="w-full pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+                  className={
+                    "w-full pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md " +
+                    "focus:bg-white focus:outline-none focus:border-emerald-600 " +
+                    "transition-colors"
+                  }
                 />
               </div>
             </div>
@@ -671,7 +778,12 @@ function LabReviewQueueWorkspace({
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-700">
-              <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+              <thead
+                className={
+                  "bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase " +
+                  "tracking-wider border-b border-slate-200"
+                }
+              >
                 <tr>
                   <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                     Mã bài nộp
@@ -739,7 +851,11 @@ function LabReviewQueueWorkspace({
                       >
                         <td className="px-5 py-3.5 font-mono text-xs whitespace-nowrap">
                           <span
-                            className="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 px-2.5 py-1 rounded text-slate-700 font-semibold transition-colors"
+                            className={
+                              "inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200/80 border " +
+                              "border-slate-200 px-2.5 py-1 rounded text-slate-700 font-semibold " +
+                              "transition-colors"
+                            }
                             title={`Mã bài nộp: ${item.submissionId} (Chế độ chấm ẩn danh)`}
                           >
                             <span className="text-slate-400 font-normal">
@@ -752,7 +868,12 @@ function LabReviewQueueWorkspace({
                           {new Date(item.submittedAt).toLocaleString("vi-VN")}
                         </td>
                         <td className="px-5 py-3.5">
-                          <div className="font-semibold text-slate-900 group-hover:text-emerald-700 transition-colors">
+                          <div
+                            className={
+                              "font-semibold text-slate-900 group-hover:text-emerald-700 " +
+                              "transition-colors"
+                            }
+                          >
                             {item.constraintId ?? "Ràng buộc"}
                           </div>
                           <div className="text-xs text-slate-500 line-clamp-1 max-w-xs">
@@ -761,17 +882,32 @@ function LabReviewQueueWorkspace({
                         </td>
                         <td className="px-5 py-3.5 whitespace-nowrap">
                           {item.verdict === "violation" ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap">
+                            <span
+                              className={
+                                "inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold " +
+                                "bg-rose-50 text-rose-700 border border-rose-200 whitespace-nowrap"
+                              }
+                            >
                               <AlertTriangle className="w-3 h-3" />
                               Vi phạm
                             </span>
                           ) : item.verdict === "pass" ? (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                            <span
+                              className={
+                                "inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold " +
+                                "bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap"
+                              }
+                            >
                               <CheckCircle2 className="w-3 h-3" />
                               Đạt
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap">
+                            <span
+                              className={
+                                "inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold " +
+                                "bg-amber-50 text-amber-700 border border-amber-200 whitespace-nowrap"
+                              }
+                            >
                               <Clock className="w-3 h-3" />
                               Cần kiểm tra
                             </span>
@@ -810,15 +946,31 @@ function LabReviewQueueWorkspace({
                         </td>
                         <td className="px-5 py-3.5 whitespace-nowrap">
                           {item.status === "completed" ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 whitespace-nowrap">
+                            <span
+                              className={
+                                "inline-flex items-center gap-1 text-xs font-medium text-emerald-700 " +
+                                "bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 " +
+                                "whitespace-nowrap"
+                              }
+                            >
                               ✓ Đã duyệt
                             </span>
                           ) : item.sampledPass ? (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-sky-700 bg-sky-50 px-2 py-0.5 rounded border border-sky-100 whitespace-nowrap">
+                            <span
+                              className={
+                                "inline-flex items-center gap-1 text-xs font-medium text-sky-700 bg-sky-50 " +
+                                "px-2 py-0.5 rounded border border-sky-100 whitespace-nowrap"
+                              }
+                            >
                               🔍 Mẫu kiểm tra
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-100 whitespace-nowrap">
+                            <span
+                              className={
+                                "inline-flex items-center gap-1 text-xs font-medium text-amber-700 " +
+                                "bg-amber-50 px-2 py-0.5 rounded border border-amber-100 whitespace-nowrap"
+                              }
+                            >
                               ⏳ Chờ duyệt
                             </span>
                           )}
@@ -830,7 +982,11 @@ function LabReviewQueueWorkspace({
                               e.stopPropagation();
                               selectReview(item.reviewId);
                             }}
-                            className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white transition-all cursor-pointer whitespace-nowrap"
+                            className={
+                              "inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 " +
+                              "rounded-md bg-emerald-50 text-emerald-700 hover:bg-emerald-600 " +
+                              "hover:text-white transition-all cursor-pointer whitespace-nowrap"
+                            }
                           >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Thẩm định</span>
@@ -846,7 +1002,12 @@ function LabReviewQueueWorkspace({
 
           {/* Phân trang (Pagination) */}
           {queue && queue.pagination && (
-            <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600">
+            <div
+              className={
+                "px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center " +
+                "justify-between text-xs text-slate-600"
+              }
+            >
               <div>
                 Trang <strong>{queue.pagination.page}</strong> (Tổng số{" "}
                 <strong>{queue.pagination.total}</strong> mục)
@@ -858,7 +1019,11 @@ function LabReviewQueueWorkspace({
                   onClick={() =>
                     void load(activeLab, queue.pagination.page - 1, all, false)
                   }
-                  className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className={
+                    "px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 " +
+                    "font-medium disabled:opacity-40 disabled:cursor-not-allowed " +
+                    "transition-colors cursor-pointer"
+                  }
                 >
                   ← Trang trước
                 </button>
@@ -868,7 +1033,11 @@ function LabReviewQueueWorkspace({
                   onClick={() =>
                     void load(activeLab, queue.pagination.nextPage!, all, false)
                   }
-                  className="px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 font-medium disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                  className={
+                    "px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 " +
+                    "font-medium disabled:opacity-40 disabled:cursor-not-allowed " +
+                    "transition-colors cursor-pointer"
+                  }
                 >
                   Trang sau →
                 </button>
@@ -880,6 +1049,7 @@ function LabReviewQueueWorkspace({
     </section>
   );
 }
+
 function ReviewEditor({
   labId,
   reviewId,
@@ -976,7 +1146,11 @@ function ReviewEditor({
             setSaved(false);
             void detailQuery.refetch();
           }}
-          className="inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors font-medium cursor-pointer"
+          className={
+            "inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border " +
+            "border-slate-200 bg-white hover:bg-slate-50 text-slate-700 " +
+            "transition-colors font-medium cursor-pointer"
+          }
         >
           <RotateCcw className="w-3.5 h-3.5 text-slate-500" />
           Tải lại chi tiết
@@ -1005,7 +1179,12 @@ function ReviewEditor({
                   <span className={`review-badge review-${detail.verdict}`}>
                     {verdictName[detail.verdict]}
                   </span>
-                  <span className="text-xs text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200 font-medium">
+                  <span
+                    className={
+                      "text-xs text-slate-500 bg-white px-2 py-0.5 rounded border " +
+                      "border-slate-200 font-medium"
+                    }
+                  >
                     {detail.origin === "hard"
                       ? "Luật cứng"
                       : detail.origin === "model"
@@ -1038,7 +1217,12 @@ function ReviewEditor({
                 </span>
               </div>
               {detail.explanation && (
-                <p className="text-xs text-slate-700 bg-white p-2.5 rounded-md border border-slate-200/70 font-mono leading-relaxed mt-1 mb-0">
+                <p
+                  className={
+                    "text-xs text-slate-700 bg-white p-2.5 rounded-md border " +
+                    "border-slate-200/70 font-mono leading-relaxed mt-1 mb-0"
+                  }
+                >
                   {detail.explanation}
                 </p>
               )}
@@ -1046,7 +1230,12 @@ function ReviewEditor({
 
             {detail.evidence.length > 0 && (
               <details className="mt-2.5 text-xs">
-                <summary className="font-semibold text-slate-600 cursor-pointer hover:text-slate-900 transition-colors">
+                <summary
+                  className={
+                    "font-semibold text-slate-600 cursor-pointer " +
+                    "hover:text-slate-900 transition-colors"
+                  }
+                >
                   Bằng chứng của đề xuất ({detail.evidence.length} dòng)
                 </summary>
                 <div className="mt-1.5 space-y-1 bg-amber-50/50 p-2 rounded border border-amber-200/60 font-mono">
@@ -1103,7 +1292,11 @@ function ReviewEditor({
                   onClick={() => {
                     setSelectedLines(detail.evidence.map((e) => e.line));
                   }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition-colors cursor-pointer"
+                  className={
+                    "inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium " +
+                    "rounded-md bg-amber-50 text-amber-700 hover:bg-amber-100 border " +
+                    "border-amber-200 transition-colors cursor-pointer"
+                  }
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   Chọn dòng đề xuất ({detail.evidence.length})
@@ -1113,7 +1306,11 @@ function ReviewEditor({
                 <button
                   type="button"
                   onClick={() => setSelectedLines([])}
-                  className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors cursor-pointer"
+                  className={
+                    "inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md " +
+                    "bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors " +
+                    "cursor-pointer"
+                  }
                 >
                   <X className="w-3 h-3" />
                   Bỏ chọn ({selectedLines.length})
@@ -1123,7 +1320,12 @@ function ReviewEditor({
           </div>
 
           <div className="border border-slate-200 rounded-lg overflow-hidden bg-white shadow-xs">
-            <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-mono text-slate-600">
+            <div
+              className={
+                "flex items-center justify-between px-3.5 py-2 bg-slate-50 border-b " +
+                "border-slate-200 text-xs font-mono text-slate-600"
+              }
+            >
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
                 <span className="font-semibold text-slate-700">source.cpp</span>
@@ -1136,7 +1338,12 @@ function ReviewEditor({
                   : "Click vào dòng để chọn/bỏ chọn"}
               </div>
             </div>
-            <div className="overflow-x-auto max-h-[500px] divide-y divide-slate-100/60 font-mono text-xs select-none">
+            <div
+              className={
+                "overflow-x-auto max-h-[500px] divide-y divide-slate-100/60 " +
+                "font-mono text-xs select-none"
+              }
+            >
               {sourceLines.map((text, index) => {
                 const lineNum = index + 1;
                 const isSelected = selectedLines.includes(lineNum);
@@ -1146,13 +1353,17 @@ function ReviewEditor({
                 return (
                   <label
                     key={index}
-                    className={`flex items-stretch min-w-full hover:bg-slate-50/90 cursor-pointer transition-colors ${
-                      isSelected
-                        ? "bg-amber-50/80 hover:bg-amber-100/70"
-                        : isProposed
-                          ? "bg-amber-50/30"
-                          : ""
-                    }`}
+                    className={
+                      "flex items-stretch min-w-full hover:bg-slate-50/90 " +
+                      "cursor-pointer transition-colors " +
+                      `${
+                        isSelected
+                          ? "bg-amber-50/80 hover:bg-amber-100/70"
+                          : isProposed
+                            ? "bg-amber-50/30"
+                            : ""
+                      }`
+                    }
                   >
                     <div className="w-8 shrink-0 flex items-center justify-center py-1.5 bg-slate-50/50">
                       <input
@@ -1171,10 +1382,19 @@ function ReviewEditor({
                               : prev.filter((n) => n !== lineNum),
                           )
                         }
-                        className="h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+                        className={
+                          "h-3.5 w-3.5 rounded border-slate-300 text-emerald-600 " +
+                          "focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+                        }
                       />
                     </div>
-                    <div className="w-11 shrink-0 pr-2.5 py-1.5 text-right text-slate-400 border-r border-slate-200/80 font-mono text-[11px] flex items-center justify-end bg-slate-50/30">
+                    <div
+                      className={
+                        "w-11 shrink-0 pr-2.5 py-1.5 text-right text-slate-400 border-r " +
+                        "border-slate-200/80 font-mono text-[11px] flex items-center justify-end " +
+                        "bg-slate-50/30"
+                      }
+                    >
                       {lineNum}
                     </div>
                     <div
@@ -1186,7 +1406,12 @@ function ReviewEditor({
                             : "bg-transparent"
                       }`}
                     />
-                    <code className="flex-1 pl-3.5 pr-6 py-1.5 whitespace-pre font-mono text-xs text-slate-800 leading-relaxed font-normal">
+                    <code
+                      className={
+                        "flex-1 pl-3.5 pr-6 py-1.5 whitespace-pre font-mono text-xs text-slate-800 " +
+                        "leading-relaxed font-normal"
+                      }
+                    >
                       {text || " "}
                     </code>
                   </label>
@@ -1284,7 +1509,11 @@ function ReviewEditor({
                     required
                     maxLength={1000}
                     rows={3}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200 transition-all"
+                    className={
+                      "mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm " +
+                      "focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-200 " +
+                      "transition-all"
+                    }
                   />
                 </label>
                 <p className="text-xs text-slate-500">
@@ -1312,7 +1541,11 @@ function ReviewEditor({
                     placeholder="Mặc định: Xác nhận đạt ràng buộc"
                     maxLength={1000}
                     rows={2}
-                    className="mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200 transition-all"
+                    className={
+                      "mt-1.5 w-full rounded-lg border border-slate-300 p-3 text-sm " +
+                      "focus:border-emerald-500 focus:outline-none focus:ring-2 " +
+                      "focus:ring-emerald-200 transition-all"
+                    }
                   />
                 </label>
               </div>

@@ -63,7 +63,13 @@ export function SelectDropdown({
         disabled={disabled}
         title={displayLabel}
         onClick={() => setOpen((prev) => !prev)}
-        className="w-full min-w-0 flex items-center justify-between gap-2 px-3 py-2 text-xs bg-white border border-slate-200 rounded-md text-slate-800 hover:border-slate-300 focus:outline-none focus:border-emerald-600 disabled:opacity-60 disabled:cursor-not-allowed transition-colors cursor-pointer"
+        className={
+          "w-full min-w-0 flex items-center justify-between gap-2 px-3 py-2 text-xs " +
+          "bg-white border border-slate-200 rounded-md text-slate-800 " +
+          "hover:border-slate-300 focus:outline-none focus:border-emerald-600 " +
+          "disabled:opacity-60 disabled:cursor-not-allowed transition-colors " +
+          "cursor-pointer"
+        }
       >
         <span className="block truncate text-left flex-1 min-w-0">
           {displayLabel}
@@ -78,7 +84,10 @@ export function SelectDropdown({
       {open && !disabled && (
         <div
           role="listbox"
-          className="absolute left-0 right-0 top-full mt-1 z-50 w-full max-w-full bg-white border border-slate-200 rounded-md shadow-lg max-h-60 overflow-y-auto py-1"
+          className={
+            "absolute left-0 right-0 top-full mt-1 z-50 w-full max-w-full bg-white " +
+            "border border-slate-200 rounded-md shadow-lg max-h-60 overflow-y-auto py-1"
+          }
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
@@ -93,11 +102,15 @@ export function SelectDropdown({
                   onChange(opt.value);
                   setOpen(false);
                 }}
-                className={`w-full min-w-0 px-3 py-2 text-xs flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
-                  isSelected
-                    ? "bg-emerald-50 text-emerald-700 font-semibold"
-                    : "text-slate-700 hover:bg-slate-50"
-                }`}
+                className={
+                  "w-full min-w-0 px-3 py-2 text-xs flex items-center justify-between gap-2 " +
+                  "text-left transition-colors cursor-pointer " +
+                  `${
+                    isSelected
+                      ? "bg-emerald-50 text-emerald-700 font-semibold"
+                      : "text-slate-700 hover:bg-slate-50"
+                  }`
+                }
               >
                 <span className="block truncate flex-1 min-w-0">
                   {opt.label}

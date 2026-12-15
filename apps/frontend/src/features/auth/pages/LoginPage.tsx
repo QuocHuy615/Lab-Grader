@@ -294,7 +294,7 @@ export function LoginPage() {
                     <span>Đang xác thực…</span>
                   </>
                 ) : (
-                    <span>Đăng nhập</span>
+                  <span>Đăng nhập</span>
                 )}
               </button>
             </form>

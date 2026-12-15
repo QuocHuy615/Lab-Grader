@@ -3,6 +3,7 @@ export interface AdminClassSummary {
   name: string;
   taCount: number;
 }
+
 export interface AssignedTa {
   userId: string;
   email: string;
@@ -10,11 +11,13 @@ export interface AssignedTa {
   fullName?: string | null;
   assignedAt: string;
 }
+
 export interface TaAssignment {
   classId: string;
   ta: AssignedTa;
   added: boolean;
 }
+
 export interface CreateAdminClassPayload {
   classId: string;
   name: string;

@@ -6,6 +6,7 @@ export interface SessionUser {
   role: "admin" | "ta" | "student";
   classIds: string[];
 }
+
 export interface Session {
   token: string;
   accessToken?: string;

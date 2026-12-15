@@ -38,6 +38,7 @@ function AdminGate({ children }: { children: (token: string) => ReactNode }) {
     );
   return children(session.token);
 }
+
 export function AdminClassesPage() {
   return (
     <AdminGate>
@@ -45,6 +46,7 @@ export function AdminClassesPage() {
     </AdminGate>
   );
 }
+
 function More({
   list,
 }: {
@@ -66,6 +68,7 @@ function More({
     </button>
   ) : null;
 }
+
 function AdminClassList({ token }: { token: string }) {
   const query = useInfiniteAdminClasses(token);
   const createClassMutation = useMutationCreateAdminClass();
@@ -122,7 +125,11 @@ function AdminClassList({ token }: { token: string }) {
           <button
             type="button"
             onClick={() => setShowCreateForm((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer"
+            className={
+              "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 " +
+              "hover:bg-emerald-700 text-xs font-semibold text-white shadow-xs " +
+              "transition-colors cursor-pointer"
+            }
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Tạo lớp học mới</span>
@@ -131,7 +138,11 @@ function AdminClassList({ token }: { token: string }) {
             type="button"
             onClick={() => void query.refetch()}
             disabled={query.isFetching}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 shadow-xs transition-colors cursor-pointer"
+            className={
+              "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border " +
+              "border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold " +
+              "text-slate-700 shadow-xs transition-colors cursor-pointer"
+            }
           >
             <RotateCcw
               className={`w-3.5 h-3.5 ${query.isFetching ? "animate-spin text-emerald-600" : "text-slate-500"}`}
@@ -212,14 +223,20 @@ function AdminClassList({ token }: { token: string }) {
               type="button"
               onClick={() => setShowCreateForm(false)}
               disabled={createClassMutation.isPending}
-              className="px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
+              className={
+                "px-3.5 py-2 rounded-md border border-slate-200 bg-white hover:bg-slate-50 " +
+                "text-xs font-semibold text-slate-700 cursor-pointer"
+              }
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={createClassMutation.isPending}
-              className="px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs font-semibold text-white cursor-pointer disabled:opacity-60"
+              className={
+                "px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-xs " +
+                "font-semibold text-white cursor-pointer disabled:opacity-60"
+              }
             >
               {createClassMutation.isPending ? "Đang tạo..." : "Tạo lớp học"}
             </button>
@@ -236,7 +253,12 @@ function AdminClassList({ token }: { token: string }) {
         <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-700">
-              <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+              <thead
+                className={
+                  "bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase " +
+                  "tracking-wider border-b border-slate-200"
+                }
+              >
                 <tr>
                   <th scope="col" className="px-5 py-3.5 whitespace-nowrap">
                     Tên lớp học
@@ -272,7 +294,11 @@ function AdminClassList({ token }: { token: string }) {
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap text-right">
                       <Link
-                        className="inline-flex items-center px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors"
+                        className={
+                          "inline-flex items-center px-3 py-1.5 rounded-md bg-emerald-600 " +
+                          "hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs " +
+                          "transition-colors"
+                        }
                         to={`/admin/classes/${encodeURIComponent(c.classId)}`}
                       >
                         Quản lý trợ giảng
@@ -296,6 +322,7 @@ function AdminClassList({ token }: { token: string }) {
     </div>
   );
 }
+
 export function AdminClassTasPage() {
   const { classId = "" } = useParams();
   return (
@@ -310,6 +337,7 @@ export function AdminClassTasPage() {
     </AdminGate>
   );
 }
+
 function AdminClassTas({ token, classId }: { token: string; classId: string }) {
   const detailQuery = useQueryAdminClassDetail(classId, token);
   const listQuery = useInfiniteAdminClassTas(classId, token);

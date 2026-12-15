@@ -160,12 +160,21 @@ function UserHeaderMenu({
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full hover:bg-slate-100 border border-slate-200/90 transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500/20 bg-white"
+        className={
+          "flex items-center gap-2 p-1 pl-1.5 pr-2.5 rounded-full hover:bg-slate-100 " +
+          "border border-slate-200/90 transition-all cursor-pointer " +
+          "focus:outline-none focus:ring-2 focus:ring-emerald-500/20 bg-white"
+        }
         aria-expanded={open}
         aria-haspopup="true"
         title={session.user.email}
       >
-        <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+        <div
+          className={
+            "w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex " +
+            "items-center justify-center shadow-xs shrink-0"
+          }
+        >
           {initial}
         </div>
         <div className="hidden sm:flex flex-col items-start text-left leading-tight">
@@ -186,9 +195,20 @@ function UserHeaderMenu({
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border border-slate-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-1 duration-150">
+        <div
+          className={
+            "absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-xl border " +
+            "border-slate-200 py-1.5 z-50 animate-in fade-in slide-in-from-top-1 " +
+            "duration-150"
+          }
+        >
           <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-xs">
+            <div
+              className={
+                "w-10 h-10 rounded-full bg-emerald-600 text-white font-bold text-sm flex " +
+                "items-center justify-center shrink-0 shadow-xs"
+              }
+            >
               {initial}
             </div>
             <div className="min-w-0 flex-1">
@@ -207,7 +227,10 @@ function UserHeaderMenu({
                   : session.user.email}
               </div>
               <span
-                className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold role-badge-sm role-${session.user.role}`}
+                className={
+                  "inline-block mt-1 px-2 py-0.5 rounded text-[10px] " +
+                  `font-semibold role-badge-sm role-${session.user.role}`
+                }
               >
                 {roleLabel}
               </span>
@@ -218,7 +241,10 @@ function UserHeaderMenu({
             <Link
               to="/profile"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+              className={
+                "flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 " +
+                "hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+              }
             >
               <CircleUserRound className="w-4 h-4 text-slate-400" />
               <span>Trang cá nhân</span>
@@ -229,7 +255,10 @@ function UserHeaderMenu({
                 <Link
                   to="/classes"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                  className={
+                    "flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 " +
+                    "hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                  }
                 >
                   <Users className="w-4 h-4 text-slate-400" />
                   <span>Lớp học của bạn</span>
@@ -237,7 +266,10 @@ function UserHeaderMenu({
                 <Link
                   to="/labs"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                  className={
+                    "flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 " +
+                    "hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                  }
                 >
                   <BookOpen className="w-4 h-4 text-slate-400" />
                   <span>Danh sách bài lab</span>
@@ -249,7 +281,10 @@ function UserHeaderMenu({
                 <Link
                   to="/admin/classes"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                  className={
+                    "flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 " +
+                    "hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                  }
                 >
                   <Users className="w-4 h-4 text-slate-400" />
                   <span>Phân công trợ giảng</span>
@@ -257,7 +292,10 @@ function UserHeaderMenu({
                 <Link
                   to="/admin/users"
                   onClick={() => setOpen(false)}
-                  className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                  className={
+                    "flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 " +
+                    "hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                  }
                 >
                   <UserCog className="w-4 h-4 text-slate-400" />
                   <span>Quản lý tài khoản</span>
@@ -268,7 +306,10 @@ function UserHeaderMenu({
               <Link
                 to="/reviews"
                 onClick={() => setOpen(false)}
-                className="flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                className={
+                  "flex items-center gap-2.5 px-4 py-2 text-xs text-slate-700 " +
+                  "hover:bg-slate-50 hover:text-emerald-700 transition-colors"
+                }
               >
                 <CheckSquare className="w-4 h-4 text-slate-400" />
                 <span>Hàng chờ duyệt điểm</span>
@@ -284,7 +325,10 @@ function UserHeaderMenu({
                 setOpen(false);
                 void onLogout();
               }}
-              className="w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer text-left font-medium"
+              className={
+                "w-full flex items-center gap-2.5 px-4 py-2 text-xs text-rose-600 " +
+                "hover:bg-rose-50 transition-colors cursor-pointer text-left font-medium"
+              }
             >
               <LogOut className="w-4 h-4 text-rose-500" />
               <span>{loggingOut ? "Đang thoát…" : "Đăng xuất"}</span>

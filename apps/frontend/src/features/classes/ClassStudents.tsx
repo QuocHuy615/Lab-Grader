@@ -137,7 +137,12 @@ export function ClassStudents({
           </p>
         </div>
         {!!items.length && (
-          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span
+            className={
+              "inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold " +
+              "bg-emerald-50 text-emerald-700 border border-emerald-200"
+            }
+          >
             {items.length} sinh viên
           </span>
         )}
@@ -183,7 +188,12 @@ export function ClassStudents({
           )}
 
           {!listLoading && !listError && !items.length && (
-            <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/70 py-8 text-center text-sm text-slate-500">
+            <div
+              className={
+                "rounded-lg border border-dashed border-slate-200 bg-slate-50/70 py-8 " +
+                "text-center text-sm text-slate-500"
+              }
+            >
               Lớp chưa có sinh viên.
             </div>
           )}
@@ -192,7 +202,12 @@ export function ClassStudents({
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="relative flex-1 min-w-[200px] max-w-xs">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Search
+                    className={
+                      "w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 " +
+                      "-translate-y-1/2 pointer-events-none"
+                    }
+                  />
                   <input
                     type="search"
                     value={search}
@@ -203,7 +218,11 @@ export function ClassStudents({
                     placeholder="Lọc theo email sinh viên…"
                     aria-label="Lọc theo email sinh viên"
                     style={{ paddingLeft: "34px" }}
-                    className="w-full pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-emerald-600 transition-colors"
+                    className={
+                      "w-full pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md " +
+                      "focus:bg-white focus:outline-none focus:border-emerald-600 " +
+                      "transition-colors"
+                    }
                   />
                 </div>
 
@@ -216,7 +235,10 @@ export function ClassStudents({
                       setPageSize(Number(e.target.value));
                       setPage(1);
                     }}
-                    className="px-2 py-1 text-xs bg-white border border-slate-200 rounded-md text-slate-700 focus:outline-none focus:border-emerald-600"
+                    className={
+                      "px-2 py-1 text-xs bg-white border border-slate-200 rounded-md " +
+                      "text-slate-700 focus:outline-none focus:border-emerald-600"
+                    }
                   >
                     {PAGE_SIZE_OPTIONS.map((size) => (
                       <option key={size} value={size}>
@@ -231,7 +253,12 @@ export function ClassStudents({
                 <div className="overflow-x-auto">
                   <table className="class-roster-table w-full text-left text-sm text-slate-700">
                     <caption className="sr-only">Sinh viên trong lớp</caption>
-                    <thead className="bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase tracking-wider border-b border-slate-200">
+                    <thead
+                      className={
+                        "bg-slate-50/80 text-xs text-slate-500 font-semibold uppercase " +
+                        "tracking-wider border-b border-slate-200"
+                      }
+                    >
                       <tr>
                         <th scope="col" className="px-4 py-3 w-16">
                           STT
@@ -289,7 +316,12 @@ export function ClassStudents({
                 </div>
 
                 {(filteredStudents.length > pageSize || next) && (
-                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-50/60 border-t border-slate-200 text-xs text-slate-600">
+                  <div
+                    className={
+                      "flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-slate-50/60 " +
+                      "border-t border-slate-200 text-xs text-slate-600"
+                    }
+                  >
                     <span>
                       Hiển thị{" "}
                       <strong>
@@ -312,7 +344,11 @@ export function ClassStudents({
                             type="button"
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
                             disabled={currentPage <= 1}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                            className={
+                              "inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 " +
+                              "bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 " +
+                              "disabled:cursor-not-allowed cursor-pointer transition-colors"
+                            }
                             aria-label="Trang trước"
                           >
                             <ChevronLeft className="w-3.5 h-3.5" />
@@ -327,7 +363,11 @@ export function ClassStudents({
                               setPage((p) => Math.min(totalPages, p + 1))
                             }
                             disabled={currentPage >= totalPages}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                            className={
+                              "inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 " +
+                              "bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 " +
+                              "disabled:cursor-not-allowed cursor-pointer transition-colors"
+                            }
                             aria-label="Trang sau"
                           >
                             <span>Sau</span>
