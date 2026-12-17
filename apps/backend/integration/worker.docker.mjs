@@ -67,7 +67,17 @@ before(async () => {
     [studentId],
   );
   await app.query(
-    "INSERT INTO leetkob.labs(lab_id,class_id,created_by,title,statement,opens_at,deadline) VALUES($1,'class-worker-docker',$2,'Echo','Echo','2026-01-01','2099-01-01')",
+    `INSERT INTO
+       leetkob.labs (lab_id, class_id, created_by, title, statement, opens_at, deadline)
+     VALUES (
+         $1,
+         'class-worker-docker',
+         $2,
+         'Echo',
+         'Echo',
+         '2026-01-01',
+         '2099-01-01'
+       )`,
     [labId, taId],
   );
   await app.query(
@@ -193,7 +203,11 @@ test("stopped worker accepts HTTP submission; real worker judges it once across 
     await first.stop();
   }
   const result = await app.query(
-    "SELECT verdict,tests FROM leetkob.judge_results WHERE submission_id=$1",
+    `SELECT
+       verdict,
+       tests
+     FROM leetkob.judge_results
+     WHERE submission_id = $1`,
     [receipt.submissionId],
   );
   assert.deepEqual(result.rows, [
@@ -208,7 +222,9 @@ test("stopped worker accepts HTTP submission; real worker judges it once across 
   assert.equal(
     (
       await app.query(
-        "SELECT count(*)::int AS n FROM leetkob.judge_results WHERE submission_id=$1",
+        `SELECT count(*)::int AS n
+         FROM leetkob.judge_results
+         WHERE submission_id = $1`,
         [receipt.submissionId],
       )
     ).rows[0].n,
@@ -262,7 +278,11 @@ test("killed real worker leaves scoped orphan; reaper and replacement recover ex
     );
     await first.stop();
     const expired = await admin.query(
-      "UPDATE leetkob.judge_jobs SET lease_until=clock_timestamp()-interval '1 second' WHERE submission_id=$1 AND status='running'",
+      `UPDATE leetkob.judge_jobs
+       SET
+         lease_until = clock_timestamp() - interval '1 second'
+       WHERE submission_id = $1
+         AND status = 'running'`,
       [receipt.submissionId],
     );
     assert.equal(expired.rowCount, 1);
@@ -273,7 +293,13 @@ test("killed real worker leaves scoped orphan; reaper and replacement recover ex
     second = worker();
     assert.equal((await second.exit())[0], 0);
     const rows = await app.query(
-      "SELECT j.status,j.attempts,r.verdict FROM leetkob.judge_jobs j JOIN leetkob.judge_results r USING(job_id,submission_id) WHERE j.submission_id=$1",
+      `SELECT
+         j.status,
+         j.attempts,
+         r.verdict
+       FROM leetkob.judge_jobs j
+         JOIN leetkob.judge_results r USING (job_id, submission_id)
+       WHERE j.submission_id = $1`,
       [receipt.submissionId],
     );
     assert.deepEqual(rows.rows, [
@@ -326,7 +352,9 @@ test("graceful real-worker shutdown removes active containers without storing a 
     assert.equal(
       (
         await app.query(
-          "SELECT count(*)::int AS n FROM leetkob.judge_results WHERE submission_id=$1",
+          `SELECT count(*)::int AS n
+           FROM leetkob.judge_results
+           WHERE submission_id = $1`,
           [receipt.submissionId],
         )
       ).rows[0].n,
@@ -335,7 +363,9 @@ test("graceful real-worker shutdown removes active containers without storing a 
     assert.equal(
       (
         await app.query(
-          "SELECT status FROM leetkob.judge_jobs WHERE submission_id=$1",
+          `SELECT status
+           FROM leetkob.judge_jobs
+           WHERE submission_id = $1`,
           [receipt.submissionId],
         )
       ).rows[0].status,
@@ -353,7 +383,11 @@ test("missing image fails startup without claiming the queued submission", async
     assert.ok(!current.output().includes("worker ready"));
     const row = (
       await app.query(
-        "SELECT status,attempts FROM leetkob.judge_jobs WHERE submission_id=$1",
+        `SELECT
+           status,
+           attempts
+         FROM leetkob.judge_jobs
+         WHERE submission_id = $1`,
         [receipt.submissionId],
       )
     ).rows[0];
@@ -367,10 +401,19 @@ test("real Accepted submission stores AST violation and exact evidence privately
   // Earlier recovery tests deliberately leave recoverable fixture jobs behind.
   // Finish only these disposable test jobs before asserting this new intake.
   await admin.query(
-    "UPDATE leetkob.judge_jobs SET status='failed',claim_token=NULL,lease_until=NULL WHERE status IN ('queued','running')",
+    `UPDATE leetkob.judge_jobs
+     SET
+       status = 'failed',
+       claim_token = NULL,
+       lease_until = NULL
+     WHERE status IN ('queued', 'running')`,
   );
   await app.query(
-    "INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units) VALUES($1,'C1',1,$2,300),($1,'C2',2,'Use recursion.',400)",
+    `INSERT INTO
+       leetkob.constraints (lab_id, constraint_id, position, text, deduction_units)
+     VALUES
+       ($1, 'C1', 1, $2, 300),
+       ($1, 'C2', 2, 'Use recursion.', 400)`,
     [labId, "Do not call `std::sort`."],
   );
   try {
@@ -388,7 +431,11 @@ test("real Accepted submission stores AST violation and exact evidence privately
       }
       const saved = (
         await app.query(
-          "SELECT verdict,hard_rules FROM leetkob.judge_results WHERE submission_id=$1",
+          `SELECT
+             verdict,
+             hard_rules
+           FROM leetkob.judge_results
+           WHERE submission_id = $1`,
           [receipt.submissionId],
         )
       ).rows[0];
@@ -431,7 +478,11 @@ test("real Accepted submission stores AST violation and exact evidence privately
 
 test("real worker stores bounded fake-model proposals after AST, including schema/evidence/timeout failures", async () => {
   await app.query(
-    "INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units) VALUES($1,'C1',1,$2,300),($1,'C2',2,'Use recursion.',400)",
+    `INSERT INTO
+       leetkob.constraints (lab_id, constraint_id, position, text, deduction_units)
+     VALUES
+       ($1, 'C1', 1, $2, 300),
+       ($1, 'C2', 2, 'Use recursion.', 400)`,
     [labId, "Do not call `std::sort`."],
   );
   const code = `// ${studentId}@example.test\n#include <algorithm>\n#include <iostream>\nint main(){int a[2]={};std::sort(a,a+2);std::cout<<42;}`;
@@ -496,7 +547,11 @@ test("real worker stores bounded fake-model proposals after AST, including schem
       assert.equal(calls, 1);
       const stored = (
         await app.query(
-          "SELECT hard_rules,semantic_review FROM leetkob.judge_results WHERE submission_id=$1",
+          `SELECT
+             hard_rules,
+             semantic_review
+           FROM leetkob.judge_results
+           WHERE submission_id = $1`,
           [receipt.submissionId],
         )
       ).rows[0];

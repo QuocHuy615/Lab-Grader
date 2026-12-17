@@ -3,6 +3,7 @@ export interface CatalogActor {
   role: "ta" | "student";
   now: Date;
 }
+
 export interface ClassSummary {
   classId: string;
   name: string;
@@ -10,6 +11,7 @@ export interface ClassSummary {
   taCount: number;
   labCount: number;
 }
+
 export interface LabSummary {
   labId: string;
   classId: string;
@@ -25,21 +27,25 @@ export interface LabSummary {
   availability: "upcoming" | "open" | "closed";
   createdByMe: boolean;
 }
+
 export interface LabDetail extends LabSummary {
   statement: string;
   constraints: { constraintId: string; text: string; deduction: number }[];
   testCount: number;
   limits: { cpuTimeSeconds: number; memoryLimitMb: number };
 }
+
 export interface CatalogPage<T> {
   items: T[];
   nextCursor: string | null;
 }
+
 export interface LabFilters {
   classId?: string;
   mine?: boolean;
   after?: string;
 }
+
 export interface CatalogStore {
   listClasses(
     actor: CatalogActor,
@@ -52,6 +58,7 @@ export interface CatalogStore {
   ): Promise<CatalogPage<LabSummary>>;
   getLab(actor: CatalogActor, labId: string): Promise<LabDetail>;
 }
+
 export class CatalogError extends Error {
   constructor(public readonly code: "forbidden" | "not-found") {
     super(

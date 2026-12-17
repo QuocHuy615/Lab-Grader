@@ -51,9 +51,16 @@ export async function runProductionWorker(options: {
   let background: Promise<void> | undefined;
   let backgroundFailure: unknown;
   try {
-    await pool.query("SELECT job_id FROM leetkob.judge_jobs LIMIT 0");
+    await pool.query(`SELECT job_id
+     FROM leetkob.judge_jobs
+     LIMIT 0`);
     await pool.query(
-      "SELECT job_id, hard_rules, semantic_review FROM leetkob.judge_results LIMIT 0",
+      `SELECT
+         job_id,
+         hard_rules,
+         semantic_review
+       FROM leetkob.judge_results
+       LIMIT 0`,
     );
     await reapExpiredContainers(cli, scope);
     const imageId = await driver.resolveImage(options.image);

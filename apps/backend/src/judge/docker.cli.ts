@@ -8,33 +8,39 @@ export type DockerFailure =
   | "stdin-failed"
   | "signal-exit"
   | "termination-failed";
+
 export class DockerCommandError extends Error {
   constructor(public readonly code: DockerFailure) {
     super(`Sandbox Docker command failed (${code}).`);
     this.name = code === "aborted" ? "AbortError" : "DockerCommandError";
   }
 }
+
 export interface DockerCommandOptions {
   input?: Uint8Array;
   signal?: AbortSignal;
   timeoutMs?: number;
   outputLimitBytes?: number;
 }
+
 export interface DockerCommandResult {
   exitCode: number;
   stdout: Buffer;
   stderr: Buffer;
 }
+
 export type DockerCli = (
   args: readonly string[],
   options?: DockerCommandOptions,
 ) => Promise<DockerCommandResult>;
+
 type SpawnConfiguration = {
   shell: false;
   windowsHide: true;
   stdio: ["pipe", "pipe", "pipe"];
   env: NodeJS.ProcessEnv;
 };
+
 type DockerSpawner = (
   args: string[],
   options: SpawnConfiguration,

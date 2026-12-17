@@ -34,7 +34,10 @@ export async function reapExpiredContainers(
         "container",
         "inspect",
         "--format",
-        '{"name":{{json .Name}},"owner":{{json (index .Config.Labels "leetkob.sandbox.owner")}},"scope":{{json (index .Config.Labels "leetkob.sandbox.scope")}},"expires":{{json (index .Config.Labels "leetkob.sandbox.expires")}}}',
+        '{"name":{{json .Name}},' +
+          '"owner":{{json (index .Config.Labels "leetkob.sandbox.owner")}},' +
+          '"scope":{{json (index .Config.Labels "leetkob.sandbox.scope")}},' +
+          '"expires":{{json (index .Config.Labels "leetkob.sandbox.expires")}}}',
         id,
       ],
       options,

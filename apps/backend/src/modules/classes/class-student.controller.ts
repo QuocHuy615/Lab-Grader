@@ -18,6 +18,7 @@ type Handler = RequestHandler<
   Record<string, unknown>,
   AuthLocals & { after?: string }
 >;
+
 function known(error: unknown, response: Response, path: string) {
   if (error instanceof ClassStudentValidationError) {
     problem(response, path, "invalid-request", error.message);
@@ -36,6 +37,7 @@ function known(error: unknown, response: Response, path: string) {
   }
   return false;
 }
+
 export function authorizeClassStudents(service: ClassStudentService): Handler {
   return async (request, response, next) => {
     try {
@@ -53,6 +55,7 @@ export function authorizeClassStudents(service: ClassStudentService): Handler {
     }
   };
 }
+
 export function listClassStudents(service: ClassStudentService): Handler {
   return async (request, response, next) => {
     try {
@@ -67,6 +70,7 @@ export function listClassStudents(service: ClassStudentService): Handler {
     }
   };
 }
+
 export function addClassStudent(service: ClassStudentService): Handler {
   return async (request, response, next) => {
     try {

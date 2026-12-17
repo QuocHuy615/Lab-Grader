@@ -3,6 +3,10 @@ import type { AppDependencies } from "../../app.types.js";
 import { boundedJsonBody } from "../../shared/http/json.middleware.js";
 import { problem } from "../../shared/http/problem.js";
 import {
+  readAppealHistory,
+  submitAppeal,
+} from "../appeals/appeal.controller.js";
+import {
   authorizeSubmission,
   enqueueSubmission,
   listSubmissions,
@@ -13,6 +17,8 @@ import { createSubmissionService } from "./submission.service.js";
 export function createSubmissionRouter(dependencies: AppDependencies) {
   const router = Router({ caseSensitive: true, strict: true });
   const service = createSubmissionService(dependencies.submissionStore);
+  const clock = dependencies.now ?? (() => new Date());
+
   const guard =
     (method: "GET" | "POST"): RequestHandler =>
     async (request, response, next) => {
@@ -26,12 +32,14 @@ export function createSubmissionRouter(dependencies: AppDependencies) {
         );
         return;
       }
+
       const match = /^Bearer ([^\s]+)$/i.exec(
         request.get("Authorization") ?? "",
       );
       const principal = match
         ? await dependencies.authenticate(match[1])
         : undefined;
+
       if (!principal) {
         problem(
           response,
@@ -41,6 +49,7 @@ export function createSubmissionRouter(dependencies: AppDependencies) {
         );
         return;
       }
+
       if (principal.role !== "student" || !principal.userId) {
         problem(
           response,
@@ -50,22 +59,36 @@ export function createSubmissionRouter(dependencies: AppDependencies) {
         );
         return;
       }
+
       response.locals.principal = principal;
       next();
     };
+
   router.all(/^\/labs\/[^/]+\/submissions$/, guard("POST"));
   router.post(
     "/labs/:labId/submissions",
     authorizeSubmission(service),
     boundedJsonBody(524_288),
-    enqueueSubmission(service, dependencies.now ?? (() => new Date())),
+    enqueueSubmission(service, clock),
   );
+
   router.all("/submissions", guard("GET"));
-  router.get(
-    "/submissions",
-    listSubmissions(service, dependencies.now ?? (() => new Date())),
-  );
+  router.get("/submissions", listSubmissions(service, clock));
+
   router.all(/^\/submissions\/[^/]+$/, guard("GET"));
   router.get("/submissions/:submissionId", readSubmission(service));
+
+  router.all(/^\/submissions\/[^/]+\/appeals$/, guard("POST"));
+  router.post(
+    "/submissions/:submissionId/appeals",
+    boundedJsonBody(16_384),
+    submitAppeal(dependencies.appealStore, clock),
+  );
+  router.all(/^\/submissions\/[^/]+\/appeals\/history$/, guard("GET"));
+  router.get(
+    "/submissions/:submissionId/appeals/history",
+    readAppealHistory(dependencies.appealStore),
+  );
+
   return router;
 }

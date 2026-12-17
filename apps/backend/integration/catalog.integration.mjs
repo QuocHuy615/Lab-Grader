@@ -73,7 +73,9 @@ before(async () => {
     ["lab-other", "class-b", outsider, "2026-01-01", "2027-01-01"],
   ]) {
     await app.query(
-      "INSERT INTO leetkob.labs(lab_id,class_id,created_by,title,statement,opens_at,deadline) VALUES($1,$2,$3,$1,$4,$5,$6)",
+      `INSERT INTO
+         leetkob.labs (lab_id, class_id, created_by, title, statement, opens_at, deadline)
+       VALUES ($1, $2, $3, $1, $4, $5, $6)`,
       [
         id,
         cls,
@@ -84,11 +86,16 @@ before(async () => {
       ],
     );
     await app.query(
-      "INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units) VALUES($1,'C2',2,'Use recursion',250),($1,'C1',1,'Use merge sort',300)",
+      `INSERT INTO
+         leetkob.constraints (lab_id, constraint_id, position, text, deduction_units)
+       VALUES
+         ($1, 'C2', 2, 'Use recursion', 250),
+         ($1, 'C1', 1, 'Use merge sort', 300)`,
       [id],
     );
     await app.query(
-      "INSERT INTO leetkob.test_cases(lab_id,position,input,expected_output) VALUES($1,1,'PRIVATE_INPUT','PRIVATE_OUTPUT')",
+      `INSERT INTO leetkob.test_cases (lab_id, position, input, expected_output)
+       VALUES ($1, 1, 'PRIVATE_INPUT', 'PRIVATE_OUTPUT')`,
       [id],
     );
   }
@@ -225,7 +232,9 @@ test("another TA cannot read class or lab despite forged session classIds", asyn
 });
 test("removed membership is rechecked on every catalog read", async () => {
   await app.query(
-    "DELETE FROM leetkob.class_memberships WHERE class_id='class-a' AND user_id=$1",
+    `DELETE FROM leetkob.class_memberships
+     WHERE class_id = 'class-a'
+       AND user_id = $1`,
     [student],
   );
   try {
@@ -261,7 +270,17 @@ test("stale role cannot use the catalog", async () => {
 });
 test("lab pages use stable exclusive cursors without duplicate or missing records", async () => {
   await app.query(
-    `INSERT INTO leetkob.labs(lab_id,class_id,created_by,title,statement,opens_at,deadline) SELECT 'lab-page-'||lpad(i::text,3,'0'),'class-a',$1,'Page','Statement','2026-01-01','2027-01-01' FROM generate_series(1,52) i`,
+    `INSERT INTO
+       leetkob.labs (lab_id, class_id, created_by, title, statement, opens_at, deadline)
+     SELECT
+       'lab-page-' || lpad(i::text, 3, '0'),
+       'class-a',
+       $1,
+       'Page',
+       'Statement',
+       '2026-01-01',
+       '2027-01-01'
+     FROM generate_series(1, 52) i`,
     [ta],
   );
   try {
@@ -282,11 +301,21 @@ test("lab pages use stable exclusive cursors without duplicate or missing record
 });
 test("class pages remain scoped and exclusive", async () => {
   await app.query(
-    `INSERT INTO leetkob.classes(class_id,name,created_by) SELECT 'class-page-'||lpad(i::text,3,'0'),'Page',$1 FROM generate_series(1,51) i`,
+    `INSERT INTO leetkob.classes (class_id, name, created_by)
+     SELECT
+       'class-page-' || lpad(i::text, 3, '0'),
+       'Page',
+       $1
+     FROM generate_series(1, 51) i`,
     [ta],
   );
   await app.query(
-    "INSERT INTO leetkob.class_memberships(class_id,user_id) SELECT class_id,$1 FROM leetkob.classes WHERE class_id LIKE 'class-page-%'",
+    `INSERT INTO leetkob.class_memberships (class_id, user_id)
+     SELECT
+       class_id,
+       $1
+     FROM leetkob.classes
+     WHERE class_id LIKE 'class-page-%'`,
     [student],
   );
   try {
@@ -301,7 +330,8 @@ test("class pages remain scoped and exclusive", async () => {
     assert.equal(second.body.nextCursor, null);
   } finally {
     await app.query(
-      "DELETE FROM leetkob.class_memberships WHERE class_id LIKE 'class-page-%'",
+      `DELETE FROM leetkob.class_memberships
+       WHERE class_id LIKE 'class-page-%'`,
     );
     await app.query(
       "DELETE FROM leetkob.classes WHERE class_id LIKE 'class-page-%'",

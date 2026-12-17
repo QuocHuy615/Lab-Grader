@@ -190,3 +190,16 @@ jobs:
             -o ServerAliveCountMax=6 \
             "$VPS_USER@$VPS_HOST" \
             "bash /home/deploy/deploy-leetkob.sh '$GITHUB_SHA'"
+
+      - name: Verify HTTPS release
+        run: |
+          set -euo pipefail
+          version_url='https://labgrader.pro.vn/api/version'
+          response=$(curl --proto '=https' --fail --silent --show-error \
+            --retry 5 --retry-all-errors --retry-delay 2 \
+            --connect-timeout 5 --max-time 10 "$version_url")
+          if ! jq -e --arg expected "$GITHUB_SHA" '.commit == $expected' <<< "$response" >/dev/null; then
+            echo 'The HTTPS endpoint did not confirm the commit tested by this workflow.' >&2
+            exit 1
+          fi
+          printf 'Verified production commit %s over HTTPS.\n' "$GITHUB_SHA"

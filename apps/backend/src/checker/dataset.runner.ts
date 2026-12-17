@@ -14,6 +14,7 @@ export interface Prediction {
   verdict: "pass" | "violation" | "unsure";
   evidence: { line: number; text: string }[];
 }
+
 type DatasetCall = ModelCallLog & { stage?: "verification" };
 
 export async function checkDataset(

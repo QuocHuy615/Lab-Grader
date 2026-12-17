@@ -42,6 +42,7 @@ export async function outputPaths(data: string, predictions: string) {
   }
   return paths;
 }
+
 export async function writeDatasetOutput(
   paths: string[],
   result: Awaited<ReturnType<typeof checkDataset>>,

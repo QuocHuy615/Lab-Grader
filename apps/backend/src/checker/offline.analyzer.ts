@@ -10,7 +10,9 @@ export async function analyzeOffline(source: string, signal: AbortSignal) {
       [
         "-B",
         "-c",
-        "import resource,runpy; resource.setrlimit(resource.RLIMIT_CPU,(10,10)); resource.setrlimit(resource.RLIMIT_FSIZE,(1048576,1048576)); runpy.run_path('/usr/local/lib/leetkob-analyze.py',run_name='__main__')",
+        "import resource,runpy; resource.setrlimit(resource.RLIMIT_CPU,(10,10)); " +
+          "resource.setrlimit(resource.RLIMIT_FSIZE,(1048576,1048576)); " +
+          "runpy.run_path('/usr/local/lib/leetkob-analyze.py',run_name='__main__')",
       ],
       {
         cwd: "/work",

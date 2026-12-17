@@ -8,11 +8,13 @@ export interface DatasetSolution {
   source: string;
   constraints: ConstraintText[];
 }
+
 export class DatasetError extends Error {
   constructor() {
     super("Invalid checker dataset.");
   }
 }
+
 export async function loadDataset(folder: string): Promise<DatasetSolution[]> {
   const invalid = (): never => {
     throw new DatasetError();

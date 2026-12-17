@@ -22,7 +22,9 @@ try {
         : "Database migrations already up to date.",
     );
   } else {
-    await pool.query("SELECT 1 FROM leetkob.labs LIMIT 1");
+    await pool.query(`SELECT 1
+     FROM leetkob.labs
+     LIMIT 1`);
     console.log("Database connected; lab schema is accessible.");
   }
 } catch {

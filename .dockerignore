@@ -9,6 +9,8 @@
 !apps/backend/tsconfig.json
 !apps/backend/src/
 !apps/backend/src/**
+!apps/backend/scripts/
+!apps/backend/scripts/write-build-commit.mjs
 !apps/frontend/
 !apps/frontend/package.json
 !docker/

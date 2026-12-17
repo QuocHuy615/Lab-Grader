@@ -6,6 +6,7 @@ interface StorageLike {
   setItem(key: string, value: string): void;
   removeItem(key: string): void;
 }
+
 export type SessionCredential = Pick<Session, "token" | "expiresAt">;
 
 export function browserSessionStorage(): StorageLike | undefined {
@@ -15,6 +16,7 @@ export function browserSessionStorage(): StorageLike | undefined {
     return undefined;
   }
 }
+
 export function clearSessionCredential(storage: StorageLike | undefined) {
   try {
     storage?.removeItem(sessionStorageKey);
@@ -22,6 +24,7 @@ export function clearSessionCredential(storage: StorageLike | undefined) {
     /* Memory-only fallback. */
   }
 }
+
 export function loadSessionCredential(
   storage: StorageLike | undefined,
 ): SessionCredential | null {
@@ -63,6 +66,7 @@ export function saveSessionCredential(
     clearSessionCredential(storage);
   }
 }
+
 export async function restoreSession(
   saved: SessionCredential,
   loadUser: (token: string, signal: AbortSignal) => Promise<SessionUser>,

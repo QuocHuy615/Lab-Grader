@@ -96,7 +96,15 @@ export async function seedTestAccounts(
         user_code: string | null;
         full_name: string | null;
       }>(
-        "SELECT user_id, role, password_hash, user_code, full_name FROM leetkob.users WHERE email = $1 FOR UPDATE",
+        `SELECT
+           user_id,
+           role,
+           password_hash,
+           user_code,
+           full_name
+         FROM leetkob.users
+         WHERE email = $1
+         FOR UPDATE`,
         [account.email],
       );
       if (rows[0]) {
@@ -119,14 +127,20 @@ export async function seedTestAccounts(
           legacySeedNames.has(rows[0].full_name)
         ) {
           await client.query(
-            "UPDATE leetkob.users SET user_code = COALESCE(user_code, $2), full_name = $3 WHERE user_id = $1",
+            `UPDATE leetkob.users
+             SET
+               user_code = COALESCE(user_code, $2),
+               full_name = $3
+             WHERE user_id = $1`,
             [rows[0].user_id, account.userCode, account.fullName],
           );
         }
         users.set(account.email, rows[0].user_id);
       } else {
         const inserted = await client.query<{ user_id: string }>(
-          "INSERT INTO leetkob.users (email, password_hash, role, user_code, full_name) VALUES ($1, $2, $3, $4, $5) RETURNING user_id",
+          `INSERT INTO leetkob.users (email, password_hash, role, user_code, full_name)
+           VALUES ($1, $2, $3, $4, $5)
+           RETURNING user_id`,
           [
             account.email,
             secret.hash,
@@ -141,11 +155,15 @@ export async function seedTestAccounts(
     const admin = users.get("admin@leetkob.test")!;
     for (const [id, name] of seedClasses) {
       await client.query(
-        "INSERT INTO leetkob.classes (class_id, name, created_by) VALUES ($1, $2, $3) ON CONFLICT (class_id) DO NOTHING",
+        `INSERT INTO leetkob.classes (class_id, name, created_by)
+         VALUES ($1, $2, $3)
+         ON CONFLICT (class_id) DO NOTHING`,
         [id, name, admin],
       );
       const current = await client.query(
-        "SELECT created_by FROM leetkob.classes WHERE class_id = $1",
+        `SELECT created_by
+         FROM leetkob.classes
+         WHERE class_id = $1`,
         [id],
       );
       if (current.rows[0].created_by !== admin)
@@ -159,7 +177,9 @@ export async function seedTestAccounts(
       ["student2@leetkob.test", "class-pa3-a"],
     ])
       await client.query(
-        "INSERT INTO leetkob.class_memberships (class_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING",
+        `INSERT INTO leetkob.class_memberships (class_id, user_id)
+         VALUES ($1, $2)
+         ON CONFLICT DO NOTHING`,
         [classId, users.get(email)],
       );
     return { users: users.size, classes: seedClasses.length };

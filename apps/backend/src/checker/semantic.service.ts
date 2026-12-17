@@ -20,6 +20,7 @@ export function privateInput(text: string, identities: readonly string[]) {
     ) || /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(text)
   );
 }
+
 function metadata(value: Partial<ModelMetadata> | undefined): ModelMetadata {
   const str = (v: unknown) =>
     typeof v === "string" && /^[A-Za-z0-9_.:/-]{1,200}$/.test(v) ? v : null;
@@ -34,6 +35,7 @@ function metadata(value: Partial<ModelMetadata> | undefined): ModelMetadata {
     outputTokens: tokens(value?.outputTokens),
   };
 }
+
 interface SemanticRequestOptions {
   timeoutMs: number;
   reserve: () => Promise<boolean>;

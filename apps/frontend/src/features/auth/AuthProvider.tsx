@@ -145,6 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       dispatch(setSessionProfile(profile));
       return profile;
     },
+
     async logout() {
       const active = sessionToken.current;
       if (!active) {

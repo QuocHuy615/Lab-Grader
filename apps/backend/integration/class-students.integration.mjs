@@ -76,7 +76,9 @@ before(async () => {
     ["lab-other", "class-b", outsider, "2026-01-01", "2027-01-01"],
   ]) {
     await app.query(
-      "INSERT INTO leetkob.labs(lab_id,class_id,created_by,title,statement,opens_at,deadline) VALUES($1,$2,$3,$1,$4,$5,$6)",
+      `INSERT INTO
+         leetkob.labs (lab_id, class_id, created_by, title, statement, opens_at, deadline)
+       VALUES ($1, $2, $3, $1, $4, $5, $6)`,
       [
         id,
         cls,
@@ -87,11 +89,16 @@ before(async () => {
       ],
     );
     await app.query(
-      "INSERT INTO leetkob.constraints(lab_id,constraint_id,position,text,deduction_units) VALUES($1,'C2',2,'Use recursion',250),($1,'C1',1,'Use merge sort',300)",
+      `INSERT INTO
+         leetkob.constraints (lab_id, constraint_id, position, text, deduction_units)
+       VALUES
+         ($1, 'C2', 2, 'Use recursion', 250),
+         ($1, 'C1', 1, 'Use merge sort', 300)`,
       [id],
     );
     await app.query(
-      "INSERT INTO leetkob.test_cases(lab_id,position,input,expected_output) VALUES($1,1,'PRIVATE_INPUT','PRIVATE_OUTPUT')",
+      `INSERT INTO leetkob.test_cases (lab_id, position, input, expected_output)
+       VALUES ($1, 1, 'PRIVATE_INPUT', 'PRIVATE_OUTPUT')`,
       [id],
     );
   }
@@ -175,7 +182,10 @@ test("HTTP enrollment persists once and duplicate requests keep original joinedA
     assert.equal(b.body.added, false);
     assert.equal(a.body.student.joinedAt, b.body.student.joinedAt);
     const count = await app.query(
-      "SELECT count(*)::int n FROM leetkob.class_memberships WHERE class_id='class-a' AND user_id=$1",
+      `SELECT count(*)::int n
+       FROM leetkob.class_memberships
+       WHERE class_id = 'class-a'
+         AND user_id = $1`,
       [candidate],
     );
     assert.equal(count.rows[0].n, 1);
@@ -210,7 +220,9 @@ test("unknown accounts, TAs and changed student roles are not enrolled", async (
   assert.equal(
     (
       await app.query(
-        "SELECT 1 FROM leetkob.class_memberships WHERE user_id=$1",
+        `SELECT 1
+         FROM leetkob.class_memberships
+         WHERE user_id = $1`,
         [candidate],
       )
     ).rowCount,
@@ -236,7 +248,9 @@ test("foreign TA is denied before account existence is considered", async () => 
 test("removed TA membership and changed TA role are checked again by repository", async () => {
   const store = createPostgresClassStudentStore(app);
   await app.query(
-    "DELETE FROM leetkob.class_memberships WHERE class_id='class-a' AND user_id=$1",
+    `DELETE FROM leetkob.class_memberships
+     WHERE class_id = 'class-a'
+       AND user_id = $1`,
     [ta],
   );
   try {
@@ -301,7 +315,9 @@ test("authorization cannot be revoked while enrollment commits", async () => {
   try {
     await blocker.query("BEGIN");
     await blocker.query(
-      "DELETE FROM leetkob.class_memberships WHERE class_id='class-a' AND user_id=$1",
+      `DELETE FROM leetkob.class_memberships
+       WHERE class_id = 'class-a'
+         AND user_id = $1`,
       [ta],
     );
     pending = createPostgresClassStudentStore(app).add(
@@ -314,7 +330,9 @@ test("authorization cannot be revoked while enrollment commits", async () => {
     assert.equal(
       (
         await app.query(
-          "SELECT 1 FROM leetkob.class_memberships WHERE user_id=$1",
+          `SELECT 1
+           FROM leetkob.class_memberships
+           WHERE user_id = $1`,
           [candidate],
         )
       ).rowCount,
@@ -324,7 +342,9 @@ test("authorization cannot be revoked while enrollment commits", async () => {
     await blocker.query("ROLLBACK");
     blocker.release();
     await app.query(
-      "INSERT INTO leetkob.class_memberships(class_id,user_id) VALUES('class-a',$1) ON CONFLICT DO NOTHING",
+      `INSERT INTO leetkob.class_memberships (class_id, user_id)
+       VALUES ('class-a', $1)
+       ON CONFLICT DO NOTHING`,
       [ta],
     );
   }
@@ -359,7 +379,8 @@ test("roster email cursors page without exposing TAs or duplicating students", a
     assert.deepEqual(emails, [...emails].sort());
   } finally {
     await app.query(
-      "DELETE FROM leetkob.class_memberships WHERE user_id=ANY($1::uuid[])",
+      `DELETE FROM leetkob.class_memberships
+       WHERE user_id = ANY ($1::uuid[])`,
       [ids],
     );
     await app.query("DELETE FROM leetkob.users WHERE user_id=ANY($1::uuid[])", [
@@ -372,7 +393,10 @@ async function blockedBy(pid) {
   const until = Date.now() + 5000;
   while (Date.now() < until) {
     const r = await admin.query(
-      "SELECT pid FROM pg_stat_activity WHERE datname=current_database() AND $1::int=ANY(pg_blocking_pids(pid))",
+      `SELECT pid
+       FROM pg_stat_activity
+       WHERE datname = current_database()
+         AND $1::int = ANY (pg_blocking_pids(pid))`,
       [pid],
     );
     if (r.rowCount) return r.rows[0].pid;
@@ -388,7 +412,10 @@ test("TA membership lock delays revocation until authorized enrollment commits",
     await target.query("BEGIN");
     const pid = (await target.query("SELECT pg_backend_pid() pid")).rows[0].pid;
     await target.query(
-      "SELECT user_id FROM leetkob.users WHERE user_id=$1 FOR UPDATE",
+      `SELECT user_id
+       FROM leetkob.users
+       WHERE user_id = $1
+       FOR UPDATE`,
       [candidate],
     );
     adding = createPostgresClassStudentStore(app).add(
@@ -399,7 +426,9 @@ test("TA membership lock delays revocation until authorized enrollment commits",
     const addPid = await blockedBy(pid);
     await revoker.query("BEGIN");
     revoking = revoker.query(
-      "DELETE FROM leetkob.class_memberships WHERE class_id='class-a' AND user_id=$1",
+      `DELETE FROM leetkob.class_memberships
+       WHERE class_id = 'class-a'
+         AND user_id = $1`,
       [ta],
     );
     await blockedBy(addPid);
@@ -419,7 +448,9 @@ test("TA membership lock delays revocation until authorized enrollment commits",
     target.release();
     revoker.release();
     await app.query(
-      "INSERT INTO leetkob.class_memberships(class_id,user_id) VALUES('class-a',$1) ON CONFLICT DO NOTHING",
+      `INSERT INTO leetkob.class_memberships (class_id, user_id)
+       VALUES ('class-a', $1)
+       ON CONFLICT DO NOTHING`,
       [ta],
     );
     await removeCandidate();
@@ -448,7 +479,9 @@ test("target role changes committed before enrollment lookup are observed", asyn
     assert.equal(
       (
         await app.query(
-          "SELECT 1 FROM leetkob.class_memberships WHERE user_id=$1",
+          `SELECT 1
+           FROM leetkob.class_memberships
+           WHERE user_id = $1`,
           [candidate],
         )
       ).rowCount,
@@ -466,10 +499,22 @@ test("target role changes committed before enrollment lookup are observed", asyn
 test("failed membership insert rolls back and releases locks for a valid retry", async () => {
   assert.match(candidate, /^[a-f0-9-]{36}$/);
   await admin.query(
-    `CREATE FUNCTION leetkob.reject_test_enrollment() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.user_id='${candidate}'::uuid THEN RAISE EXCEPTION 'synthetic insert failure'; END IF;RETURN NEW;END;$$`,
+    `CREATE FUNCTION leetkob.reject_test_enrollment()
+     RETURNS trigger
+     LANGUAGE plpgsql
+     AS $$
+     BEGIN
+       IF NEW.user_id = '${candidate}'::uuid THEN
+         RAISE EXCEPTION 'synthetic insert failure';
+       END IF;
+       RETURN NEW;
+     END;
+     $$`,
   );
   await admin.query(
-    "CREATE TRIGGER reject_test_enrollment BEFORE INSERT ON leetkob.class_memberships FOR EACH ROW EXECUTE FUNCTION leetkob.reject_test_enrollment()",
+    `CREATE TRIGGER reject_test_enrollment
+     BEFORE INSERT ON leetkob.class_memberships FOR EACH ROW
+     EXECUTE FUNCTION leetkob.reject_test_enrollment ()`,
   );
   try {
     const r = await add(`${candidate}@example.test`);
@@ -478,7 +523,9 @@ test("failed membership insert rolls back and releases locks for a valid retry",
     assert.equal(
       (
         await app.query(
-          "SELECT 1 FROM leetkob.class_memberships WHERE user_id=$1",
+          `SELECT 1
+           FROM leetkob.class_memberships
+           WHERE user_id = $1`,
           [candidate],
         )
       ).rowCount,

@@ -1,4 +1,5 @@
 import type { SubmissionReceipt } from "./types";
+
 export function watchSubmission(options: {
   initial: SubmissionReceipt;
   intervalMs?: number;

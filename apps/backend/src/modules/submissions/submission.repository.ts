@@ -45,6 +45,7 @@ interface LabWindow {
   opens_at: Date;
   deadline: Date;
 }
+
 interface ReceiptRow {
   submission_id: string;
   lab_id: string;
@@ -52,6 +53,7 @@ interface ReceiptRow {
   submitted_at: Date;
   status: SubmissionReceipt["status"];
 }
+
 function receipt(row: ReceiptRow): SubmissionReceipt {
   return {
     submissionId: row.submission_id,
@@ -61,14 +63,19 @@ function receipt(row: ReceiptRow): SubmissionReceipt {
     submittedAt: row.submitted_at.toISOString(),
   };
 }
+
 async function labWindow(db: Pool | PoolClient, labId: string, lock: boolean) {
   const result = await db.query<LabWindow>(
-    `SELECT class_id, opens_at, deadline FROM leetkob.labs WHERE lab_id = $1${lock ? " FOR SHARE" : ""}`,
+    `SELECT class_id, opens_at, deadline
+     FROM leetkob.labs
+     WHERE lab_id = $1
+     ${lock ? "FOR SHARE" : ""}`,
     [labId],
   );
   if (!result.rows[0]) throw new SubmissionError("not-found");
   return result.rows[0];
 }
+
 async function authorize(
   db: Pool | PoolClient,
   classId: string,
@@ -76,12 +83,20 @@ async function authorize(
   lock: boolean,
 ) {
   const user = await db.query<{ role: string }>(
-    `SELECT role FROM leetkob.users WHERE user_id = $1${lock ? " FOR SHARE" : ""}`,
+    `SELECT role
+     FROM leetkob.users
+     WHERE user_id = $1
+     ${lock ? "FOR SHARE" : ""}`,
     [actorId],
   );
   if (user.rows[0]?.role !== "student") throw new SubmissionError("forbidden");
+
   const member = await db.query(
-    `SELECT user_id FROM leetkob.class_memberships WHERE class_id = $1 AND user_id = $2${lock ? " FOR SHARE" : ""}`,
+    `SELECT user_id
+     FROM leetkob.class_memberships
+     WHERE class_id = $1
+       AND user_id = $2
+     ${lock ? "FOR SHARE" : ""}`,
     [classId, actorId],
   );
   if (!member.rowCount) throw new SubmissionError("forbidden");
@@ -107,7 +122,11 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
           throw new SubmissionError("conflict");
         const inserted = await client.query<Omit<ReceiptRow, "status">>(
           `INSERT INTO leetkob.submissions (lab_id, student_id, language, source, submitted_at)
-           VALUES ($1, $2, $3, $4, $5) RETURNING submission_id, lab_id, language, submitted_at`,
+           VALUES ($1, $2, $3, $4, $5)
+           RETURNING submission_id,
+             lab_id,
+             language,
+             submitted_at`,
           [
             input.labId,
             input.actorId,
@@ -124,6 +143,7 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
         return receipt({ ...row, status: "queued" });
       });
     },
+
     async getOwn(submissionId, actorId) {
       // One database snapshot checks ownership, fresh role/membership and status.
       const result = await pool.query<
@@ -140,23 +160,47 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
           pg_violations: unknown;
         }
       >(
-        `SELECT s.submission_id, s.lab_id, s.language, s.submitted_at, j.status,
-          (u.role = 'student' AND EXISTS (
-            SELECT 1 FROM leetkob.class_memberships m WHERE m.class_id = l.class_id AND m.user_id = s.student_id
-          )) AS allowed, r.verdict AS result_verdict, r.tests AS result_tests,
-          ARRAY(SELECT t.position FROM leetkob.test_cases t WHERE t.lab_id=s.lab_id ORDER BY t.position) AS test_positions,
-          pg.max_score_units AS pg_max_score_units,
-          pg.base_score_units AS pg_base_score_units,
-          pg.deduction_units AS pg_deduction_units,
-          pg.final_score_units AS pg_final_score_units,
-          pg.published_at AS pg_published_at,
-          pg.violations AS pg_violations
-         FROM leetkob.submissions s JOIN leetkob.judge_jobs j USING (submission_id)
-         JOIN leetkob.labs l USING (lab_id) JOIN leetkob.users u ON u.user_id = s.student_id
-         LEFT JOIN leetkob.judge_results r ON r.submission_id=s.submission_id AND r.job_id=j.job_id
-         LEFT JOIN leetkob.published_grades pg
-           ON pg.lab_id = s.lab_id AND pg.user_id = s.student_id AND pg.submission_id = s.submission_id
-         WHERE s.submission_id = $1 AND s.student_id = $2`,
+        `SELECT
+           s.submission_id,
+           s.lab_id,
+           s.language,
+           s.submitted_at,
+           j.status,
+           (
+             u.role = 'student'
+             AND EXISTS (
+               SELECT 1
+               FROM leetkob.class_memberships m
+               WHERE m.class_id = l.class_id
+                 AND m.user_id = s.student_id
+             )
+           ) AS allowed,
+           r.verdict AS result_verdict,
+           r.tests AS result_tests,
+           ARRAY(
+             SELECT t.position
+             FROM leetkob.test_cases t
+             WHERE t.lab_id = s.lab_id
+             ORDER BY
+               t.position
+           ) AS test_positions,
+           pg.max_score_units AS pg_max_score_units,
+           pg.base_score_units AS pg_base_score_units,
+           pg.deduction_units AS pg_deduction_units,
+           pg.final_score_units AS pg_final_score_units,
+           pg.published_at AS pg_published_at,
+           pg.violations AS pg_violations
+         FROM leetkob.submissions s
+           JOIN leetkob.judge_jobs j USING (submission_id)
+           JOIN leetkob.labs l USING (lab_id)
+           JOIN leetkob.users u ON u.user_id = s.student_id
+           LEFT JOIN leetkob.judge_results r ON r.submission_id = s.submission_id
+           AND r.job_id = j.job_id
+           LEFT JOIN leetkob.published_grades pg ON pg.lab_id = s.lab_id
+           AND pg.user_id = s.student_id
+           AND pg.submission_id = s.submission_id
+         WHERE s.submission_id = $1
+           AND s.student_id = $2`,
         [submissionId, actorId],
       );
       const row = result.rows[0];
@@ -172,10 +216,13 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
       if (publishedGrade) view.publishedGrade = publishedGrade;
       return view;
     },
+
     async listOwn({ actorId, now, labId, after }) {
       return withTransaction(pool, async (client) => {
         const user = await client.query<{ role: string }>(
-          "SELECT role FROM leetkob.users WHERE user_id = $1",
+          `SELECT role
+           FROM leetkob.users
+           WHERE user_id = $1`,
           [actorId],
         );
         if (user.rows[0]?.role !== "student")
@@ -186,8 +233,10 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
             `SELECT l.lab_id
              FROM leetkob.labs l
              JOIN leetkob.class_memberships m
-               ON m.class_id = l.class_id AND m.user_id = $2
-             WHERE l.lab_id = $1 AND l.opens_at <= $3`,
+               ON m.class_id = l.class_id
+               AND m.user_id = $2
+             WHERE l.lab_id = $1
+               AND l.opens_at <= $3`,
             [labId, actorId, now],
           );
           if (!accessible.rowCount) throw new SubmissionError("not-found");
@@ -221,7 +270,8 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
              FROM leetkob.submissions s2
              JOIN leetkob.labs l2 USING (lab_id)
              JOIN leetkob.class_memberships m2
-               ON m2.class_id = l2.class_id AND m2.user_id = $1
+               ON m2.class_id = l2.class_id
+               AND m2.user_id = $1
              WHERE s2.student_id = $1
                AND l2.opens_at <= $2
                AND s2.submitted_at >= l2.opens_at

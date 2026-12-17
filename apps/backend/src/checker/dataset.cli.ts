@@ -52,7 +52,9 @@ async function main() {
           { provider: config.provider, key: config.key!, model: config.model! },
           (status) =>
             console.log(
-              `Checker provider blocked (HTTP ${status}); later semantic pairs will remain unsure/call-limit. Check model availability, request configuration, access or quota before rerunning.`,
+              `Checker provider blocked (HTTP ${status}); later semantic pairs will ` +
+                "remain unsure/call-limit. Check model availability, request configuration, " +
+                "access or quota before rerunning.",
             ),
         );
     const provider: ModelProvider =
@@ -73,7 +75,10 @@ async function main() {
         process.env.CHECKER_PROGRESS === "1"
           ? (progress) =>
               console.log(
-                `Checker progress: ${progress.solutions}/${solutions.length} solutions, ${progress.pairs} pairs, ${progress.calls} model calls, ${progress.responsesWithRequestId} provider response IDs; outcomes ${JSON.stringify(progress.outcomes)}.`,
+                `Checker progress: ${progress.solutions}/${solutions.length} solutions, ` +
+                  `${progress.pairs} pairs, ${progress.calls} model calls, ` +
+                  `${progress.responsesWithRequestId} provider response IDs; ` +
+                  `outcomes ${JSON.stringify(progress.outcomes)}.`,
               )
           : undefined,
       signal: stop.signal,
@@ -109,7 +114,8 @@ async function main() {
     };
     await writeDatasetOutput(paths, output, stop.signal);
     console.log(
-      `Checker completed: ${result.report.solutions} solutions, ${result.report.pairs} pairs, ${result.report.calls} model calls.`,
+      `Checker completed: ${result.report.solutions} solutions, ` +
+        `${result.report.pairs} pairs, ${result.report.calls} model calls.`,
     );
     if (blockedStatus !== null) process.exitCode = 3;
   } finally {

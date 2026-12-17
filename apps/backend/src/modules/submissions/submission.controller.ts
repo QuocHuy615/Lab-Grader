@@ -20,6 +20,7 @@ type Handler = RequestHandler<
   Record<string, unknown>,
   AuthLocals
 >;
+
 function knownError(error: unknown, response: Response, path: string) {
   if (error instanceof SubmissionError)
     problem(response, path, error.code, error.message);
@@ -30,6 +31,7 @@ function knownError(error: unknown, response: Response, path: string) {
   else return false;
   return true;
 }
+
 export function authorizeSubmission(service: SubmissionService): Handler {
   return async (request, response, next) => {
     try {
@@ -41,6 +43,7 @@ export function authorizeSubmission(service: SubmissionService): Handler {
     }
   };
 }
+
 export function enqueueSubmission(
   service: SubmissionService,
   clock: () => Date,
@@ -64,6 +67,7 @@ export function enqueueSubmission(
     }
   };
 }
+
 export function readSubmission(service: SubmissionService): Handler {
   return async (request, response, next) => {
     try {
@@ -82,6 +86,7 @@ export function readSubmission(service: SubmissionService): Handler {
     }
   };
 }
+
 export function listSubmissions(
   service: SubmissionService,
   clock: () => Date,

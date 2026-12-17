@@ -12,12 +12,14 @@ export interface SandboxPolicy {
   readonly outputLimitBytes: number;
   readonly createArgs: readonly string[];
 }
+
 export interface CompileObservation {
   exitCode: number | null;
   stopCause?: StopCause;
   diagnosticBytes: number;
   artifact?: Uint8Array;
 }
+
 export interface RunObservation {
   exitCode: number | null;
   stopCause?: StopCause;
@@ -40,4 +42,5 @@ export interface SandboxDriver {
   ): Promise<RunObservation>;
   remove(name: string): Promise<void>;
 }
+
 export type SandboxLimits = JudgePayload["limits"];

@@ -21,6 +21,7 @@ import {
   AdminClassTasPage,
 } from "../features/classes/pages/AdminClassesPage";
 import { AdminUsersPage } from "../features/users/pages/AdminUsersPage";
+import { ProfilePage } from "../features/profile/ProfilePage";
 
 export const router = createBrowserRouter([
   {
@@ -40,14 +41,20 @@ export const router = createBrowserRouter([
     element: <App />,
     children: [
       { index: true, element: <HomePage /> },
-      { path: "admin/classes", element: <AdminClassesPage /> },
-      { path: "admin/classes/:classId", element: <AdminClassTasPage /> },
+      { path: "profile", element: <ProfilePage /> },
+      {
+        handle: "sidebar",
+        children: [
+          { path: "admin/classes", element: <AdminClassesPage /> },
+          { path: "admin/classes/:classId", element: <AdminClassTasPage /> },
+          { path: "classes", element: <ClassesPage /> },
+          { path: "classes/:classId", element: <ClassDetailPage /> },
+          { path: "labs", element: <LabCatalogPage /> },
+          { path: "labs/new", element: <LabsPage /> },
+          { path: "labs/:labId", element: <LabDetailPage /> },
+        ],
+      },
       { path: "admin/users", element: <AdminUsersPage /> },
-      { path: "classes", element: <ClassesPage /> },
-      { path: "classes/:classId", element: <ClassDetailPage /> },
-      { path: "labs", element: <LabCatalogPage /> },
-      { path: "labs/new", element: <LabsPage /> },
-      { path: "labs/:labId", element: <LabDetailPage /> },
       { path: "submissions/history", element: <SubmissionHistoryPage /> },
       { path: "reviews", element: <ReviewsPage /> },
       { path: "reviews/:labId", element: <LabReviewQueuePage /> },

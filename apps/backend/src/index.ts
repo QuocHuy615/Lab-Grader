@@ -1,4 +1,5 @@
 import { loadJwtConfigFromEnv, loadRootEnv } from "./config/env.js";
+import { readBuildCommit } from "./config/build.js";
 import { createApp } from "./app.js";
 import { createDemoDependencies } from "./fixtures/demo.js";
 import { createDatabasePool } from "./db/pool.js";
@@ -11,6 +12,7 @@ import { createPostgresCatalogStore } from "./modules/catalog/catalog.repository
 import { createPostgresClassStudentStore } from "./modules/classes/class-student.repository.js";
 import { createPostgresAdminClassStore } from "./modules/classes/admin-class.repository.js";
 import { createPostgresAdminUserStore } from "./modules/users/admin-user.repository.js";
+import { createPostgresAppealStore } from "./modules/appeals/appeal.repository.js";
 
 loadRootEnv(true);
 
@@ -31,12 +33,14 @@ const demoDependencies = demo ? createDemoDependencies() : undefined;
 const app = createApp({
   labs: demoDependencies?.labs ?? [],
   reviews: demoDependencies?.reviews ?? [],
+  buildCommit: readBuildCommit(),
   frontendUrl: process.env.FRONTEND_URL,
   authenticate: (token) =>
     demoDependencies?.authenticate(token) ?? auth?.authenticate(token),
   auth,
   labStore: pool ? createPostgresLabStore(pool) : undefined,
   submissionStore: pool ? createPostgresSubmissionStore(pool) : undefined,
+  appealStore: pool ? createPostgresAppealStore(pool) : undefined,
   reviewStore: pool ? createPostgresReviewStore(pool) : undefined,
   catalogStore: pool ? createPostgresCatalogStore(pool) : undefined,
   classStudentStore: pool ? createPostgresClassStudentStore(pool) : undefined,

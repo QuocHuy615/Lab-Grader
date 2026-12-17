@@ -1,8 +1,10 @@
 import type { ReviewQueue, ReviewQueueQuery } from "./review.types.js";
+
 export interface ReviewEvidence {
   line: number;
   text: string;
 }
+
 export interface ReviewDecisionInput {
   verdict: "pass" | "violation";
   evidence: ReviewEvidence[];
@@ -10,6 +12,7 @@ export interface ReviewDecisionInput {
   expectedVersion: number;
   expectedRevision: string;
 }
+
 export interface ReviewProposal {
   reviewId: string;
   submissionId: string;
@@ -24,6 +27,7 @@ export interface ReviewProposal {
   origin: "hard" | "model" | "system";
   sampledPass: boolean;
 }
+
 export interface ReviewDecision {
   verdict: "pass" | "violation";
   evidence: ReviewEvidence[];
@@ -31,6 +35,7 @@ export interface ReviewDecision {
   actorId: string;
   decidedAt: string;
 }
+
 export interface ReviewDetail extends ReviewProposal {
   source: string;
   revision: string;
@@ -43,6 +48,7 @@ export interface ReviewDetail extends ReviewProposal {
     decision: ReviewDecision;
   }[];
 }
+
 export interface PublishLabResult {
   labId: string;
   publishedAt: string;
@@ -82,6 +88,7 @@ export interface TaReviewStore {
   ): Promise<ReviewDetail>;
   publish?(labId: string, actorId: string): Promise<PublishLabResult>;
 }
+
 export class ReviewError extends Error {
   constructor(
     public readonly code:

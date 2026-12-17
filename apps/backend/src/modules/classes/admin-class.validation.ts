@@ -31,6 +31,7 @@ export function adminClassQuery(
     throw new AdminClassValidationError("Invalid cursor.");
   return after ?? undefined;
 }
+
 export function taAssignmentInput(value: unknown) {
   if (
     !value ||

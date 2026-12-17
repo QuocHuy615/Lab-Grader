@@ -8,6 +8,7 @@ export interface CreateLabBody {
   tests: { input: string; expectedOutput: string }[];
   limits: { cpuTimeSeconds: number; memoryLimitMb: number };
 }
+
 export interface CreatedLab extends Omit<CreateLabBody, "tests"> {
   labId: string;
   classId: string;

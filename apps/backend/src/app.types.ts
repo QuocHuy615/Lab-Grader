@@ -1,3 +1,4 @@
+import type { AppealStore } from "./modules/appeals/appeal.types.js";
 import type { Principal } from "./modules/auth/auth.types.js";
 import type { Lab, LabStore } from "./modules/labs/lab.types.js";
 import type { Review } from "./modules/reviews/review.types.js";
@@ -12,6 +13,7 @@ import type { AdminUserStore } from "./modules/users/admin-user.types.js";
 export interface AppDependencies {
   labs: readonly Lab[];
   reviews: readonly Review[];
+  buildCommit?: string;
   frontendUrl?: string;
   // Resolve opaque credentials server-side; never trust roles supplied by callers.
   authenticate: (
@@ -20,6 +22,7 @@ export interface AppDependencies {
   auth?: AuthService;
   labStore?: LabStore;
   submissionStore?: SubmissionStore;
+  appealStore?: AppealStore;
   reviewStore?: TaReviewStore;
   catalogStore?: CatalogStore;
   classStudentStore?: ClassStudentStore;

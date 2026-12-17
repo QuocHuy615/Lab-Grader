@@ -10,6 +10,7 @@ import { createCatalogRouter } from "./modules/catalog/catalog.routes.js";
 import { createClassStudentRouter } from "./modules/classes/class-student.routes.js";
 import { createAdminClassRouter } from "./modules/classes/admin-class.routes.js";
 import { createAdminUserRouter } from "./modules/users/admin-user.routes.js";
+import { createAppealRouter } from "./modules/appeals/appeal.routes.js";
 
 export function createApp(dependencies: AppDependencies) {
   const app = express();
@@ -49,6 +50,38 @@ export function createApp(dependencies: AppDependencies) {
     }
     next();
   });
+  app.all("/version", (request, response) => {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      problem(
+        response,
+        request.path,
+        "method-not-allowed",
+        "Use GET or HEAD for this endpoint.",
+        "GET, HEAD",
+      );
+      return;
+    }
+    if (request.originalUrl.includes("?")) {
+      problem(
+        response,
+        request.path,
+        "invalid-request",
+        "The version endpoint does not accept query strings.",
+      );
+      return;
+    }
+    const commit = dependencies.buildCommit;
+    if (!commit || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) {
+      problem(
+        response,
+        request.path,
+        "service-unavailable",
+        "No build commit was recorded.",
+      );
+      return;
+    }
+    response.set("Cache-Control", "no-store").json({ commit });
+  });
   app.use(createAuthRouter(dependencies));
   app.use(createCatalogRouter(dependencies));
   app.use(createClassStudentRouter(dependencies));
@@ -56,6 +89,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use(createAdminUserRouter(dependencies));
   app.use(createReviewRouter(dependencies));
   app.use(createLabRouter(dependencies));
+  app.use(createAppealRouter(dependencies));
   app.use(createSubmissionRouter(dependencies));
   app.use((request, response) => {
     problem(response, request.path, "not-found", "Route not found.");

@@ -3,6 +3,7 @@ export interface AdminClassSummary {
   name: string;
   taCount: number;
 }
+
 export interface AssignedTa {
   userId: string;
   email: string;
@@ -10,19 +11,23 @@ export interface AssignedTa {
   fullName?: string | null;
   assignedAt: string;
 }
+
 export interface AdminPage<T> {
   items: T[];
   nextCursor: string | null;
 }
+
 export interface TaAssignment {
   classId: string;
   ta: AssignedTa;
   added: boolean;
 }
+
 export interface CreateAdminClassInput {
   classId: string;
   name: string;
 }
+
 export interface AdminClassStore {
   getClass(actorId: string, classId: string): Promise<AdminClassSummary>;
   assertCanManage(actorId: string, classId?: string): Promise<void>;
@@ -56,4 +61,5 @@ export class AdminClassError extends Error {
     super(messages[code]);
   }
 }
+
 export class AdminClassValidationError extends Error {}

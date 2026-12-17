@@ -84,7 +84,14 @@ beforeEach(async () => {
   // These tables belong ONLY to this randomly named, disposable test database.
   assert.match(databaseName, /^leetkob_test_[a-f0-9]{24}$/);
   await admin.query(
-    "TRUNCATE leetkob.published_grades, leetkob.review_events, leetkob.review_decisions, leetkob.judge_results, leetkob.judge_jobs, leetkob.submissions RESTART IDENTITY",
+    `TRUNCATE leetkob.submission_appeal_decisions,
+              leetkob.submission_appeals,
+     leetkob.published_grades,
+     leetkob.review_events,
+     leetkob.review_decisions,
+     leetkob.judge_results,
+     leetkob.judge_jobs,
+     leetkob.submissions RESTART IDENTITY`,
   );
 });
 after(async () => {
@@ -139,7 +146,11 @@ for (const verdict of ["AC", "WA", "TLE", "MLE", "RE", "CE"])
     assert.equal(await queue.complete(claim, judged), true);
     if (verdict === "AC")
       await admin.query(
-        "UPDATE leetkob.judge_results SET hard_rules=$2::jsonb,semantic_review=$2::jsonb WHERE job_id=$1",
+        `UPDATE leetkob.judge_results
+         SET
+           hard_rules = $2::jsonb,
+           semantic_review = $2::jsonb
+         WHERE job_id = $1`,
         [claim.jobId, JSON.stringify({ private: "PRIVATE_AI_REPORT" })],
       );
     const identities = {
@@ -191,7 +202,9 @@ for (const verdict of ["AC", "WA", "TLE", "MLE", "RE", "CE"])
           403,
         );
       await app.query(
-        "DELETE FROM leetkob.class_memberships WHERE class_id='class-worker' AND user_id=$1",
+        `DELETE FROM leetkob.class_memberships
+         WHERE class_id = 'class-worker'
+           AND user_id = $1`,
         [studentId],
       );
       try {
@@ -228,7 +241,10 @@ test("student GET fails closed on corrupted result and omits result for nontermi
     [claim.jobId],
   );
   await admin.query(
-    'UPDATE leetkob.judge_results SET tests=\'[{"position":1,"verdict":"AC","input":"PRIVATE"}]\'::jsonb WHERE job_id=$1',
+    `UPDATE leetkob.judge_results
+     SET
+       tests = '[{"position":1,"verdict":"AC","input":"PRIVATE"}]'::jsonb
+     WHERE job_id = $1`,
     [claim.jobId],
   );
   await assert.rejects(
@@ -256,7 +272,9 @@ test("model allowance is atomic across independent pools and survives recreation
     assert.equal(
       (
         await app.query(
-          "SELECT calls FROM leetkob.model_lab_usage WHERE lab_id=$1",
+          `SELECT calls
+           FROM leetkob.model_lab_usage
+           WHERE lab_id = $1`,
           [labId],
         )
       ).rows[0].calls,
@@ -320,7 +338,9 @@ test("model-off proposals persist privately and stale statement cannot complete"
     assert.equal(await queue.complete(claim, result, checked), true);
     const stored = (
       await app.query(
-        "SELECT semantic_review FROM leetkob.judge_results WHERE job_id=$1",
+        `SELECT semantic_review
+         FROM leetkob.judge_results
+         WHERE job_id = $1`,
         [claim.jobId],
       )
     ).rows[0];
@@ -361,7 +381,9 @@ test("hard-rule context excludes identity and report commits atomically with jud
     assert.equal(await queue.complete(claim, result, checked), true);
     const saved = (
       await app.query(
-        "SELECT hard_rules FROM leetkob.judge_results WHERE job_id=$1",
+        `SELECT hard_rules
+         FROM leetkob.judge_results
+         WHERE job_id = $1`,
         [claim.jobId],
       )
     ).rows[0];
@@ -418,7 +440,11 @@ test("constraint edits invalidate old snapshot before completion", async () =>
       }),
     };
     await app.query(
-      "UPDATE leetkob.constraints SET text='Do not use `<algorithm>`.' WHERE lab_id=$1 AND constraint_id='C49'",
+      `UPDATE leetkob.constraints
+       SET
+         text = 'Do not use \`<algorithm>\`.'
+       WHERE lab_id = $1
+         AND constraint_id = 'C49'`,
       [labId],
     );
     await assert.rejects(
@@ -429,21 +455,30 @@ test("constraint edits invalidate old snapshot before completion", async () =>
   }));
 async function expire(claim) {
   await admin.query(
-    "UPDATE leetkob.judge_jobs SET lease_until = clock_timestamp() - interval '1 second' WHERE job_id = $1",
+    `UPDATE leetkob.judge_jobs
+     SET
+       lease_until = clock_timestamp() - interval '1 second'
+     WHERE job_id = $1`,
     [claim.jobId],
   );
 }
 async function ready(claim) {
   await admin.query(
-    "UPDATE leetkob.judge_jobs SET available_at = clock_timestamp() - interval '1 second' WHERE job_id = $1",
+    `UPDATE leetkob.judge_jobs
+     SET
+       available_at = clock_timestamp() - interval '1 second'
+     WHERE job_id = $1`,
     [claim.jobId],
   );
 }
 async function job(claim) {
   return (
-    await app.query("SELECT * FROM leetkob.judge_jobs WHERE job_id = $1", [
-      claim.jobId,
-    ])
+    await app.query(
+      `SELECT *
+     FROM leetkob.judge_jobs
+     WHERE job_id = $1`,
+      [claim.jobId],
+    )
   ).rows[0];
 }
 
@@ -478,7 +513,10 @@ test("claim skips a row locked by another database transaction", async () => {
   try {
     await blocker.query("BEGIN");
     await blocker.query(
-      "SELECT 1 FROM leetkob.judge_jobs WHERE submission_id = $1 FOR UPDATE",
+      `SELECT 1
+       FROM leetkob.judge_jobs
+       WHERE submission_id = $1
+       FOR UPDATE`,
       [receipts[0].submissionId],
     );
     const claimed = await queue.claim(30_000);
@@ -526,10 +564,19 @@ test("result insert failure rolls back completed status and permits retry", asyn
   await submit();
   const claim = await queue.claim(30_000);
   await admin.query(
-    `CREATE FUNCTION leetkob.reject_result() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'synthetic result failure'; END $$`,
+    `CREATE FUNCTION leetkob.reject_result()
+     RETURNS trigger
+     LANGUAGE plpgsql
+     AS $$
+     BEGIN
+       RAISE EXCEPTION 'synthetic result failure';
+     END
+     $$`,
   );
   await admin.query(
-    "CREATE TRIGGER reject_result BEFORE INSERT ON leetkob.judge_results FOR EACH ROW EXECUTE FUNCTION leetkob.reject_result()",
+    `CREATE TRIGGER reject_result
+     BEFORE INSERT ON leetkob.judge_results FOR EACH ROW
+     EXECUTE FUNCTION leetkob.reject_result ()`,
   );
   try {
     await assert.rejects(
@@ -621,7 +668,10 @@ for (const operation of ["renew", "fail", "complete"]) {
     try {
       await blocker.query("BEGIN");
       await blocker.query(
-        "SELECT 1 FROM leetkob.judge_jobs WHERE job_id = $1 FOR UPDATE",
+        `SELECT 1
+         FROM leetkob.judge_jobs
+         WHERE job_id = $1
+         FOR UPDATE`,
         [claim.jobId],
       );
       const {
@@ -637,7 +687,12 @@ for (const operation of ["renew", "fail", "complete"]) {
       let blocked = false;
       while (Date.now() < deadline) {
         const observed = await admin.query(
-          "SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND $1::int = ANY(pg_blocking_pids(pid))) AS blocked",
+          `SELECT EXISTS (
+               SELECT 1
+               FROM pg_stat_activity
+               WHERE datname = current_database()
+                 AND $1::int = ANY (pg_blocking_pids(pid))
+             ) AS blocked`,
           [pid],
         );
         if (observed.rows[0].blocked) {
@@ -648,7 +703,10 @@ for (const operation of ["renew", "fail", "complete"]) {
       }
       assert.ok(blocked, "Worker must actually wait on the locked job.");
       await blocker.query(
-        "UPDATE leetkob.judge_jobs SET lease_until = clock_timestamp() - interval '1 second' WHERE job_id = $1",
+        `UPDATE leetkob.judge_jobs
+         SET
+           lease_until = clock_timestamp() - interval '1 second'
+         WHERE job_id = $1`,
         [claim.jobId],
       );
       await blocker.query("COMMIT");
@@ -732,7 +790,9 @@ test("killed worker process is replaced and only one effective judge result is s
     await first.stop();
     const abandoned = (
       await app.query(
-        "SELECT * FROM leetkob.judge_jobs WHERE submission_id = $1",
+        `SELECT *
+         FROM leetkob.judge_jobs
+         WHERE submission_id = $1`,
         [receipt.submissionId],
       )
     ).rows[0];
@@ -740,20 +800,31 @@ test("killed worker process is replaced and only one effective judge result is s
     assert.equal(abandoned.attempts, 1);
     // Move only this test lease into the past rather than sleeping 30 seconds.
     await admin.query(
-      "UPDATE leetkob.judge_jobs SET lease_until = clock_timestamp() - interval '1 second' WHERE job_id = $1",
+      `UPDATE leetkob.judge_jobs
+       SET
+         lease_until = clock_timestamp() - interval '1 second'
+       WHERE job_id = $1`,
       [abandoned.job_id],
     );
     second = spawnTestWorker("finish");
     await second.waitFor("completed");
     assert.equal((await second.exit())[0], 0);
     const stored = await app.query(
-      "SELECT verdict,tests FROM leetkob.judge_results WHERE submission_id = $1",
+      `SELECT
+         verdict,
+         tests
+       FROM leetkob.judge_results
+       WHERE submission_id = $1`,
       [receipt.submissionId],
     );
     assert.deepEqual(stored.rows, [result]);
     const final = (
       await app.query(
-        "SELECT status,attempts FROM leetkob.judge_jobs WHERE job_id = $1",
+        `SELECT
+           status,
+           attempts
+         FROM leetkob.judge_jobs
+         WHERE job_id = $1`,
         [abandoned.job_id],
       )
     ).rows[0];
@@ -793,7 +864,10 @@ test("graceful process cancellation leaves the running lease recoverable without
 test("judging after the deadline remains valid and never changes the counted attempt", async () => {
   const receipts = await submit(2);
   await app.query(
-    "UPDATE leetkob.labs SET deadline = '2026-11-23T10:00:01.000Z' WHERE lab_id = $1",
+    `UPDATE leetkob.labs
+     SET
+       deadline = '2026-11-23T10:00:01.000Z'
+     WHERE lab_id = $1`,
     [labId],
   );
   try {
@@ -812,7 +886,14 @@ test("judging after the deadline remains valid and never changes the counted att
     );
     assert.equal(await queue.complete(first, result), true);
     const counted = await app.query(
-      "SELECT submission_id FROM leetkob.submissions WHERE lab_id = $1 AND student_id = $2 ORDER BY submitted_at DESC, submission_no DESC LIMIT 1",
+      `SELECT submission_id
+       FROM leetkob.submissions
+       WHERE lab_id = $1
+         AND student_id = $2
+       ORDER BY
+         submitted_at DESC,
+         submission_no DESC
+       LIMIT 1`,
       [labId, studentId],
     );
     assert.equal(counted.rows[0].submission_id, receipts[1].submissionId);

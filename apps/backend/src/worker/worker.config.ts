@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+
 export function databaseSandboxScope(connectionString: string) {
   const url = new URL(connectionString);
   if (
@@ -11,6 +12,7 @@ export function databaseSandboxScope(connectionString: string) {
     .update(JSON.stringify([url.hostname, url.port || "5432", url.pathname]))
     .digest("hex");
 }
+
 export function workerConfig(env: NodeJS.ProcessEnv, args: readonly string[]) {
   if (!env.DATABASE_URL) throw new Error("Worker database is not configured.");
   if (args.length > 1 || (args.length === 1 && args[0] !== "--once"))

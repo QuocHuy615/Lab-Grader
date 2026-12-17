@@ -250,6 +250,38 @@ Changed: Formatted the selected lab's CSS color and configured Git to check out 
 
 Validation: The default `npm run format:check`, `npm run lint`, `npm run typecheck`, and all 762 tests passed on Windows.
 
+## 2026-12-05 — Personal profile and lab deadlines
+
+Tool: Codex.
+
+Changed: Added the account menu's profile page with a responsive account card and a Vietnam-time monthly deadline calendar. The calendar paginates through the authorized lab catalog, marks deadline days, and links each agenda entry to its lab. Added a login return destination for the profile.
+
+Validation: Lint, formatting, typecheck, frontend build, and all 765 tests passed. Headless Chrome with a synthetic API verified login return, catalog pagination, multiple deadlines on one day, the UTC+7 month boundary, month controls, mobile layout, dark mode, and admin access.
+
+## 2026-12-05 — Profile avatar and name layout
+
+Tool: Codex.
+
+Changed: Placed the square avatar to the left of the name, email, and role in the profile card.
+
+Validation: Headless Chrome verified equal avatar dimensions and placement beside the name at desktop and mobile widths, including a long email address.
+
+## 2026-12-05 — Recent submissions on the student profile
+
+Tool: Codex.
+
+Changed: Added a student-only history preview under the deadline calendar. Tabs show recent AC results or all statuses from the latest history page, with links to the full history and the relevant lab filter.
+
+Validation: Lint, formatting, typecheck, and frontend build passed. The full test suite passed all 765 tests on an isolated rerun after one failure during concurrent checks. Headless Chrome with a synthetic API verified retry, filtering, keyboard navigation, links, mobile layout, and the student-only gate. A final smoke run confirmed the fix for duplicate React keys.
+
+## 2026-12-05 — Alternating profile history rows
+
+Tool: Codex.
+
+Changed: Alternated the background of the profile submission rows and applied a hover tint based on each row's background.
+
+Validation: Chrome verified alternating colors and hover behavior in both tabs and themes. Lint, formatting, typecheck, and all 765 tests passed.
+
 ## 2026-12-05 — Redux Toolkit store and theme
 
 Tool: Codex.
@@ -281,3 +313,117 @@ Tool: Codex.
 Changed: Added `setTheme`, `setSessionProfile`, and `setSessionRestoration` and wired them into the theme toggle and auth flows. Applying a session profile still completes restoration in the same action.
 
 Validation: Lint, formatting, typecheck, all 762 tests, and the Chrome smoke test passed.
+
+## 2026-12-06 — Profile history tab colors
+
+Tool: Codex.
+
+Changed: Shared the lighter submission row background with the selected profile history tab. Hovering an unselected tab changes its text color.
+
+Validation: Headless Chrome checked computed styles for each tab in light and dark themes. Lint, typecheck, the frontend build, all 765 tests, and formatting for the changed files passed. The repository-wide formatting check flagged only the local `.vscode/settings.json` file.
+
+## 2026-12-06 — Header and sidebar navigation
+
+Tool: Codex.
+
+Changed: Replaced the shared header breadcrumb with links to classes and labs. Limited the sidebar to class and lab routes, and moved the home logo into the header on other routes. The admin class link opens class management.
+
+Validation: Headless Chrome with a synthetic API verified navigation and active links for students, TAs, admins, and guests. The first mobile check caught header overflow at 320 px, which was fixed by applying the compact header spacing over the default styles. The rerun verified both themes, sidebar state across routes, and logout error feedback on a page without a sidebar. Lint, formatting, typecheck, frontend build, and all 765 tests passed.
+
+## 2026-12-06 — Header tab styling and guest avatar
+
+Tool: Codex.
+
+Changed: Increased the header tab text size and matched the selected tab's underline to its text color. Placed the sign-in link immediately before the guest avatar. At widths of 360 px and below, the tabs sit on a separate row.
+
+Validation: Headless Chrome checked both themes from 320 px through 1280 px, including active tab styles, sign-in navigation, and the signed-in account menu. Lint, formatting, typecheck, frontend build, and all 765 tests passed.
+
+## 2026-12-14 — PA5 publication and counted submissions
+
+Tool: Codex.
+
+Changed: Added PostgreSQL coverage for the existing deadline guard. Publish and the TA review queue share the same selection of the last valid attempt for each student who submitted. Publish returns `409` while a counted attempt lacks a verdict. Concurrent Publish requests serialize on the lab row and write one set of grades. Made the authorization helper's lock option optional and removed SQL spacing from the values callers pass.
+
+Rejected: Selecting the latest completed attempt. The new regression test received `200` from the previous query with an older `AC` and a newer queued attempt, where it expected `409`.
+
+Validation: All 112 PostgreSQL integration tests and 765 unit and HTTP tests passed, as did lint, typecheck and formatting for the changed code. The repository-wide formatting check flagged the existing `LoginPage.tsx`.
+
+## 2026-12-14 — PA5 student appeal intake contract
+
+Tool: Codex.
+
+Changed: Specified the student POST for a published deduction, including provenance, ownership, the seven-day window and one appeal per submission and constraint. Added 12 HTTP contract tests covering those rules, competing requests, response fields and input errors with an injected persistence fixture.
+
+Validation: The 12 new tests reach the HTTP app and receive `404` while the route is pending. All 765 existing tests passed on the isolated rerun after a startup test failed during parallel checks. The fixture exercises HTTP behavior. PostgreSQL uniqueness and authorization checks require the repository implementation. Lint, typecheck and formatting for the new files passed. The repository-wide formatting check still flagged `LoginPage.tsx`.
+
+## 2026-12-14 — PA5 appeal migration and local history mismatch
+
+Tool: Codex.
+
+Changed: Granted the application role read and insert access to the appeal table. Extended PostgreSQL integration coverage for the migration, including the default pending status, uniqueness for each submission and constraint, and the explanation length limit. Included the appeal table when clearing disposable fixtures that reference submissions.
+
+Validation: The configured local database has an applied checksum for `011_user_profile.sql` that differs from the file in the checkout. Migration 012 applied on a disposable database and all 113 PostgreSQL integration tests passed. The original migration and local database history were preserved.
+
+Recovery: Recovered the exact previously applied SQL from the editor's saved file-write record and verified its checksum against the original local `leetkob` database. Restored that version locally and applied migration 012 with the existing runner. Before and after the migration, fingerprints matched for all 145 existing rows across 14 tables and for the submission sequence state. The application role could read the new appeal table and had insert permission.
+
+## 2026-12-14 — PA5 student appeal repository
+
+Tool: Codex.
+
+Changed: Implemented appeal intake in one PostgreSQL transaction. The repository checks submission ownership, current student role and class membership, publication, the appeal window and the deduction on the published grade. It returns a conflict for prior appeals and handles competing inserts with the database uniqueness constraint. Formatted each SQL clause on its own line.
+
+Validation: All 114 PostgreSQL integration tests passed. The new test verifies that another student in the same class and a removed class member cannot appeal, that publication and the seven-day cutoff are enforced, and that two concurrent requests produce one pending appeal while preserving the published grade. Lint and typecheck passed. The unit and HTTP suite had 765 passing tests and 12 pending-route failures for appeal intake. The repository-wide formatting check still flagged `LoginPage.tsx`.
+
+## 2026-12-15 — PA5 appeal body validation
+
+Tool: Codex.
+
+Changed: Added `validateAppealBody` to require exactly `constraintId` and `explanation`, trim the explanation, enforce its Unicode code-point limit, and report invalid input through the existing `SubmissionValidationError`. Split field names, constraint ID, explanation type, length and Unicode into separate checks with specific error messages.
+
+Validation: Direct checks passed for three valid and sixteen invalid bodies, including the 1000- and 1001-code-point emoji boundaries. Typecheck, validator lint and validator formatting passed. The unit and HTTP suite had 765 passing tests and 12 failures for the unwired appeal route. Repository-wide lint and formatting flagged the draft appeal controller, and formatting also flagged the existing `LoginPage.tsx`.
+
+## 2026-12-15 — Appeal handler and publication query readability
+
+Tool: Codex.
+
+Changed: Formatted the appeal controller and submission routes into separate request, repository and response blocks. Reused one clock in the submission router. Broke the appeal and publication SQL into clauses and split the shared TA review query into visibly separate CTEs.
+
+Validation: Compared SQL token sequences for 30 expressions against the prior versions. All 777 unit and HTTP tests and 114 PostgreSQL tests passed, along with lint, typecheck and formatting for the changed files. The repository-wide formatting check still flagged `LoginPage.tsx`.
+
+## 2026-12-15 — Repository-wide readability pass
+
+Tool: Codex.
+
+Changed: Reflowed SQL in backend repositories, scripts and integration fixtures. Separated adjoining TypeScript declarations and methods, wrapped long frontend class lists, and expanded compressed C and Python judge helper blocks. Kept the protected migration and evaluation files out of this change.
+
+Validation: Verified the token sequences of 418 SQL calls and the exact strings of the model prompts. Both generated CSS bundles matched the baseline byte for byte. The Python syntax tree and C token sequence matched the prior versions, and GCC accepted the C file in the judge image. Build, lint, typecheck, repository-wide formatting, 777 unit and HTTP tests, 114 PostgreSQL integration tests and the separate submission history integration test passed.
+
+## 2026-12-17 — Lab-Grader Postman collection
+
+Tool: Codex.
+
+Configured 15 requests in a personal Postman workspace, covering authentication, the catalog, submissions, appeals, TA reviews and grade publication. Login saves the bearer token in Postman Local Vault, protected requests inherit it from the collection, and successful logout clears it. The login script serializes credentials into JSON at runtime.
+
+Read back the saved collection and verified its routes, methods, shared bearer configuration and request bodies. Ran the saved scripts with a simulated Postman Vault to check password escaping, successful and failed login, the appeal status check and logout.
+
+Ran the saved authentication requests and scripts against the Express backend on a temporary PostgreSQL instance with a synthetic student and a simulated Vault. Both opaque sessions and JWT returned 200 for Login and Me, 204 for Logout, and 401 when reusing a revoked token. The temporary database applied all 12 migrations and was removed after the check.
+
+## 2026-12-17 — TA appeal decisions and student history
+
+Tool: Codex.
+
+Documented and implemented the TA appeal list, decision endpoint and student history. PostgreSQL serializes concurrent decisions and records the TA, reason, timestamp and before/after scores. The student UI sends appeals for individual deductions and refreshes the published score after acceptance. The TA UI links to the original review when available.
+
+The first database suite failed because its reset queries truncated `submission_appeals` without including the new decision table. Updated the two affected test fixtures to truncate both tables explicitly. A TypeScript check also caught that the POST handler inferred array-valued parameters, which the route now types explicitly.
+
+All 783 unit and HTTP tests and 115 PostgreSQL tests passed. The database tests cover competing decisions, preservation of unrelated deductions, and rollback when the decision record fails to save. A browser walkthrough with a temporary database confirmed that accepting one appeal and rejecting a second updated the student's score from 5 to 8 and displayed both reasons without a reload. Lint, formatting, typecheck and frontend build passed. The configured local database applied migration 013 after the checksums for migrations 001–012 were verified.
+
+## 2026-12-17 — HTTPS release verification
+
+Tool: Codex.
+
+Added a public version endpoint backed by a build-time Git SHA and a post-deploy check that compares the HTTPS response with the commit tested by CI. A missing or invalid build stamp returns 503. Reading the current checkout's Git HEAD at request time was rejected because an older running build could otherwise advertise a later commit.
+
+Confirmed that the compiled backend returned its full SHA and that all 786 unit and HTTP tests passed, along with lint, formatting, typecheck and the workspace build. The existing public domain returned HTTP 301 to HTTPS and HTTPS 200 with a trusted certificate. Its API version route still returned 404 before rollout.
+
+The first production candidate failed the offline checker image build. The Docker context and checker Dockerfiles copied the backend source but omitted the new build script. Added the script to the narrow context whitelist and copied it in both checker Dockerfiles. The checker images still build without a Git checkout.

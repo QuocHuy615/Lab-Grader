@@ -31,7 +31,11 @@ export function LabCatalogPage() {
             <div>
               <Link
                 to="/labs"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-emerald-700 bg-white border border-slate-200 px-3 py-1.5 rounded-md shadow-xs transition-colors"
+                className={
+                  "inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 " +
+                  "hover:text-emerald-700 bg-white border border-slate-200 px-3 py-1.5 " +
+                  "rounded-md shadow-xs transition-colors"
+                }
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Xem lab của tất cả lớp</span>
@@ -49,6 +53,7 @@ export function LabCatalogPage() {
     </CatalogGate>
   );
 }
+
 export function LabList({
   token,
   role,
@@ -62,7 +67,12 @@ export function LabList({
   const mine = role === "ta" && params.get("mine") === "1";
   return (
     <section className="space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-lg border border-slate-200 shadow-xs">
+      <div
+        className={
+          "flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white " +
+          "p-5 rounded-lg border border-slate-200 shadow-xs"
+        }
+      >
         <div>
           <h2 className="text-lg font-bold text-slate-900 m-0">
             Bài lab {classId ? "của lớp" : "của bạn"}
@@ -75,7 +85,11 @@ export function LabList({
         </div>
         {role === "ta" && (
           <Link
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition-colors shrink-0"
+            className={
+              "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-emerald-600 " +
+              "hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs " +
+              "transition-colors shrink-0"
+            }
             to={`/labs/new${classId ? `?classId=${encodeURIComponent(classId)}` : ""}`}
           >
             <Plus className="w-4 h-4" />
@@ -92,6 +106,7 @@ export function LabList({
     </section>
   );
 }
+
 function LabRows({
   classId,
   mine,

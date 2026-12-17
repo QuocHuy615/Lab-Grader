@@ -3,11 +3,13 @@
 export function validGeminiKey(key: string) {
   return /^[A-Za-z0-9._-]{8,512}$/.test(key);
 }
+
 export function validCkeyModel(model: string) {
   return /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}\/[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/.test(
     model,
   );
 }
+
 export interface ModelConfig {
   off: boolean;
   provider: "gemini" | "ckey";
@@ -16,6 +18,7 @@ export interface ModelConfig {
   key: string | undefined;
   model: string | undefined;
 }
+
 export function modelConfig(env: NodeJS.ProcessEnv): ModelConfig {
   const off = env.MODEL_OFF ?? "1";
   if (off !== "0" && off !== "1") throw new Error("MODEL_OFF must be 0 or 1.");
