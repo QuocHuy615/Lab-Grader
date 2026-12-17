@@ -425,3 +425,5 @@ Tool: Codex.
 Added a public version endpoint backed by a build-time Git SHA and a post-deploy check that compares the HTTPS response with the commit tested by CI. A missing or invalid build stamp returns 503. Reading the current checkout's Git HEAD at request time was rejected because an older running build could otherwise advertise a later commit.
 
 Confirmed that the compiled backend returned its full SHA and that all 786 unit and HTTP tests passed, along with lint, formatting, typecheck and the workspace build. The existing public domain returned HTTP 301 to HTTPS and HTTPS 200 with a trusted certificate. Its API version route still returned 404 before rollout.
+
+The first production candidate failed the offline checker image build. The Docker context and checker Dockerfiles copied the backend source but omitted the new build script. Added the script to the narrow context whitelist and copied it in both checker Dockerfiles. The checker images still build without a Git checkout.

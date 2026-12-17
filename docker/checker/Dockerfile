@@ -6,6 +6,7 @@ COPY apps/frontend/package.json apps/frontend/package.json
 RUN npm ci --workspace @leetkob/backend --include-workspace-root
 COPY apps/backend/tsconfig.json apps/backend/tsconfig.json
 COPY apps/backend/src apps/backend/src
+COPY apps/backend/scripts/write-build-commit.mjs apps/backend/scripts/write-build-commit.mjs
 RUN npm run build --workspace @leetkob/backend
 
 FROM node:22-bookworm-slim@sha256:170fab707454b1350981adcdc2f536ec21f24d06d7f008e8d40064afeacb8a94
