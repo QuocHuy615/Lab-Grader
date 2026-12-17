@@ -11,6 +11,7 @@ import { createPostgresCatalogStore } from "./modules/catalog/catalog.repository
 import { createPostgresClassStudentStore } from "./modules/classes/class-student.repository.js";
 import { createPostgresAdminClassStore } from "./modules/classes/admin-class.repository.js";
 import { createPostgresAdminUserStore } from "./modules/users/admin-user.repository.js";
+import { createPostgresAppealStore } from "./modules/appeals/appeal.repository.js";
 
 loadRootEnv(true);
 
@@ -37,6 +38,7 @@ const app = createApp({
   auth,
   labStore: pool ? createPostgresLabStore(pool) : undefined,
   submissionStore: pool ? createPostgresSubmissionStore(pool) : undefined,
+  appealStore: pool ? createPostgresAppealStore(pool) : undefined,
   reviewStore: pool ? createPostgresReviewStore(pool) : undefined,
   catalogStore: pool ? createPostgresCatalogStore(pool) : undefined,
   classStudentStore: pool ? createPostgresClassStudentStore(pool) : undefined,
