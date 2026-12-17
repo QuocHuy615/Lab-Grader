@@ -10,6 +10,7 @@ import { createCatalogRouter } from "./modules/catalog/catalog.routes.js";
 import { createClassStudentRouter } from "./modules/classes/class-student.routes.js";
 import { createAdminClassRouter } from "./modules/classes/admin-class.routes.js";
 import { createAdminUserRouter } from "./modules/users/admin-user.routes.js";
+import { createAppealRouter } from "./modules/appeals/appeal.routes.js";
 
 export function createApp(dependencies: AppDependencies) {
   const app = express();
@@ -56,6 +57,7 @@ export function createApp(dependencies: AppDependencies) {
   app.use(createAdminUserRouter(dependencies));
   app.use(createReviewRouter(dependencies));
   app.use(createLabRouter(dependencies));
+  app.use(createAppealRouter(dependencies));
   app.use(createSubmissionRouter(dependencies));
   app.use((request, response) => {
     problem(response, request.path, "not-found", "Route not found.");

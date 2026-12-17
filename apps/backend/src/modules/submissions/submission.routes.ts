@@ -2,7 +2,10 @@ import { Router, type RequestHandler } from "express";
 import type { AppDependencies } from "../../app.types.js";
 import { boundedJsonBody } from "../../shared/http/json.middleware.js";
 import { problem } from "../../shared/http/problem.js";
-import { submitAppeal } from "../appeals/appeal.controller.js";
+import {
+  readAppealHistory,
+  submitAppeal,
+} from "../appeals/appeal.controller.js";
 import {
   authorizeSubmission,
   enqueueSubmission,
@@ -80,6 +83,11 @@ export function createSubmissionRouter(dependencies: AppDependencies) {
     "/submissions/:submissionId/appeals",
     boundedJsonBody(16_384),
     submitAppeal(dependencies.appealStore, clock),
+  );
+  router.all(/^\/submissions\/[^/]+\/appeals\/history$/, guard("GET"));
+  router.get(
+    "/submissions/:submissionId/appeals/history",
+    readAppealHistory(dependencies.appealStore),
   );
 
   return router;

@@ -23,6 +23,41 @@ const failureDetails = {
   conflict: "This deduction cannot be appealed at this time.",
 };
 
+export function readAppealHistory(store: AppealStore | undefined): Handler {
+  return async (req, res, next) => {
+    const actorId = res.locals.principal.userId;
+    if (!actorId) {
+      problem(res, req.path, "forbidden", "A student user ID is required.");
+      return;
+    }
+    try {
+      const { submissionId } = req.params;
+      validateSubmissionPath(submissionId, req.originalUrl, "sub");
+      if (!store) {
+        problem(
+          res,
+          req.path,
+          "service-unavailable",
+          "Appeal storage is unavailable.",
+        );
+        return;
+      }
+      const result = await store.listForStudent({ submissionId, actorId });
+      if (result.kind !== "listed") {
+        problem(res, req.path, result.kind, failureDetails[result.kind]);
+        return;
+      }
+      res.set("Cache-Control", "no-store").json({ items: result.items });
+    } catch (error) {
+      if (error instanceof SubmissionValidationError) {
+        problem(res, req.path, "invalid-request", error.message);
+        return;
+      }
+      next(error);
+    }
+  };
+}
+
 export function submitAppeal(
   store: AppealStore | undefined,
   clock: () => Date,
