@@ -373,3 +373,5 @@ Tool: Codex.
 Configured 15 requests in a personal Postman workspace, covering authentication, the catalog, submissions, appeals, TA reviews and grade publication. Login saves the bearer token in Postman Local Vault, protected requests inherit it from the collection, and successful logout clears it. The login script serializes credentials into JSON at runtime.
 
 Read back the saved collection and verified its routes, methods, shared bearer configuration and request bodies. Ran the saved scripts with a simulated Postman Vault to check password escaping, successful and failed login, the appeal status check and logout.
+
+Ran the saved authentication requests and scripts against the Express backend on a temporary PostgreSQL instance with a synthetic student and a simulated Vault. Both opaque sessions and JWT returned 200 for Login and Me, 204 for Logout, and 401 when reusing a revoked token. The temporary database applied all 12 migrations and was removed after the check.
