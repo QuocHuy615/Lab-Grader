@@ -55,7 +55,11 @@ export type AppealListResult =
   { kind: "listed"; items: AppealView[] } | AppealListFailure;
 
 export type AppealLabListResult =
-  | { kind: "listed"; items: AppealView[]; nextCursor: string | null }
+  | {
+      kind: "listed";
+      items: (AppealView & { reviewId: string | null })[];
+      nextCursor: string | null;
+    }
   | AppealListFailure;
 
 export interface AppealStore {

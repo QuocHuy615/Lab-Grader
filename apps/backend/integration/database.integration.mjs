@@ -1462,6 +1462,15 @@ test("TA decisions serialize grade changes and preserve student appeal history",
     assert.equal(result.kind, "created");
     appeals.push(result.appeal.appealId);
   }
+  const reviewId = `review-${randomBytes(16).toString("hex")}`;
+  await app.query(
+    `INSERT INTO leetkob.review_decisions (
+       review_id, submission_id, constraint_id, revision, version, verdict,
+       evidence, reason, actor_id
+     )
+     VALUES ($1, $2, 'C1', repeat('a', 32), 2, 'violation', '[]', 'TA reason', $3)`,
+    [reviewId, submissionId, fixture.userId],
+  );
 
   const labInput = { labId: fixture.labId, actorId: fixture.userId };
   const listed = await store.listForLab(labInput);
@@ -1469,6 +1478,10 @@ test("TA decisions serialize grade changes and preserve student appeal history",
   assert.deepEqual(
     listed.items.map((item) => item.appealId),
     [...appeals].sort(),
+  );
+  assert.equal(
+    listed.items.find((item) => item.constraintId === "C1").reviewId,
+    reviewId,
   );
   assert.equal(listed.nextCursor, null);
   assert.deepEqual(
@@ -1499,6 +1512,20 @@ test("TA decisions serialize grade changes and preserve student appeal history",
       actorId: outside.userId,
     }),
     { kind: "not-found" },
+  );
+  await assert.rejects(store.decide({ ...decisionInput, reason: "" }), {
+    code: "23514",
+  });
+  const afterRollback = await submissionStore.getOwn(
+    submissionId,
+    fixture.studentId,
+  );
+  assert.equal(afterRollback.publishedGrade.finalScore, 3.75);
+  assert.equal(
+    (await store.listForLab(labInput)).items.find(
+      (item) => item.appealId === appeals[0],
+    ).status,
+    "pending",
   );
   const accepted = await Promise.all([
     store.decide(decisionInput),
@@ -1545,6 +1572,7 @@ test("TA decisions serialize grade changes and preserve student appeal history",
   });
   assert.equal(history.kind, "listed");
   assert.equal(history.items.length, 3);
+  assert.ok(history.items.every((item) => !("reviewId" in item)));
   assert.deepEqual(
     history.items.find((item) => item.appealId === appeals[1]),
     rejected.appeal,

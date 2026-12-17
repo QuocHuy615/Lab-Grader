@@ -90,7 +90,7 @@ export function createAppealRouter(dependencies: AppDependencies): Router {
     authenticate,
     requireActor,
   );
-  router.post(
+  router.post<{ labId: string; appealId: string }>(
     "/labs/:labId/appeals/:appealId/decision",
     boundedJsonBody(16_384),
     async (request, response) => {

@@ -30,11 +30,10 @@ interface DecisionRow {
   final_score_units: number;
 }
 
-const appealWithDecision = `SELECT
-    a.appeal_id, a.submission_id, a.constraint_id, a.explanation, a.status,
-    a.created_at, d.decided_by, d.decided_at, d.reason, d.previous_score_units,
-    d.final_score_units
-  FROM leetkob.submission_appeals a
+const appealColumns = `a.appeal_id, a.submission_id, a.constraint_id,
+  a.explanation, a.status, a.created_at, d.decided_by, d.decided_at,
+  d.reason, d.previous_score_units, d.final_score_units`;
+const appealWithDecision = `FROM leetkob.submission_appeals a
   JOIN leetkob.submissions s USING (submission_id)
   LEFT JOIN leetkob.submission_appeal_decisions d USING (appeal_id)`;
 
@@ -328,14 +327,22 @@ export function createPostgresAppealStore(pool: Pool): AppealStore {
       return withTransaction(pool, async (client) => {
         const failure = await checkTaAccess(client, labId, actorId);
         if (failure) return { kind: failure };
-        const { rows } = await client.query<AppealWithDecisionRow>(
-          `${appealWithDecision}
+        const { rows } = await client.query<
+          AppealWithDecisionRow & { review_id: string | null }
+        >(
+          `SELECT ${appealColumns}, r.review_id
+           ${appealWithDecision}
+           LEFT JOIN leetkob.review_decisions r
+             ON r.submission_id = a.submission_id AND r.constraint_id = a.constraint_id
            WHERE s.lab_id = $1 AND ($2::uuid IS NULL OR a.appeal_id > $2)
            ORDER BY a.appeal_id
            LIMIT $3`,
           [labId, after ?? null, pageSize + 1],
         );
-        const items = rows.slice(0, pageSize).map(view);
+        const items = rows.slice(0, pageSize).map((row) => ({
+          ...view(row),
+          reviewId: row.review_id,
+        }));
         return {
           kind: "listed",
           items,
@@ -362,7 +369,8 @@ export function createPostgresAppealStore(pool: Pool): AppealStore {
           return { kind: "forbidden" };
         }
         const { rows } = await client.query<AppealWithDecisionRow>(
-          `${appealWithDecision}
+          `SELECT ${appealColumns}
+           ${appealWithDecision}
            WHERE s.submission_id = $1
            ORDER BY a.created_at, a.appeal_id`,
           [submissionId],

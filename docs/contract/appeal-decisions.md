@@ -9,6 +9,8 @@ All require Bearer auth. Paths are case-sensitive with no trailing slash.
 - `GET /labs/{labId}/appeals` lists appeals for a TA's assigned lab. Return
   `{ items, nextCursor }` in ascending appeal UUID order, up to 50 items. Pass
   `?after=<uuid>` to fetch the next page. `nextCursor` is null on the last page.
+  Each TA list item also contains `reviewId` for the original constraint review,
+  or null if no matching review is stored.
 - `GET /submissions/{submissionId}/appeals/history` returns `{ items }` for a
   student who owns the submission and still belongs to its class. History remains
   available after the seven-day intake window and after a deduction is removed.

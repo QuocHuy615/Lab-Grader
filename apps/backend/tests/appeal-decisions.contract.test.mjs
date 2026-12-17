@@ -6,6 +6,7 @@ import { createApp } from "../src/app.ts";
 
 const labId = "lab-appeals";
 const appealId = randomUUID();
+const reviewId = "review-0123456789abcdef0123456789abcdef";
 const submissionId = "sub-0123456789abcdef0123456789abcdef";
 const listPath = `/labs/${labId}/appeals`;
 const decisionPath = `${listPath}/${appealId}/decision`;
@@ -36,7 +37,11 @@ async function fixture(t, withStore = true) {
     async listForLab(input) {
       inputs.push(input);
       if (input.actorId !== taId) return { kind: "forbidden" };
-      return { kind: "listed", items: [appeal], nextCursor: null };
+      return {
+        kind: "listed",
+        items: [{ ...appeal, reviewId }],
+        nextCursor: null,
+      };
     },
     async listForStudent(input) {
       inputs.push(input);
@@ -106,7 +111,7 @@ test("scopes lists to the caller and passes the TA cursor to storage", async (t)
   const f = await fixture(t);
   assert.deepEqual(await f.request(`${listPath}?after=${appealId}`), {
     status: 200,
-    body: { items: [pending], nextCursor: null },
+    body: { items: [{ ...pending, reviewId }], nextCursor: null },
   });
   assert.deepEqual(await f.request(historyPath, { token: "student" }), {
     status: 200,

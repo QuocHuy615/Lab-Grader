@@ -1,6 +1,7 @@
 # Submit an appeal for a published deduction (PA5)
 
-The contract and HTTP tests precede the `POST` route and PostgreSQL store.
+This contract covers student intake. See [appeal decisions and history](appeal-decisions.md)
+for TA decisions and the read endpoints.
 
 ## POST /submissions/{submissionId}/appeals
 
