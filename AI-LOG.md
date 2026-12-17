@@ -385,3 +385,11 @@ Documented and implemented the TA appeal list, decision endpoint and student his
 The first database suite failed because its reset queries truncated `submission_appeals` without including the new decision table. Updated the two affected test fixtures to truncate both tables explicitly. A TypeScript check also caught that the POST handler inferred array-valued parameters, which the route now types explicitly.
 
 All 783 unit and HTTP tests and 115 PostgreSQL tests passed. The database tests cover competing decisions, preservation of unrelated deductions, and rollback when the decision record fails to save. A browser walkthrough with a temporary database confirmed that accepting one appeal and rejecting a second updated the student's score from 5 to 8 and displayed both reasons without a reload. Lint, formatting, typecheck and frontend build passed. The configured local database applied migration 013 after the checksums for migrations 001–012 were verified.
+
+## 2026-12-17 — HTTPS release verification
+
+Tool: Codex.
+
+Added a public version endpoint backed by a build-time Git SHA and a post-deploy check that compares the HTTPS response with the commit tested by CI. A missing or invalid build stamp returns 503. Reading the current checkout's Git HEAD at request time was rejected because an older running build could otherwise advertise a later commit.
+
+Confirmed that the compiled backend returned its full SHA and that all 786 unit and HTTP tests passed, along with lint, formatting, typecheck and the workspace build. The existing public domain returned HTTP 301 to HTTPS and HTTPS 200 with a trusted certificate. Its API version route still returned 404 before rollout.
