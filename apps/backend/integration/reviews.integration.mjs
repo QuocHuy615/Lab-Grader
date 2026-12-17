@@ -131,7 +131,8 @@ before(async () => {
 beforeEach(async () => {
   assert.match(databaseName, /^leetkob_test_[a-f0-9]{24}$/);
   await admin.query(
-    `TRUNCATE leetkob.submission_appeals,
+    `TRUNCATE leetkob.submission_appeal_decisions,
+              leetkob.submission_appeals,
      leetkob.published_grades,
      leetkob.review_events,
      leetkob.review_decisions,

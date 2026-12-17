@@ -1417,6 +1417,148 @@ test("appeal storage enforces student ownership and enrollment, publication and 
   assert.equal(currentGrade.rows[0].final_score_units, 700);
 });
 
+test("TA decisions serialize grade changes and preserve student appeal history", async () => {
+  const fixture = await submissionFixture();
+  const outside = await submissionFixture();
+  const submissionStore = createPostgresSubmissionStore(app);
+  const { submissionId } = await submissionStore.enqueue(
+    submissionInput(fixture),
+  );
+  const publishedAt = "2026-11-25T15:00:00.000Z";
+  const violations = [
+    { constraintId: "C1", deduction: 3 },
+    { constraintId: "C2", deduction: 2 },
+    { constraintId: "C3", deduction: 1.25 },
+  ];
+  await app.query(
+    "UPDATE leetkob.labs SET published_at = $2 WHERE lab_id = $1",
+    [fixture.labId, publishedAt],
+  );
+  await app.query(
+    `INSERT INTO leetkob.published_grades (
+       lab_id, user_id, submission_id, max_score_units, base_score_units,
+       deduction_units, final_score_units, verdict, violations, published_at
+     )
+     VALUES ($1, $2, $3, 1000, 1000, 625, 375, 'AC', $4::jsonb, $5)`,
+    [
+      fixture.labId,
+      fixture.studentId,
+      submissionId,
+      JSON.stringify(violations),
+      publishedAt,
+    ],
+  );
+
+  const store = createPostgresAppealStore(app);
+  const appealInput = {
+    submissionId,
+    actorId: fixture.studentId,
+    explanation: "Please review the deduction.",
+    receivedAt: new Date("2026-11-26T10:00:00.000Z"),
+  };
+  const appeals = [];
+  for (const { constraintId } of violations) {
+    const result = await store.create({ ...appealInput, constraintId });
+    assert.equal(result.kind, "created");
+    appeals.push(result.appeal.appealId);
+  }
+
+  const labInput = { labId: fixture.labId, actorId: fixture.userId };
+  const listed = await store.listForLab(labInput);
+  assert.equal(listed.kind, "listed");
+  assert.deepEqual(
+    listed.items.map((item) => item.appealId),
+    [...appeals].sort(),
+  );
+  assert.equal(listed.nextCursor, null);
+  assert.deepEqual(
+    (await store.listForLab({ ...labInput, after: listed.items[1].appealId }))
+      .items,
+    listed.items.slice(2),
+  );
+  assert.deepEqual(
+    await store.listForStudent({ submissionId, actorId: outside.studentId }),
+    { kind: "not-found" },
+  );
+
+  const decisionInput = {
+    ...labInput,
+    appealId: appeals[0],
+    decision: "accepted",
+    reason: "The constraint was satisfied.",
+    decidedAt: new Date("2026-12-04T10:00:00.000Z"),
+  };
+  assert.deepEqual(
+    await store.decide({ ...decisionInput, actorId: outside.userId }),
+    { kind: "forbidden" },
+  );
+  assert.deepEqual(
+    await store.decide({
+      ...decisionInput,
+      labId: outside.labId,
+      actorId: outside.userId,
+    }),
+    { kind: "not-found" },
+  );
+  const accepted = await Promise.all([
+    store.decide(decisionInput),
+    store.decide(decisionInput),
+    store.decide({ ...decisionInput, appealId: appeals[2] }),
+  ]);
+  assert.deepEqual(accepted.map(({ kind }) => kind).sort(), [
+    "conflict",
+    "decided",
+    "decided",
+  ]);
+  const scores = accepted
+    .filter(({ kind }) => kind === "decided")
+    .map(({ appeal }) => appeal.decision);
+  scores.sort((left, right) => left.previousScore - right.previousScore);
+  assert.equal(scores[0].previousScore, 3.75);
+  assert.equal(scores[1].previousScore, scores[0].finalScore);
+  assert.equal(scores[1].finalScore, 8);
+
+  const rejected = await store.decide({
+    ...decisionInput,
+    appealId: appeals[1],
+    decision: "rejected",
+    reason: "The evidence supports the deduction.",
+  });
+  assert.equal(rejected.kind, "decided");
+  assert.deepEqual(rejected.appeal.decision, {
+    decidedBy: fixture.userId,
+    decidedAt: decisionInput.decidedAt.toISOString(),
+    reason: "The evidence supports the deduction.",
+    previousScore: 8,
+    finalScore: 8,
+  });
+  const { publishedGrade } = await submissionStore.getOwn(
+    submissionId,
+    fixture.studentId,
+  );
+  assert.equal(publishedGrade.finalScore, 8);
+  assert.equal(publishedGrade.totalDeduction, 2);
+  assert.deepEqual(publishedGrade.violations, [violations[1]]);
+  const history = await store.listForStudent({
+    submissionId,
+    actorId: fixture.studentId,
+  });
+  assert.equal(history.kind, "listed");
+  assert.equal(history.items.length, 3);
+  assert.deepEqual(
+    history.items.find((item) => item.appealId === appeals[1]),
+    rejected.appeal,
+  );
+  assert.deepEqual(await store.create({ ...appealInput, constraintId: "C1" }), {
+    kind: "conflict",
+  });
+  await app.query(
+    "DELETE FROM leetkob.class_memberships WHERE class_id = $1 AND user_id = $2",
+    [fixture.classId, fixture.userId],
+  );
+  assert.deepEqual(await store.listForLab(labInput), { kind: "forbidden" });
+});
+
 test("submission and unique durable job survive API/pool recreation without a worker", async () => {
   const fixture = await submissionFixture();
   const principal = {

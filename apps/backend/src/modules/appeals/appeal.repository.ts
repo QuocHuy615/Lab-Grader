@@ -3,10 +3,198 @@ import { withTransaction } from "../../db/pool.js";
 import type {
   AppealFailureKind,
   AppealStore,
+  AppealView,
   CreateAppealInput,
+  DecideAppealInput,
+  DecideAppealResult,
 } from "./appeal.types.js";
+import type { PublishedGradeViolation } from "../submissions/submission.types.js";
 
 const appealWindowMs = 7 * 24 * 60 * 60 * 1000;
+const pageSize = 50;
+
+interface AppealRow {
+  appeal_id: string;
+  submission_id: string;
+  constraint_id: string;
+  explanation: string;
+  status: AppealView["status"];
+  created_at: Date;
+}
+
+interface DecisionRow {
+  decided_by: string;
+  decided_at: Date;
+  reason: string;
+  previous_score_units: number;
+  final_score_units: number;
+}
+
+const appealWithDecision = `SELECT
+    a.appeal_id, a.submission_id, a.constraint_id, a.explanation, a.status,
+    a.created_at, d.decided_by, d.decided_at, d.reason, d.previous_score_units,
+    d.final_score_units
+  FROM leetkob.submission_appeals a
+  JOIN leetkob.submissions s USING (submission_id)
+  LEFT JOIN leetkob.submission_appeal_decisions d USING (appeal_id)`;
+
+type AppealWithDecisionRow = AppealRow & (DecisionRow | { decided_by: null });
+
+function view(row: AppealWithDecisionRow): AppealView {
+  return {
+    appealId: row.appeal_id,
+    submissionId: row.submission_id,
+    constraintId: row.constraint_id,
+    explanation: row.explanation,
+    status: row.status,
+    createdAt: row.created_at.toISOString(),
+    decision:
+      row.decided_by === null
+        ? null
+        : {
+            decidedBy: row.decided_by,
+            decidedAt: row.decided_at.toISOString(),
+            reason: row.reason,
+            previousScore: row.previous_score_units / 100,
+            finalScore: row.final_score_units / 100,
+          },
+  };
+}
+
+async function hasClassRole(
+  client: PoolClient,
+  classId: string,
+  actorId: string,
+  role: "ta" | "student",
+): Promise<boolean> {
+  const member = await client.query(
+    `SELECT 1
+     FROM leetkob.class_memberships m
+     JOIN leetkob.users u USING (user_id)
+     WHERE m.class_id = $1 AND u.user_id = $2 AND u.role = $3
+     FOR SHARE OF u, m`,
+    [classId, actorId, role],
+  );
+  return member.rows.length > 0;
+}
+
+async function checkTaAccess(
+  client: PoolClient,
+  labId: string,
+  actorId: string,
+): Promise<"not-found" | "forbidden" | undefined> {
+  const {
+    rows: [lab],
+  } = await client.query<{ class_id: string }>(
+    `SELECT class_id
+     FROM leetkob.labs
+     WHERE lab_id = $1
+     FOR SHARE`,
+    [labId],
+  );
+  if (!lab) return "not-found";
+  if (!(await hasClassRole(client, lab.class_id, actorId, "ta")))
+    return "forbidden";
+}
+
+async function saveDecision(
+  client: PoolClient,
+  input: DecideAppealInput,
+): Promise<DecideAppealResult> {
+  const { labId, appealId, actorId, decision, decidedAt, reason } = input;
+  const failure = await checkTaAccess(client, labId, actorId);
+  if (failure) return { kind: failure };
+
+  const {
+    rows: [appeal],
+  } = await client.query<AppealRow & { student_id: string }>(
+    `SELECT a.*, s.student_id
+     FROM leetkob.submission_appeals a
+     JOIN leetkob.submissions s USING (submission_id)
+     WHERE a.appeal_id = $1 AND s.lab_id = $2
+     FOR UPDATE OF a`,
+    [appealId, labId],
+  );
+  if (!appeal) return { kind: "not-found" };
+  if (appeal.status !== "pending") return { kind: "conflict" };
+
+  const {
+    rows: [grade],
+  } = await client.query<{
+    base_score_units: number;
+    deduction_units: number;
+    final_score_units: number;
+    violations: PublishedGradeViolation[];
+  }>(
+    `SELECT g.base_score_units, g.deduction_units, g.final_score_units, g.violations
+     FROM leetkob.published_grades g
+     JOIN leetkob.labs l USING (lab_id)
+     WHERE g.lab_id = $1 AND g.user_id = $2 AND g.submission_id = $3
+       AND l.published_at IS NOT NULL
+     FOR UPDATE OF g`,
+    [labId, appeal.student_id, appeal.submission_id],
+  );
+  if (!grade) return { kind: "conflict" };
+  const violation = grade.violations.find(
+    (entry) => entry.constraintId === appeal.constraint_id,
+  );
+  if (!violation) return { kind: "conflict" };
+
+  let finalScoreUnits = grade.final_score_units;
+  if (decision === "accepted") {
+    const removedUnits = Math.round(violation.deduction * 100);
+    if (
+      !Number.isSafeInteger(removedUnits) ||
+      removedUnits < 0 ||
+      removedUnits > grade.deduction_units
+    )
+      throw new Error("Invalid deduction in published grade.");
+    const remaining = grade.violations.filter(
+      (entry) => entry.constraintId !== appeal.constraint_id,
+    );
+    const deductionUnits = grade.deduction_units - removedUnits;
+    finalScoreUnits = Math.max(0, grade.base_score_units - deductionUnits);
+    await client.query(
+      `UPDATE leetkob.published_grades
+       SET deduction_units = $4, final_score_units = $5, violations = $6::jsonb
+       WHERE lab_id = $1 AND user_id = $2 AND submission_id = $3`,
+      [
+        labId,
+        appeal.student_id,
+        appeal.submission_id,
+        deductionUnits,
+        finalScoreUnits,
+        JSON.stringify(remaining),
+      ],
+    );
+  }
+
+  const {
+    rows: [audit],
+  } = await client.query<DecisionRow>(
+    `INSERT INTO leetkob.submission_appeal_decisions (
+       appeal_id, decided_by, decided_at, reason, previous_score_units, final_score_units
+     )
+     VALUES ($1, $2, $3, $4, $5, $6)
+     RETURNING decided_by, decided_at, reason, previous_score_units, final_score_units`,
+    [
+      appealId,
+      actorId,
+      decidedAt,
+      reason,
+      grade.final_score_units,
+      finalScoreUnits,
+    ],
+  );
+  await client.query(
+    `UPDATE leetkob.submission_appeals SET status = $2 WHERE appeal_id = $1`,
+    [appealId, decision],
+  );
+  return {
+    kind: "decided",
+    appeal: view({ ...appeal, ...audit, status: decision }),
+  };
+}
 
 async function checkCanCreate(
   client: PoolClient,
@@ -135,6 +323,55 @@ export function createPostgresAppealStore(pool: Pool): AppealStore {
           },
         };
       });
+    },
+    async listForLab({ labId, actorId, after }) {
+      return withTransaction(pool, async (client) => {
+        const failure = await checkTaAccess(client, labId, actorId);
+        if (failure) return { kind: failure };
+        const { rows } = await client.query<AppealWithDecisionRow>(
+          `${appealWithDecision}
+           WHERE s.lab_id = $1 AND ($2::uuid IS NULL OR a.appeal_id > $2)
+           ORDER BY a.appeal_id
+           LIMIT $3`,
+          [labId, after ?? null, pageSize + 1],
+        );
+        const items = rows.slice(0, pageSize).map(view);
+        return {
+          kind: "listed",
+          items,
+          nextCursor:
+            rows.length > pageSize ? (items.at(-1)?.appealId ?? null) : null,
+        };
+      });
+    },
+    async listForStudent({ submissionId, actorId }) {
+      return withTransaction(pool, async (client) => {
+        const {
+          rows: [submission],
+        } = await client.query<{ class_id: string }>(
+          `SELECT l.class_id
+           FROM leetkob.submissions s
+           JOIN leetkob.labs l USING (lab_id)
+           WHERE s.submission_id = $1 AND s.student_id = $2`,
+          [submissionId, actorId],
+        );
+        if (!submission) return { kind: "not-found" };
+        if (
+          !(await hasClassRole(client, submission.class_id, actorId, "student"))
+        ) {
+          return { kind: "forbidden" };
+        }
+        const { rows } = await client.query<AppealWithDecisionRow>(
+          `${appealWithDecision}
+           WHERE s.submission_id = $1
+           ORDER BY a.created_at, a.appeal_id`,
+          [submissionId],
+        );
+        return { kind: "listed", items: rows.map(view) };
+      });
+    },
+    decide(input) {
+      return withTransaction(pool, (client) => saveDecision(client, input));
     },
   };
 }
