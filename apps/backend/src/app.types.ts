@@ -13,6 +13,7 @@ import type { AdminUserStore } from "./modules/users/admin-user.types.js";
 export interface AppDependencies {
   labs: readonly Lab[];
   reviews: readonly Review[];
+  buildCommit?: string;
   frontendUrl?: string;
   // Resolve opaque credentials server-side; never trust roles supplied by callers.
   authenticate: (

@@ -1,4 +1,5 @@
 import { loadJwtConfigFromEnv, loadRootEnv } from "./config/env.js";
+import { readBuildCommit } from "./config/build.js";
 import { createApp } from "./app.js";
 import { createDemoDependencies } from "./fixtures/demo.js";
 import { createDatabasePool } from "./db/pool.js";
@@ -32,6 +33,7 @@ const demoDependencies = demo ? createDemoDependencies() : undefined;
 const app = createApp({
   labs: demoDependencies?.labs ?? [],
   reviews: demoDependencies?.reviews ?? [],
+  buildCommit: readBuildCommit(),
   frontendUrl: process.env.FRONTEND_URL,
   authenticate: (token) =>
     demoDependencies?.authenticate(token) ?? auth?.authenticate(token),

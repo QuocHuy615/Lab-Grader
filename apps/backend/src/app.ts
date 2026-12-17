@@ -50,6 +50,38 @@ export function createApp(dependencies: AppDependencies) {
     }
     next();
   });
+  app.all("/version", (request, response) => {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      problem(
+        response,
+        request.path,
+        "method-not-allowed",
+        "Use GET or HEAD for this endpoint.",
+        "GET, HEAD",
+      );
+      return;
+    }
+    if (request.originalUrl.includes("?")) {
+      problem(
+        response,
+        request.path,
+        "invalid-request",
+        "The version endpoint does not accept query strings.",
+      );
+      return;
+    }
+    const commit = dependencies.buildCommit;
+    if (!commit || !/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(commit)) {
+      problem(
+        response,
+        request.path,
+        "service-unavailable",
+        "No build commit was recorded.",
+      );
+      return;
+    }
+    response.set("Cache-Control", "no-store").json({ commit });
+  });
   app.use(createAuthRouter(dependencies));
   app.use(createCatalogRouter(dependencies));
   app.use(createClassStudentRouter(dependencies));
