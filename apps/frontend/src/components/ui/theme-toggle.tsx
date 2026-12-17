@@ -1,15 +1,17 @@
 import { Moon, Sun } from "lucide-react";
-import { useTheme } from "@/config";
+import { selectTheme, setTheme } from "@/features/theme/themeSlice";
+import { useAppDispatch, useAppSelector } from "@/store/hooks";
 
 export function ThemeToggle({ className = "" }: { className?: string }) {
-  const { theme, toggleTheme } = useTheme();
+  const theme = useAppSelector(selectTheme);
+  const dispatch = useAppDispatch();
   const isDark = theme === "dark";
   const label = isDark ? "Chuyển sang chế độ sáng" : "Chuyển sang chế độ tối";
 
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={() => dispatch(setTheme(isDark ? "light" : "dark"))}
       aria-label={label}
       aria-pressed={isDark}
       title={label}
