@@ -166,7 +166,7 @@ test("migrations apply once and serialize concurrent runners", async () => {
     runs.flat().filter((name) => name === "007_ta_review.sql").length,
     1,
   );
-  assert.equal(history.rowCount, 12);
+  assert.equal(history.rowCount, 13);
   assert.deepEqual(history.rows.map((row) => row.name).sort(), [
     "001_lab_foundation.sql",
     "002_auth_sessions.sql",
@@ -180,6 +180,7 @@ test("migrations apply once and serialize concurrent runners", async () => {
     "010_lab_publish.sql",
     "011_user_profile.sql",
     "012_submission_appeals.sql",
+    "013_appeal_decisions.sql",
   ]);
   for (const row of history.rows) assert.match(row.checksum, /^[a-f0-9]{64}$/);
   assert.match(history.rows[0].checksum, /^[a-f0-9]{64}$/);
@@ -893,6 +894,7 @@ async function withMigrationCopy(operation) {
       "010_lab_publish.sql",
       "011_user_profile.sql",
       "012_submission_appeals.sql",
+      "013_appeal_decisions.sql",
     ]) {
       await copyFile(
         new URL(`../../../db/migrations/${name}`, import.meta.url),
@@ -907,7 +909,7 @@ async function withMigrationCopy(operation) {
 
 test("failed migration rolls back DDL and history; a repaired new migration can retry", async () => {
   await withMigrationCopy(async (directory, url) => {
-    const path = join(directory, "013_transaction_probe.sql");
+    const path = join(directory, "014_transaction_probe.sql");
     await writeFile(
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer); SELECT 1/0;\n",
@@ -926,7 +928,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
         await admin.query(
           `SELECT 1
            FROM public.schema_migrations
-           WHERE name = '013_transaction_probe.sql'`,
+           WHERE name = '014_transaction_probe.sql'`,
         )
       ).rowCount,
       0,
@@ -936,7 +938,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer);\n",
     );
-    assert.deepEqual(await migrate(admin, url), ["013_transaction_probe.sql"]);
+    assert.deepEqual(await migrate(admin, url), ["014_transaction_probe.sql"]);
     assert.deepEqual(await migrate(admin, url), []);
   });
 });
