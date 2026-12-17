@@ -375,3 +375,13 @@ Configured 15 requests in a personal Postman workspace, covering authentication,
 Read back the saved collection and verified its routes, methods, shared bearer configuration and request bodies. Ran the saved scripts with a simulated Postman Vault to check password escaping, successful and failed login, the appeal status check and logout.
 
 Ran the saved authentication requests and scripts against the Express backend on a temporary PostgreSQL instance with a synthetic student and a simulated Vault. Both opaque sessions and JWT returned 200 for Login and Me, 204 for Logout, and 401 when reusing a revoked token. The temporary database applied all 12 migrations and was removed after the check.
+
+## 2026-12-17 — TA appeal decisions and student history
+
+Tool: Codex.
+
+Documented and implemented the TA appeal list, decision endpoint and student history. PostgreSQL serializes concurrent decisions and records the TA, reason, timestamp and before/after scores. The student UI sends appeals for individual deductions and refreshes the published score after acceptance. The TA UI links to the original review when available.
+
+The first database suite failed because its reset queries truncated `submission_appeals` without including the new decision table. Updated the two affected test fixtures to truncate both tables explicitly. A TypeScript check also caught that the POST handler inferred array-valued parameters, which the route now types explicitly.
+
+All 783 unit and HTTP tests and 115 PostgreSQL tests passed. The database tests cover competing decisions, preservation of unrelated deductions, and rollback when the decision record fails to save. A browser walkthrough with a temporary database confirmed that accepting one appeal and rejecting a second updated the student's score from 5 to 8 and displayed both reasons without a reload. Lint, formatting, typecheck and frontend build passed. The configured local database applied migration 013 after the checksums for migrations 001–012 were verified.
