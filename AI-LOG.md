@@ -365,3 +365,11 @@ Tool: Codex.
 Changed: Reflowed SQL in backend repositories, scripts and integration fixtures. Separated adjoining TypeScript declarations and methods, wrapped long frontend class lists, and expanded compressed C and Python judge helper blocks. Kept the protected migration and evaluation files out of this change.
 
 Validation: Verified the token sequences of 418 SQL calls and the exact strings of the model prompts. Both generated CSS bundles matched the baseline byte for byte. The Python syntax tree and C token sequence matched the prior versions, and GCC accepted the C file in the judge image. Build, lint, typecheck, repository-wide formatting, 777 unit and HTTP tests, 114 PostgreSQL integration tests and the separate submission history integration test passed.
+
+## 2026-12-17 — Lab-Grader Postman collection
+
+Tool: Codex.
+
+Configured 15 requests in a personal Postman workspace, covering authentication, the catalog, submissions, appeals, TA reviews and grade publication. Login saves the bearer token in Postman Local Vault, protected requests inherit it from the collection, and successful logout clears it. The login script serializes credentials into JSON at runtime.
+
+Read back the saved collection and verified its routes, methods, shared bearer configuration and request bodies. Ran the saved scripts with a simulated Postman Vault to check password escaping, successful and failed login, the appeal status check and logout.
