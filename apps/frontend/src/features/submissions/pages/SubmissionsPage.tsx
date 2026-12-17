@@ -499,7 +499,12 @@ function LabWorkspace({
                 </div>
                 {receipt.result && <SubmissionResult result={receipt.result} />}
                 {receipt.publishedGrade && (
-                  <PublishedGradeCard grade={receipt.publishedGrade} />
+                  <PublishedGradeCard
+                    key={receipt.submissionId}
+                    submissionId={receipt.submissionId}
+                    grade={receipt.publishedGrade}
+                    token={token}
+                  />
                 )}
                 {(receipt.status === "queued" ||
                   receipt.status === "running") &&

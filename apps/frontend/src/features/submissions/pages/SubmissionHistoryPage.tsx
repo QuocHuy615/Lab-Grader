@@ -741,7 +741,12 @@ function StudentHistoryView({ token }: { token: string }) {
                   )}
 
                   {detail.publishedGrade && (
-                    <PublishedGradeCard grade={detail.publishedGrade} />
+                    <PublishedGradeCard
+                      key={detail.submissionId}
+                      submissionId={detail.submissionId}
+                      grade={detail.publishedGrade}
+                      token={token}
+                    />
                   )}
 
                   {selectedItem && (

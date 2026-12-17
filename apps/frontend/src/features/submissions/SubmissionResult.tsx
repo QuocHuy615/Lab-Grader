@@ -1,3 +1,10 @@
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { API_ROUTE } from "@/constants";
+import { getAppealHistory } from "@/services/apis/appeals";
+import { AppealStatus } from "../appeals/AppealStatus";
+import { StudentAppealForm } from "../appeals/StudentAppealForm";
+import type { AppealRecord } from "../appeals/types";
 import type { PublishedGradeView, SubmissionReceipt } from "./types";
 import "./results.css";
 const labels = {
@@ -60,7 +67,40 @@ export function SubmissionResult({
   );
 }
 
-export function PublishedGradeCard({ grade }: { grade: PublishedGradeView }) {
+export function PublishedGradeCard({
+  grade,
+  submissionId,
+  token,
+}: {
+  grade: PublishedGradeView;
+  submissionId: string;
+  token: string;
+}) {
+  const client = useQueryClient();
+  const historyKey = [API_ROUTE.APPEALS.HISTORY.API_KEY, submissionId, token];
+  const history = useQuery({
+    queryKey: historyKey,
+    queryFn: ({ signal }) => getAppealHistory(submissionId, signal),
+    refetchInterval: (query) =>
+      query.state.data?.items.some((appeal) => appeal.status === "pending")
+        ? 5000
+        : false,
+  });
+  const appeals = history.data?.items ?? [];
+  const accepted = appeals
+    .filter((appeal) => appeal.status === "accepted")
+    .map((appeal) => appeal.appealId)
+    .join(",");
+  const appealOpen =
+    Date.now() < Date.parse(grade.publishedAt) + 7 * 24 * 60 * 60 * 1000;
+
+  useEffect(() => {
+    if (!accepted) return;
+    void client.invalidateQueries({
+      queryKey: [API_ROUTE.SUBMISSIONS.DETAIL.API_KEY, submissionId, token],
+    });
+  }, [accepted, client, submissionId, token]);
+
   return (
     <section
       className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-4 space-y-3"
@@ -124,6 +164,35 @@ export function PublishedGradeCard({ grade }: { grade: PublishedGradeView }) {
                   </ul>
                 </div>
               )}
+              {appealOpen &&
+                history.isSuccess &&
+                !appeals.some(
+                  (appeal) => appeal.constraintId === v.constraintId,
+                ) && (
+                  <StudentAppealForm
+                    submissionId={submissionId}
+                    constraintId={v.constraintId}
+                    onSubmitted={(appeal) => {
+                      client.setQueryData<{ items: AppealRecord[] }>(
+                        historyKey,
+                        (previous) => {
+                          const items = previous?.items ?? [];
+                          if (
+                            items.some(
+                              (item) => item.appealId === appeal.appealId,
+                            )
+                          )
+                            return previous;
+                          return {
+                            items: [...items, { ...appeal, decision: null }],
+                          };
+                        },
+                      );
+                      void history.refetch();
+                    }}
+                    onConflict={() => void history.refetch()}
+                  />
+                )}
             </div>
           ))}
         </div>
@@ -131,6 +200,36 @@ export function PublishedGradeCard({ grade }: { grade: PublishedGradeView }) {
         <p className="text-xs text-emerald-800 m-0">
           Không có vi phạm ràng buộc bị trừ điểm.
         </p>
+      )}
+      {!appealOpen && grade.violations.length > 0 && (
+        <p className="text-xs m-0">Đã hết hạn khiếu nại.</p>
+      )}
+      {history.isError && (
+        <p role="alert" className="text-sm m-0">
+          Không tải được khiếu nại.{" "}
+          <button
+            type="button"
+            className="underline"
+            onClick={() => void history.refetch()}
+          >
+            Thử lại
+          </button>
+        </p>
+      )}
+      {appeals.length > 0 && (
+        <div className="space-y-2 border-t border-emerald-200 pt-2">
+          <h3 className="text-sm font-semibold m-0">Lịch sử khiếu nại</h3>
+          <ul className="grid gap-2 m-0 p-0 list-none">
+            {appeals.map((appeal) => (
+              <li
+                key={appeal.appealId}
+                className="rounded-md border border-emerald-200 bg-white p-2 text-slate-800"
+              >
+                <AppealStatus appeal={appeal} />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   );

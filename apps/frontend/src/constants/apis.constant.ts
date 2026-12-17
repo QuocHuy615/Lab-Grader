@@ -30,6 +30,12 @@ export const API_ROUTE = {
     DETAIL: { API: "/submissions", API_KEY: "submissions-detail" },
     LIST: { API: "/submissions", API_KEY: "submissions-list" },
   },
+  APPEALS: {
+    RESOURCE: "/appeals",
+    HISTORY: { API: "/history", API_KEY: "appeals-history" },
+    LIST: { API_KEY: "appeals-lab-list" },
+    DECISION: "/decision",
+  },
   REVIEWS: {
     QUEUE: { API: "/review-queue", API_KEY: "reviews-queue" },
     LIST: { API: "/reviews", API_KEY: "reviews-list" },

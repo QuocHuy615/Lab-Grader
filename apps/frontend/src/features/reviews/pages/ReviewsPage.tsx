@@ -30,6 +30,7 @@ import {
   useQueryReviewQueue,
 } from "../../../hooks";
 import type { LabSummary } from "../../catalog/types";
+import { LabAppealPanel } from "../../appeals/LabAppealPanel";
 const verdictName = {
   pass: "Đạt",
   violation: "Vi phạm",
@@ -692,6 +693,10 @@ function LabReviewQueueWorkspace({
             </div>
           </div>
         </div>
+
+        {(currentLab?.publishedAt || publishFeedback?.type === "success") && (
+          <LabAppealPanel labId={activeLab} token={token} />
+        )}
 
         {/* Submissions & Constraints Table */}
         <div className="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
