@@ -10,6 +10,7 @@ import { pathToFileURL } from "node:url";
 import { createDatabasePool, withTransaction } from "../src/db/pool.ts";
 import { migrate } from "../src/db/migrate.ts";
 import { createApp } from "../src/app.ts";
+import { readQueueMetrics } from "../src/observability/queue-metrics.repository.ts";
 import { createPostgresAppealStore } from "../src/modules/appeals/appeal.repository.ts";
 import { createPostgresSubmissionStore } from "../src/modules/submissions/submission.repository.ts";
 import {
@@ -166,7 +167,7 @@ test("migrations apply once and serialize concurrent runners", async () => {
     runs.flat().filter((name) => name === "007_ta_review.sql").length,
     1,
   );
-  assert.equal(history.rowCount, 14);
+  assert.equal(history.rowCount, 15);
   assert.deepEqual(history.rows.map((row) => row.name).sort(), [
     "001_lab_foundation.sql",
     "002_auth_sessions.sql",
@@ -182,9 +183,104 @@ test("migrations apply once and serialize concurrent runners", async () => {
     "012_submission_appeals.sql",
     "013_appeal_decisions.sql",
     "014_submission_trace_context.sql",
+    "015_queue_metrics.sql",
   ]);
   for (const row of history.rows) assert.match(row.checksum, /^[a-f0-9]{64}$/);
   assert.match(history.rows[0].checksum, /^[a-f0-9]{64}$/);
+});
+
+test("queue metrics include delayed jobs and count overdue submissions without results", async () => {
+  const now = new Date("2042-04-01T00:00:00Z");
+  const secondsAgo = (seconds) => new Date(now.getTime() - seconds * 1000);
+  assert.deepEqual(await readQueueMetrics(app, now), {
+    waitingJobs: 0,
+    oldestWaitingSeconds: 0,
+    resultLatencyP50Seconds: null,
+    resultLatencyP95Seconds: null,
+    sloEligible: 0,
+    sloWithinTarget: 0,
+  });
+
+  const fixture = await seedClass();
+  const labId = `lab-${randomBytes(8).toString("hex")}`;
+  await insertLab(app, fixture, labId);
+
+  async function insertSample(
+    submittedSecondsAgo,
+    status,
+    completionSecondsAgo,
+  ) {
+    const {
+      rows: [submission],
+    } = await app.query(
+      `INSERT INTO leetkob.submissions
+         (lab_id, student_id, language, source, submitted_at)
+       VALUES ($1, $2, 'cpp17', 'int main() {}', $3)
+       RETURNING submission_id`,
+      [labId, fixture.userId, secondsAgo(submittedSecondsAgo)],
+    );
+    const {
+      rows: [job],
+    } = await app.query(
+      `INSERT INTO leetkob.judge_jobs (submission_id, status, created_at, available_at)
+       VALUES ($1, $2, $3, $4)
+       RETURNING job_id`,
+      [
+        submission.submission_id,
+        status,
+        secondsAgo(submittedSecondsAgo),
+        secondsAgo(-30),
+      ],
+    );
+
+    if (completionSecondsAgo !== undefined) {
+      await app.query(
+        `INSERT INTO leetkob.judge_results
+           (job_id, submission_id, verdict, tests, completed_at)
+         VALUES ($1, $2, 'WA', '[]', $3)`,
+        [
+          job.job_id,
+          submission.submission_id,
+          secondsAgo(completionSecondsAgo),
+        ],
+      );
+    }
+  }
+
+  await insertSample(60, "completed", 0);
+  await insertSample(180, "completed", 60);
+  await insertSample(125, "queued");
+  await insertSample(90, "failed");
+  await insertSample(15, "queued");
+  await insertSample(960, "completed", 930);
+
+  assert.deepEqual(await readQueueMetrics(app, now), {
+    waitingJobs: 2,
+    oldestWaitingSeconds: 125,
+    resultLatencyP50Seconds: 90,
+    resultLatencyP95Seconds: 117,
+    sloEligible: 4,
+    sloWithinTarget: 1,
+  });
+
+  // Later migration tests use the same disposable DB and independent data.
+  await admin.query(
+    `DELETE FROM leetkob.judge_results
+     WHERE submission_id IN (
+       SELECT submission_id FROM leetkob.submissions WHERE lab_id = $1
+     )`,
+    [labId],
+  );
+  await admin.query(
+    `DELETE FROM leetkob.judge_jobs
+     WHERE submission_id IN (
+       SELECT submission_id FROM leetkob.submissions WHERE lab_id = $1
+     )`,
+    [labId],
+  );
+  await admin.query("DELETE FROM leetkob.submissions WHERE lab_id = $1", [
+    labId,
+  ]);
 });
 
 test("application role can use tables but cannot manage schema or read migration history", async () => {
@@ -897,6 +993,7 @@ async function withMigrationCopy(operation) {
       "012_submission_appeals.sql",
       "013_appeal_decisions.sql",
       "014_submission_trace_context.sql",
+      "015_queue_metrics.sql",
     ]) {
       await copyFile(
         new URL(`../../../db/migrations/${name}`, import.meta.url),
@@ -911,7 +1008,7 @@ async function withMigrationCopy(operation) {
 
 test("failed migration rolls back DDL and history; a repaired new migration can retry", async () => {
   await withMigrationCopy(async (directory, url) => {
-    const path = join(directory, "015_transaction_probe.sql");
+    const path = join(directory, "016_transaction_probe.sql");
     await writeFile(
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer); SELECT 1/0;\n",
@@ -930,7 +1027,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
         await admin.query(
           `SELECT 1
            FROM public.schema_migrations
-           WHERE name = '015_transaction_probe.sql'`,
+           WHERE name = '016_transaction_probe.sql'`,
         )
       ).rowCount,
       0,
@@ -940,7 +1037,7 @@ test("failed migration rolls back DDL and history; a repaired new migration can 
       path,
       "CREATE TABLE leetkob.transaction_probe (id integer);\n",
     );
-    assert.deepEqual(await migrate(admin, url), ["015_transaction_probe.sql"]);
+    assert.deepEqual(await migrate(admin, url), ["016_transaction_probe.sql"]);
     assert.deepEqual(await migrate(admin, url), []);
   });
 });
