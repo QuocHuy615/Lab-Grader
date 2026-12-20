@@ -1,0 +1,26 @@
+groups:
+  - name: leetkob-queue
+    rules:
+      - record: leetkob:submission_within_target_ratio_15m
+        expr: |
+          (
+            leetkob_submission_slo_within_target{job="leetkob-queue"}
+            / leetkob_submission_slo_eligible{job="leetkob-queue"}
+          )
+          and leetkob_submission_slo_eligible{job="leetkob-queue"} > 0
+          and up{job="leetkob-queue"} == 1
+      - alert: SubmissionResultLatencySLOBreach
+        expr: leetkob:submission_within_target_ratio_15m < 0.95
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Fewer than 95% of submissions received a verdict within 60 seconds
+          description: Open the queue dashboard to compare backlog, oldest waiting job, and result latency.
+      - alert: QueueMetricsUnavailable
+        expr: up{job="leetkob-queue"} == 0 or absent(up{job="leetkob-queue"})
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: Prometheus cannot scrape Lab Grader queue metrics
