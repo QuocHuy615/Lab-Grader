@@ -32,12 +32,14 @@ export function createSubmissionService(store: SubmissionStore | undefined) {
       principal: Principal,
       body: Pick<SubmissionInput, "language" | "source">,
       receivedAt: Date,
+      traceparent?: string,
     ) =>
       persistence().enqueue({
         ...body,
         labId,
         actorId: actor(principal),
         receivedAt,
+        ...(traceparent ? { traceparent } : {}),
       }),
     getOwn: async (id: string, principal: Principal) =>
       publicSubmission(await persistence().getOwn(id, actor(principal))),

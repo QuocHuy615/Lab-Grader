@@ -65,6 +65,7 @@ export interface SubmissionInput {
   language: "cpp17";
   source: string;
   receivedAt: Date;
+  traceparent?: string;
 }
 
 export interface SubmissionStore {
