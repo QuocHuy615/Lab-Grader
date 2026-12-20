@@ -36,3 +36,22 @@ OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:4318/v1/traces
 Without an OTLP endpoint configured, the JSON logs still include trace and
 span IDs. Validate the connection with a synthetic submission and confirm the
 collector shows `leetkob-api` and `leetkob-worker` spans in one trace.
+
+## Verify a production rollout
+
+For the existing VPS, run the manual CI deployment from `main` with
+`verify_submission_trace` selected. This starts the pinned Jaeger collector
+with loopback-only ingestion and query ports, configures the existing release
+checkout, and invokes the normal deployment script so migration 014 runs
+before the API and worker restart.
+
+The check signs in as a generated synthetic student in an isolated class and
+submits one C++ program to the public API. It waits for AC and confirms the
+parent relationships between the API and worker spans in Jaeger. The workflow
+prints the deployed commit, submission ID and trace ID. It revokes the login
+session and locks the synthetic account afterward. The lab, job and result
+remain as synthetic test evidence.
+
+Jaeger keeps traces in memory for this rollout. Its UI listens on
+`127.0.0.1:16686` on the VPS. An operator with SSH access can view it through a
+local port-forward, or use the trace ID from CI to query it on the VPS.
