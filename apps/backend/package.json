@@ -15,6 +15,11 @@
     "test:db": "node --import tsx --test integration/database.integration.mjs integration/worker.integration.mjs integration/reviews.integration.mjs integration/catalog.integration.mjs integration/class-students.integration.mjs integration/admin-classes.integration.mjs"
   },
   "dependencies": {
+    "@opentelemetry/api": "1.9.0",
+    "@opentelemetry/core": "2.12.2",
+    "@opentelemetry/exporter-trace-otlp-http": "0.223.3",
+    "@opentelemetry/resources": "2.12.2",
+    "@opentelemetry/sdk-trace": "2.12.2",
     "bcryptjs": "^3.0.3",
     "express": "^5.3.0",
     "jsonwebtoken": "^9.0.3",
