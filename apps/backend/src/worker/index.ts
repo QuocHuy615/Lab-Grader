@@ -4,6 +4,7 @@ import { createDockerCli } from "../judge/docker.cli.js";
 import { workerConfig } from "./worker.config.js";
 import { runProductionWorker } from "./worker.runtime.js";
 import { modelConfig } from "../checker/model.config.js";
+import { createSubmissionTelemetry } from "../observability/submission-telemetry.js";
 
 async function main() {
   loadRootEnv(true);
@@ -11,6 +12,7 @@ async function main() {
   const model = modelConfig(process.env);
   const stop = new AbortController();
   const pool = createDatabasePool(config.connectionString);
+  const telemetry = createSubmissionTelemetry("worker");
   let databaseFailed = false;
   pool.on("error", () => {
     databaseFailed = true;
@@ -36,6 +38,7 @@ async function main() {
       pool,
       cli: createDockerCli(),
       signal: stop.signal,
+      telemetry,
       onReady: () => console.log("LeeTKOB worker ready."),
     });
     if (databaseFailed) throw new Error("Worker database connection failed.");
@@ -50,7 +53,7 @@ async function main() {
       throw error;
     console.log("LeeTKOB worker stopped.");
   } finally {
-    await pool.end();
+    await Promise.all([pool.end(), telemetry.shutdown()]);
     if (process.connected) process.disconnect?.();
   }
 }

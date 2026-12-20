@@ -9,6 +9,7 @@ import type { CatalogStore } from "./modules/catalog/catalog.types.js";
 import type { ClassStudentStore } from "./modules/classes/class-student.types.js";
 import type { AdminClassStore } from "./modules/classes/admin-class.types.js";
 import type { AdminUserStore } from "./modules/users/admin-user.types.js";
+import type { SubmissionTelemetry } from "./observability/submission-telemetry.js";
 
 export interface AppDependencies {
   labs: readonly Lab[];
@@ -22,6 +23,7 @@ export interface AppDependencies {
   auth?: AuthService;
   labStore?: LabStore;
   submissionStore?: SubmissionStore;
+  submissionTelemetry?: SubmissionTelemetry;
   appealStore?: AppealStore;
   reviewStore?: TaReviewStore;
   catalogStore?: CatalogStore;

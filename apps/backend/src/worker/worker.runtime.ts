@@ -19,6 +19,10 @@ import { createSourcePreparer } from "../checker/source-preparation.js";
 import { createModelProvider } from "../checker/model.provider.js";
 import { modelConfig } from "../checker/model.config.js";
 import type { ModelProvider } from "../checker/semantic.types.js";
+import {
+  measureSubmissionStep,
+  type SubmissionTelemetry,
+} from "../observability/submission-telemetry.js";
 
 export async function runProductionWorker(options: {
   pool: Pool;
@@ -30,8 +34,9 @@ export async function runProductionWorker(options: {
   onReady?: () => void;
   model?: ReturnType<typeof modelConfig>;
   provider?: ModelProvider;
+  telemetry?: SubmissionTelemetry;
 }) {
-  const { pool, cli, scope, signal } = options;
+  const { pool, cli, scope, signal, telemetry } = options;
   const model = options.model ?? modelConfig({});
   // Never construct a live provider, inspect a key or open a connection when off.
   const provider: ModelProvider = model.off
@@ -51,7 +56,7 @@ export async function runProductionWorker(options: {
   let background: Promise<void> | undefined;
   let backgroundFailure: unknown;
   try {
-    await pool.query(`SELECT job_id
+    await pool.query(`SELECT job_id, traceparent
      FROM leetkob.judge_jobs
      LIMIT 0`);
     await pool.query(
@@ -99,6 +104,7 @@ export async function runProductionWorker(options: {
     const work = {
       queue: createPostgresWorkerQueue(pool),
       judge: createSandboxJudge(driver, imageId),
+      telemetry,
       async checkConstraints(
         payload: import("./worker.types.js").JudgePayload,
         signal: AbortSignal,
@@ -106,13 +112,18 @@ export async function runProductionWorker(options: {
         const context = await loadConstraintContext(pool, payload.submissionId);
         if (context.source !== payload.source)
           throw new Error("Constraint source changed.");
-        const report = await createHardRuleChecker(driver, imageId)(
-          context.source,
-          context.constraints,
-          signal,
+        const report = await measureSubmissionStep(
+          telemetry,
+          "checker.hard_rules",
+          () =>
+            createHardRuleChecker(driver, imageId)(
+              context.source,
+              context.constraints,
+              signal,
+            ),
         );
         const modelContext = await loadModelContext(pool, payload.submissionId);
-        const semanticReport = await createSemanticChecker({
+        const semantic = createSemanticChecker({
           off: model.off,
           timeoutMs: model.timeoutMs,
           prepare: createSourcePreparer(driver, imageId),
@@ -122,14 +133,21 @@ export async function runProductionWorker(options: {
             model.labCallLimit,
           ),
           provider,
-        })(
-          {
-            ...context,
-            statement: modelContext.statement,
-            identities: modelContext.identities,
-          },
-          report,
-          signal,
+          telemetry,
+        });
+        const semanticReport = await measureSubmissionStep(
+          telemetry,
+          "checker.semantic",
+          () =>
+            semantic(
+              {
+                ...context,
+                statement: modelContext.statement,
+                identities: modelContext.identities,
+              },
+              report,
+              signal,
+            ),
         );
         return {
           constraints: context.constraints,
