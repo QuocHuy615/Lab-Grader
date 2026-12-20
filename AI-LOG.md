@@ -445,3 +445,13 @@ Tool: Codex.
 Added an opt-in manual deployment that starts a pinned Jaeger instance on loopback ports, enables OTLP for the existing deployment checkout and delegates migration and restart to the existing deployment script. The verifier creates an isolated synthetic class and account, submits one C++ solution through HTTP, checks AC and the parent span chain in Jaeger, and locks the synthetic account after the check.
 
 Rehearsed the verifier with a disposable PostgreSQL database, compiled API, real Docker judge worker and Jaeger. Migration 014 applied, the submission returned AC, and Jaeger returned the API, queue, worker, sandbox and persistence spans with the expected parent relationships.
+
+## 2026-12-20 — Queue dashboard and submission latency SLO
+
+Tool: Codex.
+
+Added a PostgreSQL snapshot of the queue and submission-to-verdict latency, a private metrics listener, and a provisioned Prometheus and Grafana stack. Migration 015 adds indexes for time-window queries. A ratio based solely on completed verdicts would miss stuck jobs, so the SLO denominator includes every submission in the eligible time window.
+
+All 788 unit and HTTP tests and 118 PostgreSQL integration tests passed. The database test covers delayed retries, an overdue job without a result, a failed job, the 60-second boundary and an empty window. Prometheus rule tests cover 75 and 76 on-time results out of 80, no traffic, the two-minute firing delay and scrape failure. Grafana loaded the provisioned dashboard and all six panels.
+
+A disposable PostgreSQL fixture supplied 80 synthetic submissions and 75 on-time verdicts. Prometheus scraped the real PostgreSQL metrics reader, recorded 93.75% and showed the SLO alert firing in its persisted time series. Lint, formatting, typecheck and the workspace build passed.

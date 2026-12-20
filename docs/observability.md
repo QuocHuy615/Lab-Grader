@@ -55,3 +55,63 @@ remain as synthetic test evidence.
 Jaeger keeps traces in memory for this rollout. Its UI listens on
 `127.0.0.1:16686` on the VPS. An operator with SSH access can view it through a
 local port-forward, or use the trace ID from CI to query it on the VPS.
+
+## Queue dashboard and SLO
+
+Open **Lab Grader queue and SLO** in Grafana. Compare the number of queued
+jobs, the age of the oldest waiting job, and the p50 and p95 time from
+submission to persisted verdict. A delayed retry counts as waiting from
+the time the job was originally queued. An empty queue reports an age of
+zero. The latency panel includes verdicts recorded in the last 15 minutes
+and stays empty when there are none. Use the worker's Jaeger spans to
+isolate sandbox time from queue time when investigating a slow result.
+
+The SLO is **at least 95% of accepted submissions receive a verdict within
+60 seconds**. Prometheus uses a rolling 15-minute cohort ending 60 seconds
+ago so every submission has the full minute to finish. A late verdict, a
+failed job without a verdict, or a job still waiting beyond 60 seconds
+counts as a miss. Any verdict counts as a completed grade, including WA
+and CE. An empty cohort yields no SLO sample.
+
+`SubmissionResultLatencySLOBreach` fires after the ratio has stayed below
+95% for two minutes. In a cohort of 80 submissions, 76 on time meets the
+objective and 75 triggers the alert if the breach persists.
+`QueueMetricsUnavailable` fires after two minutes without a successful
+scrape. Prometheus evaluates both rules every 15 seconds. The Grafana
+**Alerts firing** panel reads the stored firing history. The deployment
+keeps 30 days of Prometheus data and uses the dashboard and Prometheus UI
+for alert review. [Prometheus alerting rules](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/)
+
+### Enable on the deployment host
+
+1. Set `METRICS_PORT=9464` in the release checkout's ignored `.env`.
+   Use the normal [deployment procedure](../PA5.md#deploy) to apply
+   migration `015_queue_metrics.sql` and restart the backend. Confirm
+   `curl -fsS http://127.0.0.1:9464/metrics` returns samples on the host.
+2. In that checkout, create `.secrets/observability.env`, readable only by
+   the operator, with `GRAFANA_ADMIN_PASSWORD` set to a strong password.
+   Run the following on the VPS from the checkout with an account that
+   can manage Docker.
+
+   ```sh
+   docker compose --env-file .secrets/observability.env \
+     -f docker/observability/compose.yaml up -d
+   ```
+
+3. Forward the private ports from your computer, replacing `vps-host`
+   with the SSH host you normally use.
+
+   ```sh
+   ssh -N -L 3001:127.0.0.1:3001 -L 9090:127.0.0.1:9090 deploy@vps-host
+   ```
+
+   Sign in to [Grafana](http://127.0.0.1:3001/d/leetkob-queue-slo) and
+   verify **leetkob-queue** is **UP** on the
+   [Prometheus targets page](http://127.0.0.1:9090/targets).
+   Record the time range used for the 80-student test so that the queue and
+   alert graphs can be compared against the submission logs afterward.
+
+The Linux Compose stack uses host networking so the collector can scrape
+the API process on the same machine. The metrics endpoint, Prometheus, and
+Grafana all bind to loopback. For a local Docker Desktop run, enable host
+networking in Docker Desktop first. [Docker host networking](https://docs.docker.com/engine/network/drivers/host/)

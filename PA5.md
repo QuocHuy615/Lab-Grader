@@ -42,3 +42,20 @@ backup is a separate recovery operation.
 
 See [submission observability](docs/observability.md) for the log fields,
 queue trace context and OTLP export setup.
+
+## Queue dashboard and SLO
+
+The Grafana dashboard shows queued jobs, oldest waiting job age, p50 and
+p95 time to verdict, SLO compliance, and when the Prometheus alert fired.
+At least 95% of accepted submissions should receive a stored verdict
+within 60 seconds. `SubmissionResultLatencySLOBreach` fires after two
+continuous minutes below that target. See the
+[setup and verification steps](docs/observability.md#queue-dashboard-and-slo)
+for the private dashboard and alert history.
+
+In a local rehearsal on 20 December 2026, the fixture log recorded 80
+synthetic submissions at 13:46:42 UTC. Prometheus saw five queued jobs and
+75 verdicts within 60 seconds (93.75%). The SLO alert became pending at
+13:48:36 UTC, and the queried alert history showed it firing at 13:50:41
+UTC. The fixture used a disposable database. Production dashboard and
+80-student load-test evidence are pending.
