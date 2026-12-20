@@ -90,10 +90,15 @@ for alert review. [Prometheus alerting rules](https://prometheus.io/docs/prometh
    `curl -fsS http://127.0.0.1:9464/metrics` returns samples on the host.
 2. In that checkout, create `.secrets/observability.env`, readable only by
    the operator, with `GRAFANA_ADMIN_PASSWORD` set to a strong password.
-   Run the following on the VPS from the checkout with an account that
-   can manage Docker.
+   Give the container users read access to the tracked monitoring
+   configuration after the deployment checkout, which uses a private
+   umask. Run the following from the checkout with an account that owns
+   the checkout and can manage Docker.
 
    ```sh
+   chmod a+rx docker/observability
+   find docker/observability/grafana -type d -exec chmod a+rx {} +
+   git ls-files -z -- docker/observability | xargs -0 chmod a+r
    docker compose --env-file .secrets/observability.env \
      -f docker/observability/compose.yaml up -d
    ```

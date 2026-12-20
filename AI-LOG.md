@@ -455,3 +455,20 @@ Added a PostgreSQL snapshot of the queue and submission-to-verdict latency, a pr
 All 788 unit and HTTP tests and 118 PostgreSQL integration tests passed. The database test covers delayed retries, an overdue job without a result, a failed job, the 60-second boundary and an empty window. Prometheus rule tests cover 75 and 76 on-time results out of 80, no traffic, the two-minute firing delay and scrape failure. Grafana loaded the provisioned dashboard and all six panels.
 
 A disposable PostgreSQL fixture supplied 80 synthetic submissions and 75 on-time verdicts. Prometheus scraped the real PostgreSQL metrics reader, recorded 93.75% and showed the SLO alert firing in its persisted time series. Lint, formatting, typecheck and the workspace build passed.
+
+On the VPS, verified the database migration history before rollout,
+then checked both new indexes, the active API and worker, and the
+HTTPS version response after deployment. An isolated Prometheus
+process on the VPS scraped synthetic input, evaluated the deployed
+rule file, and recorded the alert firing at 93.75%. The smoke check
+queried the alert history and saved the matching fixture and firing
+timestamps on the VPS.
+
+The VPS deployment's private umask initially made the public
+configuration bind mounts unreadable by the container users. Fixed
+the read and directory traversal permissions on the tracked monitoring
+configuration, confirmed that the Grafana password file retained
+mode 600, and reloaded the Grafana datasource and dashboard.
+Grafana then loaded all six panels and queried the live Prometheus
+target. Both alert rules evaluated successfully and all three
+monitoring listeners were on loopback.

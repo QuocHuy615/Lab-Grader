@@ -57,5 +57,19 @@ In a local rehearsal on 20 December 2026, the fixture log recorded 80
 synthetic submissions at 13:46:42 UTC. Prometheus saw five queued jobs and
 75 verdicts within 60 seconds (93.75%). The SLO alert became pending at
 13:48:36 UTC, and the queried alert history showed it firing at 13:50:41
-UTC. The fixture used a disposable database. Production dashboard and
-80-student load-test evidence are pending.
+UTC. The fixture used a disposable database.
+
+The VPS served release `22b3674f5a243b8d7fa94b3e9828782d43993d7d` over
+HTTPS on 20 December 2026. Migration `015_queue_metrics.sql` was
+recorded at 13:59:44 UTC and both metrics indexes were confirmed. An
+isolated Prometheus rehearsal on the VPS used the deployed rule file
+with 75 of 80 verdicts within the target. The alert was observed firing
+at 14:01:49 UTC, with a firing sample of 1 in the rehearsal's alert
+history. The rehearsal used synthetic metrics and left the live queue
+and production alert history untouched.
+
+At 14:17:00 UTC, Grafana loaded all six panels and read the live
+queue metric from Prometheus. The scrape target was up, both alert
+rules evaluated successfully, and the baseline was zero queued jobs
+with an oldest waiting age of zero seconds. The metrics listener,
+Prometheus, and Grafana were all verified on loopback.
