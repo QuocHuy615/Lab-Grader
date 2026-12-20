@@ -73,3 +73,35 @@ queue metric from Prometheus. The scrape target was up, both alert
 rules evaluated successfully, and the baseline was zero queued jobs
 with an oldest waiting age of zero seconds. The metrics listener,
 Prometheus, and Grafana were all verified on loopback.
+
+## Load test
+
+Prepare a fresh, open synthetic lab with one case that expects `42` followed
+by a newline. The script signs in as 80 different students and sends one C++17
+submission per student to that lab in a single burst.
+
+Place `BASE_URL`, `LOAD_LAB_ID`, and `LOAD_ACCOUNTS_JSON` in a private
+Docker env file. Use the API base `https://labgrader.pro.vn/api/` and a
+single-line JSON array of 80 distinct objects with `email` and `password`.
+Use fresh accounts for each counted run so the history check can identify
+duplicate submissions. Supply the file at runtime.
+
+```sh
+docker build -t leetkob-pa5-load ./load
+docker run --rm --env-file .secrets/pa5-load.env leetkob-pa5-load
+```
+
+On the VPS, an operator can create an isolated fixture and run the same
+client with the checkout's Node.js 22. Use a fresh private path for each
+fixture and keep it on the host.
+
+```sh
+umask 077
+node --import tsx load/seed.mjs create .secrets/pa5-load-fixture.json
+BASE_URL=https://labgrader.pro.vn/api/ \
+  LOAD_ACCOUNTS_FILE=.secrets/pa5-load-fixture.json node load/run.mjs
+node --import tsx load/seed.mjs lock .secrets/pa5-load-fixture.json
+```
+
+See [load/RESULT.md](load/RESULT.md) for the measured VPS run, the queue
+and latency data, and the SLO alert timeline.

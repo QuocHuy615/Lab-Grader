@@ -472,3 +472,20 @@ mode 600, and reloaded the Grafana datasource and dashboard.
 Grafana then loaded all six panels and queried the live Prometheus
 target. Both alert rules evaluated successfully and all three
 monitoring listeners were on loopback.
+
+## 2026-12-20 — PA5 load test
+
+Tool: Codex.
+
+Implemented a Docker-runnable client that authenticates 80 synthetic
+students, dispatches one submission per student in a single burst, and
+checks terminal verdicts and submission histories. A concurrent login
+burst would hit the existing per-client rate limit, so authentication
+runs in batches before the submission burst. Verified the image build,
+lint, formatting, typecheck, and all 788 unit and HTTP tests.
+
+Ran the client through public HTTPS on the VPS with the sandbox active.
+PostgreSQL confirmed 80 AC results, zero duplicates and zero failed jobs.
+Prometheus recorded 27 of 80 verdicts within 60 seconds and a live SLO alert.
+Jaeger contained 80 sandbox spans and zero model calls, consistent with
+the lab's empty model usage counter and $0 provider cost for this fixture.
