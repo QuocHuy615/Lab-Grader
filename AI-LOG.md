@@ -489,3 +489,6 @@ PostgreSQL confirmed 80 AC results, zero duplicates and zero failed jobs.
 Prometheus recorded 27 of 80 verdicts within 60 seconds and a live SLO alert.
 Jaeger contained 80 sandbox spans and zero model calls, consistent with
 the lab's empty model usage counter and $0 provider cost for this fixture.
+
+Captured the production Grafana dashboard for the stored run window and
+verified that all six panels rendered, including the firing alert.

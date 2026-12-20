@@ -86,10 +86,16 @@ Times on 20 December 2026 are in UTC.
 | 14:35:52.662 | The VPS sampler first observed the alert firing at 33.75%              |
 | 14:36:10.704 | Observation ended with the queue empty and the alert firing            |
 
+![Grafana dashboard during the 80-student load test, showing queued jobs, oldest job age, verdict latency, SLO compliance, and the firing alert](grafana-load-80.png)
+
+The production Grafana capture shows the historical window from 14:32:25
+to 14:36:10 UTC on 20 December 2026. The six panels capture the queue
+draining, 27 of 80 verdicts within 60 seconds, and the SLO alert firing.
+
 [Grafana dashboard for this run](http://127.0.0.1:3001/d/leetkob-queue-slo?from=1797777145355&to=1797777370704)
 opens through the [SSH tunnel](../docs/observability.md#enable-on-the-deployment-host).
 Prometheus was up for the full captured range. Its stored `ALERTS` series
-confirmed the firing state. Dashboard screenshot evidence is pending.
+confirmed the firing state.
 The private VPS directory `~/.local/state/leetkob-load/lab-pa5-load-c058d76f46b8fce3/`
 holds the client output, cohort samples, alert history, and trace summary.
 
