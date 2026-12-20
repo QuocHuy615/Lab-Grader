@@ -25,6 +25,8 @@ export interface JobClaim {
   jobId: string;
   token: string;
   attempt: number;
+  traceparent?: string;
+  queuedAt?: Date;
   payload: JudgePayload;
 }
 

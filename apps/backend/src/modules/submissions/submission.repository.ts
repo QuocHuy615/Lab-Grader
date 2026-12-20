@@ -137,8 +137,9 @@ export function createPostgresSubmissionStore(pool: Pool): SubmissionStore {
         );
         const row = inserted.rows[0];
         await client.query(
-          "INSERT INTO leetkob.judge_jobs (submission_id, created_at) VALUES ($1, $2)",
-          [row.submission_id, input.receivedAt],
+          `INSERT INTO leetkob.judge_jobs (submission_id, created_at, traceparent)
+           VALUES ($1, $2, $3)`,
+          [row.submission_id, input.receivedAt, input.traceparent ?? null],
         );
         return receipt({ ...row, status: "queued" });
       });

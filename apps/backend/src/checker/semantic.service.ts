@@ -2,6 +2,7 @@ import type { HardRuleReport } from "./hard-rules.js";
 import { isBanConstraint } from "./hard-rules.js";
 import { unsure, validateModelDecision } from "./semantic.validation.js";
 import { ModelProviderError } from "./model.error.js";
+import type { SubmissionTelemetry } from "../observability/submission-telemetry.js";
 import type {
   ModelMetadata,
   ModelProvider,
@@ -40,6 +41,7 @@ interface SemanticRequestOptions {
   timeoutMs: number;
   reserve: () => Promise<boolean>;
   provider: ModelProvider;
+  telemetry?: SubmissionTelemetry;
 }
 
 export function createSemanticRequestChecker(options: SemanticRequestOptions) {
@@ -77,10 +79,14 @@ export function createSemanticRequestChecker(options: SemanticRequestOptions) {
       removeListener = () => execution.removeEventListener("abort", abort);
     });
     let meta: ModelMetadata = metadata(undefined);
-    let decision;
+    let decision: SemanticDecision | undefined;
+    const span = options.telemetry?.start("model.call");
+    const callProvider = () => options.provider(input, execution, stage);
     try {
       const response = await Promise.race([
-        Promise.resolve().then(() => options.provider(input, execution, stage)),
+        Promise.resolve().then(() =>
+          span ? span.run(callProvider) : callProvider(),
+        ),
         cancelled,
       ]);
       meta = metadata(response.metadata);
@@ -95,6 +101,13 @@ export function createSemanticRequestChecker(options: SemanticRequestOptions) {
     } finally {
       clearTimeout(timer);
       removeListener();
+      span?.finish({
+        outcome: decision?.reason ?? "cancelled",
+        stage: stage ?? "proposal",
+        model: meta.model ?? undefined,
+        inputTokens: meta.inputTokens ?? undefined,
+        outputTokens: meta.outputTokens ?? undefined,
+      });
     }
     return {
       decision,

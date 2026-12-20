@@ -15,6 +15,12 @@ import {
 } from "../src/worker/worker.repository.ts";
 import { checkHardRules } from "../src/checker/hard-rules.ts";
 import { createApp } from "../src/app.ts";
+import {
+  InMemorySpanExporter,
+  SimpleSpanProcessor,
+} from "@opentelemetry/sdk-trace";
+import { createSubmissionTelemetry } from "../src/observability/submission-telemetry.ts";
+import { processNextJob } from "../src/worker/worker.service.ts";
 
 loadRootEnv(true);
 const databaseName = `leetkob_test_${randomBytes(12).toString("hex")}`;
@@ -129,6 +135,133 @@ const result = {
     { position: 2, verdict: "AC" },
   ],
 };
+
+test("a submission keeps one trace through PostgreSQL and two worker attempts", async (t) => {
+  const lines = [];
+  function observe(service) {
+    const exporter = new InMemorySpanExporter();
+    const telemetry = createSubmissionTelemetry(service, {
+      processors: [new SimpleSpanProcessor({ exporter })],
+      writeLog: (line) => lines.push(line),
+    });
+    t.after(() => telemetry.shutdown());
+    return { telemetry, exporter };
+  }
+  const api = observe("api");
+  const worker = observe("worker");
+  const token = "synthetic-test-bearer";
+  const source = "int main(){return 0;} // private-source";
+  const forgedTraceId = "a".repeat(32);
+  const server = createApp({
+    labs: [],
+    reviews: [],
+    authenticate: (candidate) =>
+      candidate === token ? { userId: studentId, role: "student" } : undefined,
+    submissionStore: createPostgresSubmissionStore(app),
+    submissionTelemetry: api.telemetry,
+  }).listen(0, "127.0.0.1");
+  t.after(() => {
+    server.closeAllConnections();
+    return new Promise((resolve) => server.close(resolve));
+  });
+  await once(server, "listening");
+  const response = await fetch(
+    `http://127.0.0.1:${server.address().port}/labs/${labId}/submissions`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        traceparent: `00-${forgedTraceId}-${"b".repeat(16)}-01`,
+      },
+      body: JSON.stringify({ language: "cpp17", source }),
+    },
+  );
+  assert.equal(response.status, 202);
+  const { submissionId, traceparent } = await response.json();
+  assert.equal(traceparent, undefined);
+  const [http, enqueue] = ["submission.http", "queue.enqueue"].map((name) =>
+    api.exporter.getFinishedSpans().find((span) => span.name === name),
+  );
+  const traceId = http.spanContext().traceId;
+  assert.notEqual(traceId, forgedTraceId);
+  assert.equal(enqueue.parentSpanContext.spanId, http.spanContext().spanId);
+  const job = await app.query(
+    "SELECT traceparent FROM leetkob.judge_jobs WHERE submission_id = $1",
+    [submissionId],
+  );
+  assert.equal(
+    job.rows[0].traceparent,
+    `00-${traceId}-${enqueue.spanContext().spanId}-01`,
+  );
+
+  const options = { queue, telemetry: worker.telemetry };
+  const privateError = "private failure payload";
+  assert.equal(
+    await processNextJob({
+      ...options,
+      judge: async () => {
+        throw new Error(privateError);
+      },
+    }),
+    "retry",
+  );
+  await app.query(
+    "UPDATE leetkob.judge_jobs SET available_at = clock_timestamp() WHERE submission_id = $1",
+    [submissionId],
+  );
+  assert.equal(
+    await processNextJob({ ...options, judge: async () => result }),
+    "completed",
+  );
+  const workerSpans = worker.exporter.getFinishedSpans();
+  const attempts = workerSpans.filter((span) => span.name === "worker.process");
+  assert.deepEqual(
+    attempts.map((span) => span.attributes.outcome),
+    ["retry", "completed"],
+  );
+  for (const attempt of attempts) {
+    assert.equal(attempt.spanContext().traceId, traceId);
+    assert.equal(
+      attempt.parentSpanContext.spanId,
+      enqueue.spanContext().spanId,
+    );
+    const children = workerSpans.filter(
+      (span) => span.parentSpanContext.spanId === attempt.spanContext().spanId,
+    );
+    assert.ok(children.some((span) => span.name === "judge.sandbox"));
+    assert.ok(children.some((span) => span.name.startsWith("result.")));
+  }
+  for (const entry of lines.map((line) => JSON.parse(line))) {
+    assert.equal(entry.traceId, traceId);
+    assert.equal(entry.submissionId, submissionId);
+    assert.ok(entry.service.startsWith("leetkob-"));
+  }
+  const exported = JSON.stringify([
+    lines,
+    ...[http, enqueue, ...workerSpans].map(({ attributes }) => attributes),
+  ]);
+  for (const privateData of [token, source, studentId, privateError])
+    assert.ok(!exported.includes(privateData));
+});
+
+test("a legacy job with no trace context gets a new worker trace", async (t) => {
+  const [receipt] = await submit();
+  const lines = [];
+  const telemetry = createSubmissionTelemetry("worker", {
+    processors: [],
+    writeLog: (line) => lines.push(JSON.parse(line)),
+  });
+  t.after(() => telemetry.shutdown());
+  assert.equal(
+    await processNextJob({ queue, telemetry, judge: async () => result }),
+    "completed",
+  );
+  const worker = lines.find((line) => line.event === "worker.process");
+  assert.equal(worker.submissionId, receipt.submissionId);
+  assert.match(worker.traceId, /^[0-9a-f]{32}$/);
+  assert.equal(worker.parentSpanId, undefined);
+});
 for (const verdict of ["AC", "WA", "TLE", "MLE", "RE", "CE"])
   test(`student GET returns persisted ${verdict} without private judge or AI data`, async () => {
     const [receipt] = await submit();

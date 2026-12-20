@@ -1,6 +1,8 @@
 import type { RequestHandler, Response } from "express";
 import type { AuthLocals } from "../auth/auth.types.js";
 import { problem } from "../../shared/http/problem.js";
+import { SpanKind } from "@opentelemetry/api";
+import type { SubmissionTelemetry } from "../../observability/submission-telemetry.js";
 import { SubmissionError } from "./submission.types.js";
 import {
   SubmissionUnavailableError,
@@ -47,16 +49,28 @@ export function authorizeSubmission(service: SubmissionService): Handler {
 export function enqueueSubmission(
   service: SubmissionService,
   clock: () => Date,
+  telemetry?: SubmissionTelemetry,
 ): Handler {
   return async (request, response, next) => {
     try {
       const body = validateSubmissionBody(request.body);
-      const receipt = await service.enqueue(
-        request.params.labId,
-        response.locals.principal,
-        body,
-        clock(),
-      );
+      const receivedAt = clock();
+      const enqueue = async () => {
+        const receipt = await service.enqueue(
+          request.params.labId,
+          response.locals.principal,
+          body,
+          receivedAt,
+          telemetry?.queueTraceparent(),
+        );
+        telemetry?.setSubmissionId(receipt.submissionId);
+        return receipt;
+      };
+      const receipt = telemetry
+        ? await telemetry.measure("queue.enqueue", enqueue, {
+            kind: SpanKind.PRODUCER,
+          })
+        : await enqueue();
       response
         .set("Cache-Control", "no-store")
         .set("Location", `/submissions/${receipt.submissionId}`)
@@ -65,6 +79,28 @@ export function enqueueSubmission(
     } catch (error) {
       if (!knownError(error, response, request.path)) next(error);
     }
+  };
+}
+
+export function observeSubmission(
+  telemetry: SubmissionTelemetry,
+): RequestHandler {
+  return (_request, response, next) => {
+    const request = telemetry.start("submission.http", {
+      kind: SpanKind.SERVER,
+    });
+    response.once("finish", () => {
+      const statusCode = response.statusCode;
+      const outcome =
+        statusCode >= 500
+          ? "error"
+          : statusCode >= 400
+            ? "rejected"
+            : "accepted";
+      request.finish({ statusCode, outcome });
+    });
+    response.once("close", () => request.finish({ outcome: "aborted" }));
+    request.run(next);
   };
 }
 

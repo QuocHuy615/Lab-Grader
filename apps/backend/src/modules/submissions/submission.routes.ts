@@ -10,6 +10,7 @@ import {
   authorizeSubmission,
   enqueueSubmission,
   listSubmissions,
+  observeSubmission,
   readSubmission,
 } from "./submission.controller.js";
 import { createSubmissionService } from "./submission.service.js";
@@ -64,12 +65,15 @@ export function createSubmissionRouter(dependencies: AppDependencies) {
       next();
     };
 
-  router.all(/^\/labs\/[^/]+\/submissions$/, guard("POST"));
+  const submissionPath = /^\/labs\/[^/]+\/submissions$/;
+  const telemetry = dependencies.submissionTelemetry;
+  if (telemetry) router.post(submissionPath, observeSubmission(telemetry));
+  router.all(submissionPath, guard("POST"));
   router.post(
     "/labs/:labId/submissions",
     authorizeSubmission(service),
     boundedJsonBody(524_288),
-    enqueueSubmission(service, clock),
+    enqueueSubmission(service, clock, telemetry),
   );
 
   router.all("/submissions", guard("GET"));

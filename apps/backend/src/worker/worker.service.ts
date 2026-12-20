@@ -1,9 +1,16 @@
 import { setTimeout as delay } from "node:timers/promises";
+import { SpanKind } from "@opentelemetry/api";
+import {
+  measureSubmissionStep,
+  type SubmissionTelemetry,
+} from "../observability/submission-telemetry.js";
 import type {
   Judge,
   WorkerQueue,
   JudgePayload,
   ConstraintCheck,
+  JobClaim,
+  FailureReason,
 } from "./worker.types.js";
 import {
   InvalidJudgeResult,
@@ -22,6 +29,7 @@ export interface WorkerOptions {
   heartbeatMs?: number;
   jobTimeoutMs?: number;
   pollMs?: number;
+  telemetry?: SubmissionTelemetry;
 }
 
 export type WorkerOutcome = "idle" | "completed" | "retry" | "lost" | "stopped";
@@ -58,11 +66,42 @@ export async function processNextJob(
   options: WorkerOptions,
 ): Promise<WorkerOutcome> {
   const config = settings(options);
-  const { queue, judge, signal } = options;
+  const { queue, signal, telemetry } = options;
   if (signal?.aborted) return "stopped";
   const claim = await queue.claim(config.leaseMs);
   if (signal?.aborted) return "stopped";
   if (!claim) return "idle";
+  if (!telemetry) return executeClaim(options, config, claim);
+  return telemetry.measure(
+    "worker.process",
+    async () => {
+      if (claim.queuedAt) {
+        telemetry.record({
+          queueAgeMs: Math.max(0, Date.now() - claim.queuedAt.getTime()),
+        });
+      }
+      const outcome = await executeClaim(options, config, claim);
+      telemetry.record({ outcome });
+      return outcome;
+    },
+    {
+      kind: SpanKind.CONSUMER,
+      traceparent: claim.traceparent,
+      correlation: {
+        submissionId: claim.payload.submissionId,
+        jobId: claim.jobId,
+        attempt: claim.attempt,
+      },
+    },
+  );
+}
+
+async function executeClaim(
+  options: WorkerOptions,
+  config: ReturnType<typeof settings>,
+  claim: JobClaim,
+): Promise<WorkerOutcome> {
+  const { queue, judge, signal, telemetry } = options;
   const execution = new AbortController();
   const heartbeat = new AbortController();
   let cause: "shutdown" | "timeout" | "lost" | undefined;
@@ -101,7 +140,11 @@ export async function processNextJob(
   );
   // Attach both handlers immediately, even if an adapter ignores cancellation.
   const judging = Promise.resolve()
-    .then(() => judge(claim.payload, execution.signal))
+    .then(() =>
+      measureSubmissionStep(telemetry, "judge.sandbox", () =>
+        judge(claim.payload, execution.signal),
+      ),
+    )
     .then(async (value) => {
       const result = validateJudgeResult(
         value,
@@ -131,15 +174,20 @@ export async function processNextJob(
   if (heartbeatFailure) throw heartbeatFailure;
   if (cause === "shutdown" || signal?.aborted) return "stopped";
   if (cause === "lost") return "lost";
-  if (cause === "timeout")
-    return (await queue.fail(claim, "job-timeout")) ? "retry" : "lost";
+  const persistFailure = async (
+    reason: FailureReason,
+  ): Promise<WorkerOutcome> => {
+    telemetry?.record({ failureReason: reason });
+    const stored = await measureSubmissionStep(telemetry, "result.fail", () =>
+      queue.fail(claim, reason),
+    );
+    return stored ? "retry" : "lost";
+  };
+  if (cause === "timeout") return persistFailure("job-timeout");
   if (outcome.type !== "result")
-    return (await queue.fail(
-      claim,
+    return persistFailure(
       outcome.type === "invalid" ? "invalid-result" : "judge-error",
-    ))
-      ? "retry"
-      : "lost";
+    );
   let result;
   try {
     result = validateJudgeResult(
@@ -148,11 +196,17 @@ export async function processNextJob(
     );
   } catch (error) {
     if (!(error instanceof InvalidJudgeResult)) throw error;
-    return (await queue.fail(claim, "invalid-result")) ? "retry" : "lost";
+    return persistFailure("invalid-result");
   }
-  return (await queue.complete(claim, result, outcome.checked))
-    ? "completed"
-    : "lost";
+  telemetry?.record({ verdict: result.verdict });
+  return measureSubmissionStep(telemetry, "result.persist", async () => {
+    const stored = await queue.complete(claim, result, outcome.checked);
+    telemetry?.record({
+      outcome: stored ? "completed" : "lost",
+      verdict: result.verdict,
+    });
+    return stored ? "completed" : "lost";
+  });
 }
 
 export async function runWorker(

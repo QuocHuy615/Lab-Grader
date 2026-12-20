@@ -8,8 +8,9 @@
 The production proxy strips `/api` before forwarding requests to the backend.
 The backend records the full Git commit at build time. The version response
 identifies the running release and has `Cache-Control: no-store`.
-The existing HTTPS site responds, but the PA5 candidate must be deployed and
-verified before its URL can be used as evidence for the final tag.
+The first PA5 candidate at `0eeb165` was verified over HTTPS in
+[CI run #59](https://github.com/QuocHuy615/Lab-Grader/actions/runs/50625080360).
+Check the public SHA again against the final tag when submitting.
 
 ## Deploy
 
@@ -36,3 +37,8 @@ already applied to the database. After merging the revert, run the same CI
 workflow on `main`. Check HTTPS, the commit of the rollback build and a
 synthetic submission before calling the rollback complete. Restoring a database
 backup is a separate recovery operation.
+
+## Submission logs and traces
+
+See [submission observability](docs/observability.md) for the log fields,
+queue trace context and OTLP export setup.

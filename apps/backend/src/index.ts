@@ -13,6 +13,7 @@ import { createPostgresClassStudentStore } from "./modules/classes/class-student
 import { createPostgresAdminClassStore } from "./modules/classes/admin-class.repository.js";
 import { createPostgresAdminUserStore } from "./modules/users/admin-user.repository.js";
 import { createPostgresAppealStore } from "./modules/appeals/appeal.repository.js";
+import { createSubmissionTelemetry } from "./observability/submission-telemetry.js";
 
 loadRootEnv(true);
 
@@ -30,6 +31,7 @@ const auth = pool
   ? createAuthService(createPostgresAuthStore(pool), undefined, jwtConfig)
   : undefined;
 const demoDependencies = demo ? createDemoDependencies() : undefined;
+const submissionTelemetry = createSubmissionTelemetry("api");
 const app = createApp({
   labs: demoDependencies?.labs ?? [],
   reviews: demoDependencies?.reviews ?? [],
@@ -40,6 +42,7 @@ const app = createApp({
   auth,
   labStore: pool ? createPostgresLabStore(pool) : undefined,
   submissionStore: pool ? createPostgresSubmissionStore(pool) : undefined,
+  submissionTelemetry,
   appealStore: pool ? createPostgresAppealStore(pool) : undefined,
   reviewStore: pool ? createPostgresReviewStore(pool) : undefined,
   catalogStore: pool ? createPostgresCatalogStore(pool) : undefined,
@@ -61,7 +64,9 @@ const server = app.listen(Number(portText), "127.0.0.1", (error) => {
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
     server.close(() => {
-      void pool?.end();
+      void Promise.all([pool?.end(), submissionTelemetry.shutdown()]).catch(
+        () => console.error("API shutdown did not complete."),
+      );
     });
   });
 }

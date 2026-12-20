@@ -427,3 +427,21 @@ Added a public version endpoint backed by a build-time Git SHA and a post-deploy
 Confirmed that the compiled backend returned its full SHA and that all 786 unit and HTTP tests passed, along with lint, formatting, typecheck and the workspace build. The existing public domain returned HTTP 301 to HTTPS and HTTPS 200 with a trusted certificate. Its API version route still returned 404 before rollout.
 
 The first production candidate failed the offline checker image build. The Docker context and checker Dockerfiles copied the backend source but omitted the new build script. Added the script to the narrow context whitelist and copied it in both checker Dockerfiles. The checker images still build without a Git checkout.
+
+## 2026-12-20 — Submission tracing across the PostgreSQL queue
+
+Tool: Codex.
+
+Added structured submission logs and OpenTelemetry spans for the HTTP request, queue, worker, sandbox, hard rules, model calls and result persistence. The queue saves the server-generated W3C context in the same transaction as the submission. Worker retries reuse it, older jobs still run, and log and span attributes omit code, prompts, test data, tokens and student identifiers.
+
+The first typecheck caught version-specific OpenTelemetry constructor and propagation signatures. Aligned the tracer, exporter and shared dependencies and switched to their supported signatures.
+
+All 786 unit and HTTP tests and 117 PostgreSQL tests passed. The integration tests verify an HTTP submission with a forged incoming trace header, two worker attempts using the saved context and the legacy null-context path. A loopback OTLP receiver verified that both services exported spans with the correct parent. A fake model timeout verified that the span ended with a timeout and omitted the prompt. Lint, formatting, typecheck and backend build passed.
+
+## 2026-12-20 — VPS trace rollout and synthetic smoke check
+
+Tool: Codex.
+
+Added an opt-in manual deployment that starts a pinned Jaeger instance on loopback ports, enables OTLP for the existing deployment checkout and delegates migration and restart to the existing deployment script. The verifier creates an isolated synthetic class and account, submits one C++ solution through HTTP, checks AC and the parent span chain in Jaeger, and locks the synthetic account after the check.
+
+Rehearsed the verifier with a disposable PostgreSQL database, compiled API, real Docker judge worker and Jaeger. Migration 014 applied, the submission returned AC, and Jaeger returned the API, queue, worker, sandbox and persistence spans with the expected parent relationships.

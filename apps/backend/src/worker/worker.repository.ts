@@ -126,6 +126,8 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
           job_id: string;
           submission_id: string;
           attempts: number;
+          traceparent: string | null;
+          created_at: Date;
         }>(
           `UPDATE leetkob.judge_jobs
            SET
@@ -155,7 +157,9 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
              )
            RETURNING job_id,
              submission_id,
-             attempts`,
+             attempts,
+             traceparent,
+             created_at`,
           [token, leaseMs],
         );
         const row = claimed.rows[0];
@@ -196,6 +200,8 @@ export function createPostgresWorkerQueue(pool: Pool): WorkerQueue {
           jobId: row.job_id,
           token,
           attempt: row.attempts,
+          traceparent: row.traceparent ?? undefined,
+          queuedAt: row.created_at,
           payload: {
             submissionId: row.submission_id,
             language: data.language,

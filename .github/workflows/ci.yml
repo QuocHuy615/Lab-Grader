@@ -6,6 +6,11 @@ on:
     tags: [pa2, pa3, pa4]
   pull_request:
   workflow_dispatch:
+    inputs:
+      verify_submission_trace:
+        description: Set up the private Jaeger collector and run one synthetic submission
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -165,6 +170,11 @@ jobs:
       cancel-in-progress: false
 
     steps:
+      - uses: actions/checkout@v4
+        if: inputs.verify_submission_trace
+        with:
+          persist-credentials: false
+
       - name: Prepare SSH
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -179,17 +189,22 @@ jobs:
         env:
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
+          VERIFY_SUBMISSION_TRACE: ${{ inputs.verify_submission_trace }}
         run: |
-          ssh \
-            -i ~/.ssh/deploy_key \
-            -o BatchMode=yes \
-            -o IdentitiesOnly=yes \
-            -o StrictHostKeyChecking=yes \
-            -o ConnectTimeout=15 \
-            -o ServerAliveInterval=30 \
-            -o ServerAliveCountMax=6 \
-            "$VPS_USER@$VPS_HOST" \
-            "bash /home/deploy/deploy-leetkob.sh '$GITHUB_SHA'"
+          ssh_options=(
+            -i ~/.ssh/deploy_key
+            -o BatchMode=yes
+            -o IdentitiesOnly=yes
+            -o StrictHostKeyChecking=yes
+            -o ConnectTimeout=15
+            -o ServerAliveInterval=30
+            -o ServerAliveCountMax=6
+          )
+          if [[ "$VERIFY_SUBMISSION_TRACE" == true ]]; then
+            ssh "${ssh_options[@]}" "$VPS_USER@$VPS_HOST" "bash -s -- '$GITHUB_SHA'" < scripts/deploy-submission-tracing.sh
+          else
+            ssh "${ssh_options[@]}" "$VPS_USER@$VPS_HOST" "bash /home/deploy/deploy-leetkob.sh '$GITHUB_SHA'"
+          fi
 
       - name: Verify HTTPS release
         run: |
