@@ -1,0 +1,350 @@
+{
+  "uid": "leetkob-queue-slo",
+  "title": "Lab Grader queue and SLO",
+  "description": "Queue health and API-to-verdict timing ahead of the PA5 load test.",
+  "tags": ["PA5", "queue"],
+  "editable": false,
+  "schemaVersion": 41,
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "refresh": "15s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Jobs waiting",
+      "description": "All jobs in queued status, including retries that are waiting to become available.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "leetkob-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "leetkob_judge_queue_waiting_jobs{job=\"leetkob-queue\"}",
+          "legendFormat": "Waiting",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "Oldest waiting job",
+      "description": "Seconds since the oldest queued job was created. An empty queue reports zero.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "leetkob-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "leetkob_judge_queue_oldest_waiting_seconds{job=\"leetkob-queue\"}",
+          "legendFormat": "Oldest",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "title": "Time from submission to verdict",
+      "description": "P50 and P95 of verdicts recorded in the preceding 15 minutes. Includes queue and worker time.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "leetkob-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "leetkob_submission_result_latency_seconds{job=\"leetkob-queue\",quantile=\"0.5\"}",
+          "legendFormat": "P50",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "leetkob_submission_result_latency_seconds{job=\"leetkob-queue\",quantile=\"0.95\"}",
+          "legendFormat": "P95",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "title": "Submissions graded within 60 seconds",
+      "description": "Target 95%. The 15-minute cohort ends 60 seconds ago so each submission has a full minute to finish.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "leetkob-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "100 * leetkob:submission_within_target_ratio_15m{job=\"leetkob-queue\"}",
+          "legendFormat": "Within 60 s",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "vector(95)",
+          "legendFormat": "95% target",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "title": "Submissions in the SLO window",
+      "description": "The eligible count includes failed and unfinished submissions that are at least 60 seconds old.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "leetkob-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "leetkob_submission_slo_eligible{job=\"leetkob-queue\"}",
+          "legendFormat": "Eligible",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "leetkob_submission_slo_within_target{job=\"leetkob-queue\"}",
+          "legendFormat": "Within 60 s",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "title": "Alerts firing",
+      "description": "Prometheus retains the alert timeline. A value of 1 means the rule is firing.",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "leetkob-prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max(ALERTS{alertname=\"SubmissionResultLatencySLOBreach\",alertstate=\"firing\"}) or vector(0)",
+          "legendFormat": "SLO breach",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "leetkob-prometheus"
+          },
+          "editorMode": "code",
+          "expr": "max(ALERTS{alertname=\"QueueMetricsUnavailable\",alertstate=\"firing\"}) or vector(0)",
+          "legendFormat": "Metrics unavailable",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "max": 1,
+          "decimals": 0,
+          "custom": {
+            "lineInterpolation": "stepAfter"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}

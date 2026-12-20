@@ -1,0 +1,79 @@
+rule_files:
+  - rules.yml
+
+evaluation_interval: 15s
+
+tests:
+  - name: 75 of 80 on time, alert only after two minutes below target
+    interval: 15s
+    input_series:
+      - series: 'up{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "1+0x12"
+      - series: 'leetkob_submission_slo_eligible{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "80+0x12"
+      - series: 'leetkob_submission_slo_within_target{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "75+0x12"
+    promql_expr_test:
+      - expr: leetkob:submission_within_target_ratio_15m
+        eval_time: 1m
+        exp_samples:
+          - labels: 'leetkob:submission_within_target_ratio_15m{job="leetkob-queue",instance="127.0.0.1:9464"}'
+            value: 0.9375
+    alert_rule_test:
+      - eval_time: 1m45s
+        alertname: SubmissionResultLatencySLOBreach
+      - eval_time: 2m
+        alertname: SubmissionResultLatencySLOBreach
+        exp_alerts:
+          - exp_labels:
+              job: leetkob-queue
+              instance: 127.0.0.1:9464
+              severity: warning
+            exp_annotations:
+              summary: Fewer than 95% of submissions received a verdict within 60 seconds
+              description: Open the queue dashboard to compare backlog, oldest waiting job, and result latency.
+
+  - name: 76 of 80 meets the target exactly, zero submissions produces no ratio
+    interval: 15s
+    input_series:
+      - series: 'up{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "1+0x20"
+      - series: 'leetkob_submission_slo_eligible{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "80+0x8 0+0x11"
+      - series: 'leetkob_submission_slo_within_target{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "76+0x8 0+0x11"
+    promql_expr_test:
+      - expr: leetkob:submission_within_target_ratio_15m
+        eval_time: 2m
+        exp_samples:
+          - labels: 'leetkob:submission_within_target_ratio_15m{job="leetkob-queue",instance="127.0.0.1:9464"}'
+            value: 0.95
+      - expr: leetkob:submission_within_target_ratio_15m
+        eval_time: 3m
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SubmissionResultLatencySLOBreach
+      - eval_time: 5m
+        alertname: SubmissionResultLatencySLOBreach
+
+  - name: a scrape failure raises the availability alert instead of a latency alert
+    interval: 15s
+    input_series:
+      - series: 'up{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "0+0x12"
+      - series: 'leetkob_submission_slo_eligible{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "80"
+      - series: 'leetkob_submission_slo_within_target{job="leetkob-queue",instance="127.0.0.1:9464"}'
+        values: "75"
+    alert_rule_test:
+      - eval_time: 2m
+        alertname: SubmissionResultLatencySLOBreach
+      - eval_time: 2m
+        alertname: QueueMetricsUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: leetkob-queue
+              instance: 127.0.0.1:9464
+              severity: warning
+            exp_annotations:
+              summary: Prometheus cannot scrape Lab Grader queue metrics
