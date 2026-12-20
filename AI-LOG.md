@@ -427,3 +427,13 @@ Added a public version endpoint backed by a build-time Git SHA and a post-deploy
 Confirmed that the compiled backend returned its full SHA and that all 786 unit and HTTP tests passed, along with lint, formatting, typecheck and the workspace build. The existing public domain returned HTTP 301 to HTTPS and HTTPS 200 with a trusted certificate. Its API version route still returned 404 before rollout.
 
 The first production candidate failed the offline checker image build. The Docker context and checker Dockerfiles copied the backend source but omitted the new build script. Added the script to the narrow context whitelist and copied it in both checker Dockerfiles. The checker images still build without a Git checkout.
+
+## 2026-12-20 — Submission tracing across the PostgreSQL queue
+
+Tool: Codex.
+
+Added structured submission logs and OpenTelemetry spans for the HTTP request, queue, worker, sandbox, hard rules, model calls and result persistence. The queue saves the server-generated W3C context in the same transaction as the submission. Worker retries reuse it, older jobs still run, and log and span attributes omit code, prompts, test data, tokens and student identifiers.
+
+The first typecheck caught version-specific OpenTelemetry constructor and propagation signatures. Aligned the tracer, exporter and shared dependencies and switched to their supported signatures.
+
+All 786 unit and HTTP tests and 117 PostgreSQL tests passed. The integration tests verify an HTTP submission with a forged incoming trace header, two worker attempts using the saved context and the legacy null-context path. A loopback OTLP receiver verified that both services exported spans with the correct parent. A fake model timeout verified that the span ended with a timeout and omitted the prompt. Lint, formatting, typecheck and backend build passed.
