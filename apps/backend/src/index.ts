@@ -14,6 +14,11 @@ import { createPostgresAdminClassStore } from "./modules/classes/admin-class.rep
 import { createPostgresAdminUserStore } from "./modules/users/admin-user.repository.js";
 import { createPostgresAppealStore } from "./modules/appeals/appeal.repository.js";
 import { createSubmissionTelemetry } from "./observability/submission-telemetry.js";
+import { readQueueMetrics } from "./observability/queue-metrics.repository.js";
+import {
+  readQueueMetricsPort,
+  startQueueMetricsServer,
+} from "./observability/queue-metrics.server.js";
 
 loadRootEnv(true);
 
@@ -21,6 +26,12 @@ const portText = process.env.PORT ?? "3000";
 if (!/^[0-9]+$/.test(portText) || Number(portText) > 65535) {
   throw new Error("PORT must be an integer between 0 and 65535.");
 }
+
+const metricsPort = readQueueMetricsPort(process.env.METRICS_PORT);
+if (metricsPort !== undefined && !process.env.DATABASE_URL) {
+  throw new Error("METRICS_PORT requires a database connection.");
+}
+
 const demo = process.env.LAB_GRADER_DEMO === "1";
 const pool = process.env.DATABASE_URL
   ? createDatabasePool(process.env.DATABASE_URL)
@@ -61,12 +72,39 @@ const server = app.listen(Number(portText), "127.0.0.1", (error) => {
   }
 });
 
+const metricsServer =
+  pool && metricsPort !== undefined
+    ? startQueueMetricsServer(() => readQueueMetrics(pool), metricsPort)
+    : undefined;
+metricsServer?.on("error", () => {
+  console.error("Queue metrics listener could not start.");
+});
+
+function closeHttpServers() {
+  const closures = [
+    new Promise<void>((resolve) => {
+      server.close(() => resolve());
+    }),
+  ];
+  if (metricsServer) {
+    closures.push(
+      new Promise<void>((resolve) => {
+        metricsServer.close(() => resolve());
+      }),
+    );
+  }
+  return Promise.all(closures);
+}
+
+async function shutdown() {
+  await closeHttpServers();
+  await Promise.all([pool?.end(), submissionTelemetry.shutdown()]);
+}
+
 for (const signal of ["SIGTERM", "SIGINT"] as const) {
   process.once(signal, () => {
-    server.close(() => {
-      void Promise.all([pool?.end(), submissionTelemetry.shutdown()]).catch(
-        () => console.error("API shutdown did not complete."),
-      );
-    });
+    void shutdown().catch(() =>
+      console.error("API shutdown did not complete."),
+    );
   });
 }
