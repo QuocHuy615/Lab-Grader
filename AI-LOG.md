@@ -544,3 +544,31 @@ transfer, and 0.245 s for test execution. Each job issued 16 Docker CLI
 commands, including eight for cleanup. The profiling wrapper preserved
 the sandbox policy and driver behavior. The measured phases are local
 timings and should be verified on the VPS before changing the driver.
+
+## 2026-12-21 — Docker cleanup and phase traces
+
+Tool: Codex.
+
+Reused the full Docker ID from an acknowledged create in the normal
+cleanup path. Cleanup still checks the owner label, deletes by full ID,
+and verifies that the container disappeared. Unacknowledged creates
+still use name lookup and fail closed when ownership or existence
+cannot be established. Four local Docker smoke jobs each returned AC
+with 14 CLI calls and left no containers in the test scope.
+
+Added correlated timings for create, start, compile, artifact read and
+write, run and cleanup. The first implementation caused the offline
+checker image to import OpenTelemetry, which its runtime does not
+ship. CI caught the missing package. Injected the timing function at
+the worker entry point so the offline checker retained its dependency
+boundary. The real-worker test verified the phase order, parent span
+and submission correlation. The 791 unit and HTTP tests, the Docker
+worker and container checks, the offline checker tests, and the final
+PR CI all passed.
+
+Deployed the reviewed release and ran the same 80-student workload
+with four workers. PostgreSQL measured a 74.193 s p95 from submission
+to stored verdict and 60 of 80 verdicts within 60 seconds. Prometheus
+recorded the SLO alert firing at 75%. Jaeger returned all 80 phase
+traces, including 0.938 s p50 for cleanup and 1.318 s p50 for create
+and start combined.
