@@ -628,3 +628,13 @@ commands, ownership and cancellation checks, and Docker result handling
 use the existing paths. The real worker integration test checked the
 order, parent spans and submission trace correlation for compile and
 test container cleanup.
+
+Local runs initially hit the existing CKEY HTTP stand-in timeout. The
+standalone full suite passed on rerun with all 793 tests, and the six
+real-worker Docker integration tests and CI passed.
+
+The VPS benchmark collected 80 complete traces with 160 container
+cleanups. Per job, forced removal took 615 ms p50 and 754 ms p95.
+Owner inspection and absence verification took 118 ms and 101 ms p50.
+The run stored all 80 AC results with zero HTTP 5xx, and 71 verdicts
+met the 60 s target. The production SLO alert fired at 88.75%.
