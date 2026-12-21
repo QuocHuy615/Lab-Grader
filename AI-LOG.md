@@ -1,4 +1,4 @@
-# AI-LOG.md — PA4 (CSC13114 LeeTKOB)
+# AI-LOG.md — PA4 and PA5 (CSC13114 LeeTKOB)
 
 > Prior PA1–PA3 entries are preserved in Git history at tag `pa3`.
 
@@ -342,6 +342,8 @@ Validation: Headless Chrome checked both themes from 320 px through 1280 px, inc
 
 Tool: Codex.
 
+Asked for: Make Publish wait for the latest eligible submission from each student who submitted.
+
 Changed: Added PostgreSQL coverage for the existing deadline guard. Publish and the TA review queue share the same selection of the last valid attempt for each student who submitted. Publish returns `409` while a counted attempt lacks a verdict. Concurrent Publish requests serialize on the lab row and write one set of grades. Made the authorization helper's lock option optional and removed SQL spacing from the values callers pass.
 
 Rejected: Selecting the latest completed attempt. The new regression test received `200` from the previous query with an older `AC` and a newer queued attempt, where it expected `409`.
@@ -352,6 +354,8 @@ Validation: All 112 PostgreSQL integration tests and 765 unit and HTTP tests pas
 
 Tool: Codex.
 
+Asked for: Write the API contract and tests for a student appealing an individual deduction.
+
 Changed: Specified the student POST for a published deduction, including provenance, ownership, the seven-day window and one appeal per submission and constraint. Added 12 HTTP contract tests covering those rules, competing requests, response fields and input errors with an injected persistence fixture.
 
 Validation: The 12 new tests reach the HTTP app and receive `404` while the route is pending. All 765 existing tests passed on the isolated rerun after a startup test failed during parallel checks. The fixture exercises HTTP behavior. PostgreSQL uniqueness and authorization checks require the repository implementation. Lint, typecheck and formatting for the new files passed. The repository-wide formatting check still flagged `LoginPage.tsx`.
@@ -359,6 +363,8 @@ Validation: The 12 new tests reach the HTTP app and receive `404` while the rout
 ## 2026-12-14 — PA5 appeal migration and local history mismatch
 
 Tool: Codex.
+
+Asked for: Apply the appeal migration to the original database while preserving existing data.
 
 Changed: Granted the application role read and insert access to the appeal table. Extended PostgreSQL integration coverage for the migration, including the default pending status, uniqueness for each submission and constraint, and the explanation length limit. Included the appeal table when clearing disposable fixtures that reference submissions.
 
@@ -370,6 +376,8 @@ Recovery: Recovered the exact previously applied SQL from the editor's saved fil
 
 Tool: Codex.
 
+Asked for: Implement the checks and insertion for a student's appeal.
+
 Changed: Implemented appeal intake in one PostgreSQL transaction. The repository checks submission ownership, current student role and class membership, publication, the appeal window and the deduction on the published grade. It returns a conflict for prior appeals and handles competing inserts with the database uniqueness constraint. Formatted each SQL clause on its own line.
 
 Validation: All 114 PostgreSQL integration tests passed. The new test verifies that another student in the same class and a removed class member cannot appeal, that publication and the seven-day cutoff are enforced, and that two concurrent requests produce one pending appeal while preserving the published grade. Lint and typecheck passed. The unit and HTTP suite had 765 passing tests and 12 pending-route failures for appeal intake. The repository-wide formatting check still flagged `LoginPage.tsx`.
@@ -377,6 +385,8 @@ Validation: All 114 PostgreSQL integration tests passed. The new test verifies t
 ## 2026-12-15 — PA5 appeal body validation
 
 Tool: Codex.
+
+Asked for: Write the request-body validation for appeal intake.
 
 Changed: Added `validateAppealBody` to require exactly `constraintId` and `explanation`, trim the explanation, enforce its Unicode code-point limit, and report invalid input through the existing `SubmissionValidationError`. Split field names, constraint ID, explanation type, length and Unicode into separate checks with specific error messages.
 
@@ -386,6 +396,8 @@ Validation: Direct checks passed for three valid and sixteen invalid bodies, inc
 
 Tool: Codex.
 
+Asked for: Make the appeal handler and publication SQL easier to read.
+
 Changed: Formatted the appeal controller and submission routes into separate request, repository and response blocks. Reused one clock in the submission router. Broke the appeal and publication SQL into clauses and split the shared TA review query into visibly separate CTEs.
 
 Validation: Compared SQL token sequences for 30 expressions against the prior versions. All 777 unit and HTTP tests and 114 PostgreSQL tests passed, along with lint, typecheck and formatting for the changed files. The repository-wide formatting check still flagged `LoginPage.tsx`.
@@ -393,6 +405,8 @@ Validation: Compared SQL token sequences for 30 expressions against the prior ve
 ## 2026-12-15 — Repository-wide readability pass
 
 Tool: Codex.
+
+Asked for: Improve the formatting of crowded code and SQL across the repository.
 
 Changed: Reflowed SQL in backend repositories, scripts and integration fixtures. Separated adjoining TypeScript declarations and methods, wrapped long frontend class lists, and expanded compressed C and Python judge helper blocks. Kept the protected migration and evaluation files out of this change.
 
@@ -402,9 +416,11 @@ Validation: Verified the token sequences of 418 SQL calls and the exact strings 
 
 Tool: Codex.
 
-Configured 15 requests in a personal Postman workspace, covering authentication, the catalog, submissions, appeals, TA reviews and grade publication. Login saves the bearer token in Postman Local Vault, protected requests inherit it from the collection, and successful logout clears it. The login script serializes credentials into JSON at runtime.
+Asked for: Configure a Postman collection that reuses the login token across requests.
 
-Read back the saved collection and verified its routes, methods, shared bearer configuration and request bodies. Ran the saved scripts with a simulated Postman Vault to check password escaping, successful and failed login, the appeal status check and logout.
+Changed: Configured 15 requests in a personal Postman workspace, covering authentication, the catalog, submissions, appeals, TA reviews and grade publication. Login saves the bearer token in Postman Local Vault, protected requests inherit it from the collection, and successful logout clears it. The login script serializes credentials into JSON at runtime.
+
+Validation: Read back the saved collection and verified its routes, methods, shared bearer configuration and request bodies. Ran the saved scripts with a simulated Postman Vault to check password escaping, successful and failed login, the appeal status check and logout.
 
 Ran the saved authentication requests and scripts against the Express backend on a temporary PostgreSQL instance with a synthetic student and a simulated Vault. Both opaque sessions and JWT returned 200 for Login and Me, 204 for Logout, and 401 when reusing a revoked token. The temporary database applied all 12 migrations and was removed after the check.
 
@@ -412,19 +428,25 @@ Ran the saved authentication requests and scripts against the Express backend on
 
 Tool: Codex.
 
-Documented and implemented the TA appeal list, decision endpoint and student history. PostgreSQL serializes concurrent decisions and records the TA, reason, timestamp and before/after scores. The student UI sends appeals for individual deductions and refreshes the published score after acceptance. The TA UI links to the original review when available.
+Asked for: Finish TA appeal decisions and display appeal history and updated scores to students.
+
+Changed: Documented and implemented the TA appeal list, decision endpoint and student history. PostgreSQL serializes concurrent decisions and records the TA, reason, timestamp and before/after scores. The student UI sends appeals for individual deductions and refreshes the published score after acceptance. The TA UI links to the original review when available.
 
 The first database suite failed because its reset queries truncated `submission_appeals` without including the new decision table. Updated the two affected test fixtures to truncate both tables explicitly. A TypeScript check also caught that the POST handler inferred array-valued parameters, which the route now types explicitly.
 
-All 783 unit and HTTP tests and 115 PostgreSQL tests passed. The database tests cover competing decisions, preservation of unrelated deductions, and rollback when the decision record fails to save. A browser walkthrough with a temporary database confirmed that accepting one appeal and rejecting a second updated the student's score from 5 to 8 and displayed both reasons without a reload. Lint, formatting, typecheck and frontend build passed. The configured local database applied migration 013 after the checksums for migrations 001–012 were verified.
+Validation: All 783 unit and HTTP tests and 115 PostgreSQL tests passed. The database tests cover competing decisions, preservation of unrelated deductions, and rollback when the decision record fails to save. A browser walkthrough with a temporary database confirmed that accepting one appeal and rejecting a second updated the student's score from 5 to 8 and displayed both reasons without a reload. Lint, formatting, typecheck and frontend build passed. The configured local database applied migration 013 after the checksums for migrations 001–012 were verified.
 
 ## 2026-12-17 — HTTPS release verification
 
 Tool: Codex.
 
-Added a public version endpoint backed by a build-time Git SHA and a post-deploy check that compares the HTTPS response with the commit tested by CI. A missing or invalid build stamp returns 503. Reading the current checkout's Git HEAD at request time was rejected because an older running build could otherwise advertise a later commit.
+Asked for: Deploy the public HTTPS site and expose the running commit at the version endpoint.
 
-Confirmed that the compiled backend returned its full SHA and that all 786 unit and HTTP tests passed, along with lint, formatting, typecheck and the workspace build. The existing public domain returned HTTP 301 to HTTPS and HTTPS 200 with a trusted certificate. Its API version route still returned 404 before rollout.
+Changed: Added a public version endpoint backed by a build-time Git SHA and a post-deploy check that compares the HTTPS response with the commit tested by CI. A missing or invalid build stamp returns 503. Reading the current checkout's Git HEAD at request time was rejected because an older running build could otherwise advertise a later commit.
+
+Rejected: Reading Git HEAD at request time could misidentify a running build.
+
+Validation: Confirmed that the compiled backend returned its full SHA and that all 786 unit and HTTP tests passed, along with lint, formatting, typecheck and the workspace build. The existing public domain returned HTTP 301 to HTTPS and HTTPS 200 with a trusted certificate. Its API version route still returned 404 before rollout.
 
 The first production candidate failed the offline checker image build. The Docker context and checker Dockerfiles copied the backend source but omitted the new build script. Added the script to the narrow context whitelist and copied it in both checker Dockerfiles. The checker images still build without a Git checkout.
 
@@ -432,27 +454,35 @@ The first production candidate failed the offline checker image build. The Docke
 
 Tool: Codex.
 
-Added structured submission logs and OpenTelemetry spans for the HTTP request, queue, worker, sandbox, hard rules, model calls and result persistence. The queue saves the server-generated W3C context in the same transaction as the submission. Worker retries reuse it, older jobs still run, and log and span attributes omit code, prompts, test data, tokens and student identifiers.
+Asked for: Correlate a submission across API, PostgreSQL queue and judge worker logs and traces.
+
+Changed: Added structured submission logs and OpenTelemetry spans for the HTTP request, queue, worker, sandbox, hard rules, model calls and result persistence. The queue saves the server-generated W3C context in the same transaction as the submission. Worker retries reuse it, older jobs still run, and log and span attributes omit code, prompts, test data, tokens and student identifiers.
 
 The first typecheck caught version-specific OpenTelemetry constructor and propagation signatures. Aligned the tracer, exporter and shared dependencies and switched to their supported signatures.
 
-All 786 unit and HTTP tests and 117 PostgreSQL tests passed. The integration tests verify an HTTP submission with a forged incoming trace header, two worker attempts using the saved context and the legacy null-context path. A loopback OTLP receiver verified that both services exported spans with the correct parent. A fake model timeout verified that the span ended with a timeout and omitted the prompt. Lint, formatting, typecheck and backend build passed.
+Validation: All 786 unit and HTTP tests and 117 PostgreSQL tests passed. The integration tests verify an HTTP submission with a forged incoming trace header, two worker attempts using the saved context and the legacy null-context path. A loopback OTLP receiver verified that both services exported spans with the correct parent. A fake model timeout verified that the span ended with a timeout and omitted the prompt. Lint, formatting, typecheck and backend build passed.
 
 ## 2026-12-20 — VPS trace rollout and synthetic smoke check
 
 Tool: Codex.
 
-Added an opt-in manual deployment that starts a pinned Jaeger instance on loopback ports, enables OTLP for the existing deployment checkout and delegates migration and restart to the existing deployment script. The verifier creates an isolated synthetic class and account, submits one C++ solution through HTTP, checks AC and the parent span chain in Jaeger, and locks the synthetic account after the check.
+Asked for: Deploy submission tracing, apply migration 014 and verify it with one synthetic submission.
 
-Rehearsed the verifier with a disposable PostgreSQL database, compiled API, real Docker judge worker and Jaeger. Migration 014 applied, the submission returned AC, and Jaeger returned the API, queue, worker, sandbox and persistence spans with the expected parent relationships.
+Changed: Added an opt-in manual deployment that starts a pinned Jaeger instance on loopback ports, enables OTLP for the existing deployment checkout and delegates migration and restart to the existing deployment script. The verifier creates an isolated synthetic class and account, submits one C++ solution through HTTP, checks AC and the parent span chain in Jaeger, and locks the synthetic account after the check.
+
+Validation: Rehearsed the verifier with a disposable PostgreSQL database, compiled API, real Docker judge worker and Jaeger. Migration 014 applied, the submission returned AC, and Jaeger returned the API, queue, worker, sandbox and persistence spans with the expected parent relationships.
 
 ## 2026-12-20 — Queue dashboard and submission latency SLO
 
 Tool: Codex.
 
-Added a PostgreSQL snapshot of the queue and submission-to-verdict latency, a private metrics listener, and a provisioned Prometheus and Grafana stack. Migration 015 adds indexes for time-window queries. A ratio based solely on completed verdicts would miss stuck jobs, so the SLO denominator includes every submission in the eligible time window.
+Asked for: Add the queue dashboard and SLO alert, deploy migration 015 and verify both on the VPS.
 
-All 788 unit and HTTP tests and 118 PostgreSQL integration tests passed. The database test covers delayed retries, an overdue job without a result, a failed job, the 60-second boundary and an empty window. Prometheus rule tests cover 75 and 76 on-time results out of 80, no traffic, the two-minute firing delay and scrape failure. Grafana loaded the provisioned dashboard and all six panels.
+Changed: Added a PostgreSQL snapshot of the queue and submission-to-verdict latency, a private metrics listener, and a provisioned Prometheus and Grafana stack. Migration 015 adds indexes for time-window queries. A ratio based solely on completed verdicts would miss stuck jobs, so the SLO denominator includes every submission in the eligible time window.
+
+Rejected: Counting only completed verdicts would omit overdue jobs.
+
+Validation: All 788 unit and HTTP tests and 118 PostgreSQL integration tests passed. The database test covers delayed retries, an overdue job without a result, a failed job, the 60-second boundary and an empty window. Prometheus rule tests cover 75 and 76 on-time results out of 80, no traffic, the two-minute firing delay and scrape failure. Grafana loaded the provisioned dashboard and all six panels.
 
 A disposable PostgreSQL fixture supplied 80 synthetic submissions and 75 on-time verdicts. Prometheus scraped the real PostgreSQL metrics reader, recorded 93.75% and showed the SLO alert firing in its persisted time series. Lint, formatting, typecheck and the workspace build passed.
 
@@ -477,14 +507,18 @@ monitoring listeners were on loopback.
 
 Tool: Codex.
 
-Implemented a Docker-runnable client that authenticates 80 synthetic
+Asked for: Run 80 synthetic submissions on the VPS, collect queue and SLO evidence, and capture Grafana.
+
+Changed: Implemented a Docker-runnable client that authenticates 80 synthetic
 students, dispatches one submission per student in a single burst, and
 checks terminal verdicts and submission histories. A concurrent login
 burst would hit the existing per-client rate limit, so authentication
 runs in batches before the submission burst. Verified the image build,
 lint, formatting, typecheck, and all 788 unit and HTTP tests.
 
-Ran the client through public HTTPS on the VPS with the sandbox active.
+Rejected: Logging in all 80 accounts simultaneously would hit the existing authentication rate limit.
+
+Validation: Ran the client through public HTTPS on the VPS with the sandbox active.
 PostgreSQL confirmed 80 AC results, zero duplicates and zero failed jobs.
 Prometheus recorded 27 of 80 verdicts within 60 seconds and a live SLO alert.
 Jaeger contained 80 sandbox spans and zero model calls, consistent with
@@ -497,13 +531,15 @@ verified that all six panels rendered, including the firing alert.
 
 Tool: Codex.
 
-Added two systemd replicas that follow the primary worker's start and
+Asked for: Run the same 80-student benchmark with three workers and compare it with one worker.
+
+Changed: Added two systemd replicas that follow the primary worker's start and
 stop. The first replica template omitted `NODE_ENV=production` from the
 primary unit. An environment comparison caught the omission before the
 load run. Added the setting, reloaded systemd, and confirmed that all
 three processes used the same service environment and stayed active.
 
-Reused the same client and C++ workload with 80 fresh synthetic
+Validation: Reused the same client and C++ workload with 80 fresh synthetic
 accounts. All 80 requests were accepted and returned AC, with no
 duplicates, failed jobs or HTTP 5xx responses. PostgreSQL recorded
 53 verdicts within 60 seconds and a p95 of 85.091 seconds. Prometheus
@@ -515,12 +551,14 @@ overall queue drained faster.
 
 Tool: Codex.
 
-Trialed a fourth systemd worker with a time-limited supervisor that
+Asked for: Trial a fourth worker and compare SLO, CPU and HTTP 5xx, with a return to three if it regresses.
+
+Changed: Trialed a fourth systemd worker with a time-limited supervisor that
 stopped the extra replica on a regression or an incomplete trial.
 Scheduled the burst to start after the previous cohort aged out of
 the production SLO window and confirmed that its alert cleared.
 
-All 80 submissions reached AC with zero duplicates and HTTP 5xx.
+Validation: All 80 submissions reached AC with zero duplicates and HTTP 5xx.
 Compared with three workers, p95 fell from 85.091 s to 77.659 s,
 and verdicts within 60 s increased from 53 to 56. The live alert
 fired at 70%, and sampled host CPU peaked at 90.8%. Kept the
@@ -530,12 +568,14 @@ fourth replica and verified its systemd dependency and active state.
 
 Tool: Codex.
 
-Compared the production Jaeger medians from the four-worker run. The
+Asked for: Identify the slowest judge phase while preserving sandbox isolation.
+
+Changed: Compared the production Jaeger medians from the four-worker run. The
 `judge.sandbox` span took 4.205 s against 4.233 s for a worker attempt.
 The production trace groups container lifecycle, compilation and test
 execution in the same sandbox span.
 
-Timed the existing Docker driver locally on Docker Desktop with the same
+Validation: Timed the existing Docker driver locally on Docker Desktop with the same
 C++ source, single test case and sandbox limits. All 24 timed jobs returned
 AC across the one-job and four-job concurrency groups. In the four-job
 group, the per-job medians were 1.441 s for cleanup, 1.376 s for creation
@@ -549,7 +589,9 @@ timings and should be verified on the VPS before changing the driver.
 
 Tool: Codex.
 
-Reused the full Docker ID from an acknowledged create in the normal
+Asked for: Reuse the Docker ID during cleanup, add phase timings and rerun the four-worker benchmark.
+
+Changed: Reused the full Docker ID from an acknowledged create in the normal
 cleanup path. Cleanup still checks the owner label, deletes by full ID,
 and verifies that the container disappeared. Unacknowledged creates
 still use name lookup and fail closed when ownership or existence
@@ -566,7 +608,9 @@ and submission correlation. The 791 unit and HTTP tests, the Docker
 worker and container checks, the offline checker tests, and the final
 PR CI all passed.
 
-Deployed the reviewed release and ran the same 80-student workload
+Rejected: Importing submission telemetry from the shared Docker driver made CI fail in the offline checker image, which does not ship OpenTelemetry.
+
+Validation: Deployed the reviewed release and ran the same 80-student workload
 with four workers. PostgreSQL measured a 74.193 s p95 from submission
 to stored verdict and 60 of 80 verdicts within 60 seconds. Prometheus
 recorded the SLO alert firing at 75%. Jaeger returned all 80 phase
@@ -577,14 +621,16 @@ and start combined.
 
 Tool: Codex.
 
-Combined container creation and startup into a detached Docker launch with
+Asked for: Reduce the work needed to create and start each sandbox container and rerun with four workers.
+
+Changed: Combined container creation and startup into a detached Docker launch with
 pulls disabled. The worker uses the same immutable local image, isolation
 arguments, placeholder process and sandbox supervisor. It waits for the
 bounded launch acknowledgement before cleanup, including on cancellation.
 An unacknowledged launch uses the existing owner-checked lookup by name.
 The new `sandbox.launch` span measures the combined operation.
 
-A concurrent local test run hit the worker-recovery test's existing
+Validation: A concurrent local test run hit the worker-recovery test's existing
 execution deadline. The isolated recovery test and the full sequential
 Docker worker suite both passed with the deadline intact. Four local
 one-test jobs returned AC, used 12 Docker commands each and left no
@@ -601,13 +647,15 @@ the SLO alert firing at 80%.
 
 Tool: Codex.
 
-Read each container's expiry label with the Docker listing so worker
+Asked for: Skip unnecessary inspections while scanning for expired containers and benchmark the change.
+
+Changed: Read each container's expiry label with the Docker listing so worker
 scans skip individual inspections for containers with valid future
 expiries. Missing and invalid listing expiries still go through
 inspection. The removal path still checks scope, name, owner and
 expiry, removes by full ID, and verifies absence.
 
-Regression tests covered the one-call live scan, incomplete listing
+Validation: Regression tests covered the one-call live scan, incomplete listing
 metadata and expiry revalidation before removal. All 793 unit and HTTP
 tests passed. A real Docker smoke test removed the expired container
 and preserved a live container and a container in another scope.
@@ -622,14 +670,16 @@ phase traces.
 
 Tool: Codex.
 
-Instrumented owner inspection, removal by full Docker ID and absence
+Asked for: Measure owner inspection, forced removal and absence verification in the VPS benchmark.
+
+Changed: Instrumented owner inspection, removal by full Docker ID and absence
 verification as child spans of the existing sandbox cleanup span. The
 commands, ownership and cancellation checks, and Docker result handling
 use the existing paths. The real worker integration test checked the
 order, parent spans and submission trace correlation for compile and
 test container cleanup.
 
-Local runs initially hit the existing CKEY HTTP stand-in timeout. The
+Validation: Local runs initially hit the existing CKEY HTTP stand-in timeout. The
 standalone full suite passed on rerun with all 793 tests, and the six
 real-worker Docker integration tests and CI passed.
 
@@ -643,7 +693,9 @@ met the 60 s target. The production SLO alert fired at 88.75%.
 
 Tool: Codex.
 
-Ran four paired 20-job blocks per transport with four concurrent judge
+Asked for: Compare forced removal through Docker CLI and through the local Engine API with four concurrent jobs.
+
+Changed: Ran four paired 20-job blocks per transport with four concurrent judge
 lanes on Windows Docker Desktop. The temporary harness used the same
 pinned judge image, C++17 program and test case. The API variant
 substituted a bounded Engine API delete over the existing local named
@@ -653,7 +705,9 @@ attempt found a named-pipe path conversion error. Another timed out in
 the Docker CLI. The completed run used the original timeouts, returned
 160 AC verdicts across both variants and left no scoped containers.
 
-Removal p50 fell from 489 ms to 279 ms per job. Whole-judge p95 moved
+Rejected: Deploying the Engine API variant. Total local block time improved by roughly 1%.
+
+Validation: Removal p50 fell from 489 ms to 279 ms per job. Whole-judge p95 moved
 from 3.347 s to 3.294 s. Summed block time fell from 58.119 s to 57.543 s,
 and the API was faster in three of four block pairs. The roughly 1%
 aggregate improvement on Docker Desktop is insufficient evidence for
