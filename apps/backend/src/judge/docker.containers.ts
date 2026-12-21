@@ -101,15 +101,17 @@ export function createDockerContainers(
       await record.pending.catch(() => {});
       const id = record.id ?? (await locate(`name=^/${name}$`));
       if (!id) throw new DockerContainerError("creation-uncertain");
-      const inspected = await cli(
-        [
-          "container",
-          "inspect",
-          "--format",
-          '{{json (index .Config.Labels "leetkob.sandbox.owner")}}',
-          id,
-        ],
-        metadataOptions,
+      const inspected = await measure("sandbox.cleanup.inspect", () =>
+        cli(
+          [
+            "container",
+            "inspect",
+            "--format",
+            '{{json (index .Config.Labels "leetkob.sandbox.owner")}}',
+            id,
+          ],
+          metadataOptions,
+        ),
       );
       // A failed inspect alone does not prove that a known container is gone.
       if (
@@ -132,9 +134,13 @@ export function createDockerContainers(
         owned.delete(name);
         return;
       }
-      await cli(["container", "rm", "--force", id], metadataOptions);
-      if (await locate(`id=${id}`))
-        throw new DockerContainerError("remove-failed");
+      await measure("sandbox.cleanup.remove", () =>
+        cli(["container", "rm", "--force", id], metadataOptions),
+      );
+      await measure("sandbox.cleanup.verify", async () => {
+        if (await locate(`id=${id}`))
+          throw new DockerContainerError("remove-failed");
+      });
       owned.delete(name);
     });
     record.removing = removing;

@@ -617,3 +617,14 @@ duplicates or retries. The on-time verdict count rose from 64 to 69, and
 submission-to-verdict p95 dropped from 71.825 s to 63.742 s. Prometheus
 recorded the SLO alert firing at 86.25%, and Jaeger returned all 80
 phase traces.
+
+## 2026-12-21 — Docker cleanup step timings
+
+Tool: Codex.
+
+Instrumented owner inspection, removal by full Docker ID and absence
+verification as child spans of the existing sandbox cleanup span. The
+commands, ownership and cancellation checks, and Docker result handling
+use the existing paths. The real worker integration test checked the
+order, parent spans and submission trace correlation for compile and
+test container cleanup.

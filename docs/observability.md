@@ -11,7 +11,11 @@ The trace covers the HTTP request, queue insert, worker attempt, sandbox,
 constraint checks, individual model calls when used, and result persistence.
 The `judge.sandbox` span contains timings for `sandbox.launch`, `sandbox.compile`,
 `sandbox.artifact.read`, `sandbox.artifact.write`, `sandbox.run`, and
-`sandbox.cleanup`. Older releases emitted `sandbox.create` and `sandbox.start`
+`sandbox.cleanup`. The cleanup span has child timings for reading the owner
+label (`sandbox.cleanup.inspect`), removing the container by full Docker ID
+(`sandbox.cleanup.remove`), and confirming absence (`sandbox.cleanup.verify`).
+These record elapsed time for Docker commands, including the wait for the
+daemon's response. Older releases emitted `sandbox.create` and `sandbox.start`
 as separate spans. The current worker launches a fresh container for compilation
 and another for each executed test. A launch uses the validated sandbox policy,
 starts the placeholder process, and completes before the supervisor runs
