@@ -5,6 +5,7 @@ coverage/
 .env.*
 !.env.example
 marking.env
+/ACCESS.md
 *.tsbuildinfo
 *.log
 specs/

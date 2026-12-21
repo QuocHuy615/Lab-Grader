@@ -712,3 +712,22 @@ from 3.347 s to 3.294 s. Summed block time fell from 58.119 s to 57.543 s,
 and the API was faster in three of four block pairs. The roughly 1%
 aggregate improvement on Docker Desktop is insufficient evidence for
 a VPS deployment aimed at meeting the SLO.
+
+## 2026-12-21 — PA5 submission documentation and incident review
+
+Tool: Codex.
+
+Asked for: Apply the PA5 AI-log template and complete the missing submission
+documentation using the recorded deployment and load results.
+
+Changed: Added the request and outcome fields to the PA5 entries. Documented
+the offline checker startup failure, cited the FAQ rules for Publish and
+appeals, and listed the observability entry points. Added the private access
+file to the Git ignore rules.
+
+Rejected: Treating the load run's zero model calls as a measurement of paid
+production model usage.
+
+Validation: Matched the incident times and root cause to the failed checker
+job log and the passing repair job. Preserved the observed four-worker
+result of 71 verdicts within 60 seconds in the load report.
