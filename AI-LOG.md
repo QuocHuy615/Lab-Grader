@@ -731,3 +731,26 @@ production model usage.
 Validation: Matched the incident times and root cause to the failed checker
 job log and the passing repair job. Preserved the observed four-worker
 result of 71 verdicts within 60 seconds in the load report.
+
+## 2026-12-21 — PA5 dashboard and marking fixtures
+
+Tool: Codex.
+
+Asked for: Complete the missing metrics, prepare separate marking accounts and
+finish the PA5 self-assessment.
+
+Changed: Counted completed API responses by status class and added Grafana
+panels for request rate, model calls, errors, timeouts, latency, unsure share,
+provider token counts and the per-lab call allowance. Recorded model-call
+coverage in the VPS load observer. Prepared an isolated marking class and
+separate 80-student load lab.
+
+Rejected: Substituting an estimated token price for an itemized provider
+charge. The production model is `thanhnhan9023/gemini-3.8-flash-high`
+through CKEY, with a 200-call lab limit. The recorded load lab used zero
+model calls and has zero model-call cost.
+
+Validation: The HTTP counter test checked 2xx, 4xx and 5xx responses without
+path labels. The model snapshot query ran against PostgreSQL. The dedicated
+admin, TA, two student accounts and one member of the separate load cohort
+authenticated over HTTPS and signed out.

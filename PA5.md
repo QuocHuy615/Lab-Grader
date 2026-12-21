@@ -137,6 +137,13 @@ node --import tsx load/seed.mjs lock .secrets/pa5-load-fixture.json
 
 See [load/RESULT.md](load/RESULT.md) for the measured VPS run, the queue
 and latency data, and the SLO alert timeline.
+The four-worker timing run stored all 80 AC verdicts in 71.699 seconds.
+Of those, 71 arrived within the 60-second target. The alert fired at 88.75%.
+The grader's private zip supplies a separate open lab and 80 accounts.
+The container runs with only that environment file and network access.
+The VPS observer records model calls and available token counts for the
+cohort. The provider does not return verified monetary charges in the
+observed model-call metadata.
 
 ## Incident post-mortem
 
@@ -144,6 +151,6 @@ and latency data, and the SLO alert timeline.
 
 ## Walkthrough recording
 
-The recording link will be added after the six-step walkthrough on the tagged
-public release. For the recording, sign in with the dedicated marking
-accounts and keep the password entry and private access material off screen.
+[PA5 walkthrough on the public deployment](https://labgrader.pro.vn/pa5-walkthrough.webm).
+The recording uses a separate synthetic class, leaving the marking accounts
+and lab available for the marking session.

@@ -554,3 +554,34 @@ The private VPS directory `~/.local/state/leetkob-load/lab-pa5-load-fa243468f38c
 contains the client log, database and CPU samples, Prometheus history,
 and `cleanup-timings.json`. After the run, all 80 synthetic accounts
 were locked and their sessions revoked.
+
+The HTTPS client sent all 80 submissions in 26 ms and received 80
+HTTP 202 responses. Its own polling p50/p95 was 39.770 s / 69.167 s.
+It verified all 80 submission histories and found zero duplicates.
+PostgreSQL and Jaeger recorded zero model calls for the single-case
+fixture, so this cohort incurred zero provider call cost. That is separate
+from the billing for a lab that uses semantic constraints.
+
+```json
+{
+  "event": "load.summary",
+  "utc": "2026-12-21T04:15:59.719Z",
+  "target": 80,
+  "sent": 80,
+  "sentWindowMs": 26,
+  "accepted": 80,
+  "completed": 80,
+  "verdicts": { "AC": 80 },
+  "failed": 0,
+  "pending": 0,
+  "rejectedOrUnconfirmed": 0,
+  "createdTwice": 0,
+  "historyChecks": 80,
+  "login429": 0,
+  "http5xx": 0,
+  "requestStatuses": { "200": 594, "202": 80 },
+  "clientObservedP50Ms": 39770,
+  "clientObservedP95Ms": 69167,
+  "clientObservedDrainMs": 75740
+}
+```

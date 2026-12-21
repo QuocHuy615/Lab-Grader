@@ -100,12 +100,19 @@ async function totals() {
   } = await pool.query(
     `WITH measured AS (
        SELECT s.student_id, s.submitted_at, j.status, j.attempts, j.last_error,
-              r.completed_at, r.verdict,
+              r.completed_at, r.verdict, r.semantic_review -> 'report' -> 'calls' AS calls,
               EXTRACT(EPOCH FROM (r.completed_at - s.submitted_at)) AS seconds
        FROM leetkob.submissions s
        LEFT JOIN leetkob.judge_jobs j USING (submission_id)
        LEFT JOIN leetkob.judge_results r USING (submission_id)
        WHERE s.lab_id = $1
+     ), model_usage AS (
+       SELECT count(*)::int AS "callCount",
+              count(*) FILTER (WHERE item -> 'metadata' ->> 'inputTokens' IS NOT NULL
+                AND item -> 'metadata' ->> 'outputTokens' IS NOT NULL)::int AS "callsWithTokens",
+              COALESCE(sum((item -> 'metadata' ->> 'inputTokens')::bigint), 0)::double precision AS "inputTokens",
+              COALESCE(sum((item -> 'metadata' ->> 'outputTokens')::bigint), 0)::double precision AS "outputTokens"
+       FROM measured CROSS JOIN LATERAL jsonb_array_elements(calls) AS item
      )
      SELECT
        count(*)::int AS submitted,
@@ -122,6 +129,8 @@ async function totals() {
        min(submitted_at) AS first_received,
        max(submitted_at) AS last_received,
        max(completed_at) AS last_verdict,
+       count(*) FILTER (WHERE jsonb_array_length(calls) > 0)::int AS submissions_reaching_model,
+       (SELECT row_to_json(model_usage) FROM model_usage) AS recorded_model_usage,
        COALESCE((SELECT calls FROM leetkob.model_lab_usage WHERE lab_id = $1), 0)::int AS model_calls_reserved,
        COALESCE(array_agg(DISTINCT last_error) FILTER (WHERE status = 'failed' AND last_error IS NOT NULL), '{}') AS failure_reasons
      FROM measured`,
