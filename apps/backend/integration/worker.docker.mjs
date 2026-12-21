@@ -199,6 +199,36 @@ test("stopped worker accepts HTTP submission; real worker judges it once across 
   try {
     assert.equal((await first.exit())[0], 0);
     assert.match(first.output(), /worker ready/);
+    const events = first
+      .output()
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("{"))
+      .map((line) => JSON.parse(line))
+      .filter((event) => event.submissionId === receipt.submissionId);
+    const sandbox = events.find(({ event }) => event === "judge.sandbox");
+    assert.ok(sandbox);
+    const phases = events.filter(
+      ({ parentSpanId }) => parentSpanId === sandbox.spanId,
+    );
+    assert.deepEqual(
+      phases.map(({ event }) => event),
+      [
+        "sandbox.create",
+        "sandbox.start",
+        "sandbox.compile",
+        "sandbox.artifact.read",
+        "sandbox.cleanup",
+        "sandbox.create",
+        "sandbox.start",
+        "sandbox.artifact.write",
+        "sandbox.run",
+        "sandbox.cleanup",
+      ],
+    );
+    for (const phase of phases) {
+      assert.equal(phase.traceId, sandbox.traceId);
+      assert.ok(Number.isFinite(phase.durationMs) && phase.durationMs >= 0);
+    }
   } finally {
     await first.stop();
   }

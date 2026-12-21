@@ -68,10 +68,19 @@ test("creates canonical policy with a fresh owner label and verifies removal", a
     args[args.indexOf("--label") + 1],
     /^leetkob.sandbox.owner=[a-f0-9-]{36}$/,
   );
+  const before = h.calls.length;
   await h.manager.remove(p.name);
-  assert.ok(
-    h.calls.some((c) => c.args[1] === "rm" && c.args.at(-1) === containerId),
+  assert.deepEqual(
+    h.calls.slice(before).map(({ args }) => args.slice(0, 2)),
+    [
+      ["container", "inspect"],
+      ["container", "rm"],
+      ["container", "ls"],
+    ],
   );
+  assert.equal(h.calls[before].args.at(-1), containerId);
+  assert.equal(h.calls[before + 1].args.at(-1), containerId);
+  assert.ok(h.calls[before + 2].args.includes(`id=${containerId}`));
   const count = h.calls.length;
   await h.manager.remove(p.name);
   assert.equal(h.calls.length, count);
@@ -125,10 +134,12 @@ test("start failure removes the acknowledged container", async () => {
 });
 test("name collision never deletes a container owned by someone else", async () => {
   const h = harness({ conflict: true });
+  const p = policy();
   await assert.rejects(
-    h.manager.create(policy(), new AbortController().signal),
+    h.manager.create(p, new AbortController().signal),
     /create-failed/,
   );
+  assert.ok(h.calls.some(({ args }) => args.includes(`name=^/${p.name}$`)));
   assert.ok(!h.calls.some((c) => c.args[1] === "rm"));
 });
 test("uncertain create timeout is not silently treated as successful cleanup", async () => {
@@ -147,6 +158,55 @@ test("cleanup verifies absence and fails if the owned container remains", async 
   const p = policy();
   await h.manager.create(p, new AbortController().signal);
   await assert.rejects(h.manager.remove(p.name), /remove-failed/);
+});
+test("a cached ID still requires the expected owner before deletion", async () => {
+  const h = harness({
+    command: async (args) =>
+      args[1] === "inspect" ? result(JSON.stringify("foreign")) : undefined,
+  });
+  const p = policy();
+  await h.manager.create(p, new AbortController().signal);
+  await h.manager.remove(p.name);
+  assert.ok(!h.calls.some(({ args }) => args[1] === "rm"));
+});
+test("a failed inspect of a cached ID requires a separate absence check", async () => {
+  for (const missing of [true, false]) {
+    const h = harness({
+      command: async (args) => {
+        if (args[1] === "inspect") return result("", 1);
+        if (missing && args.includes(`id=${containerId}`)) return result();
+      },
+    });
+    const p = policy();
+    await h.manager.create(p, new AbortController().signal);
+    if (missing) await h.manager.remove(p.name);
+    else await assert.rejects(h.manager.remove(p.name), /inspect-failed/);
+    assert.ok(h.calls.some(({ args }) => args.includes(`id=${containerId}`)));
+    assert.ok(!h.calls.some(({ args }) => args[1] === "rm"));
+  }
+});
+test("an unacknowledged create can clean up its own container by name", async () => {
+  const h = harness({
+    command: async (args) => {
+      if (args[0] === "create") throw new DockerCommandError("timeout");
+      if (args[1] === "ls" && args.some((arg) => arg.startsWith("name=")))
+        return result(containerId);
+      if (args[1] === "inspect") {
+        const create = h.calls[0].args;
+        return result(
+          JSON.stringify(create[create.indexOf("--label") + 1].split("=")[1]),
+        );
+      }
+    },
+  });
+  const p = policy();
+  await assert.rejects(h.manager.create(p, new AbortController().signal), {
+    code: "timeout",
+  });
+  assert.ok(h.calls.some(({ args }) => args.includes(`name=^/${p.name}$`)));
+  assert.ok(
+    h.calls.some(({ args }) => args[1] === "rm" && args.at(-1) === containerId),
+  );
 });
 test("concurrent remove calls share a single removal operation", async () => {
   const h = harness();

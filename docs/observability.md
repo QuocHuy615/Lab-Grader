@@ -9,6 +9,12 @@ start a worker trace when claimed.
 
 The trace covers the HTTP request, queue insert, worker attempt, sandbox,
 constraint checks, individual model calls when used, and result persistence.
+The `judge.sandbox` span contains timings for `sandbox.create`,
+`sandbox.start`, `sandbox.compile`, `sandbox.artifact.read`,
+`sandbox.artifact.write`, `sandbox.run`, and `sandbox.cleanup`.
+A successfully compiled submission has one create/start/cleanup sequence
+for compilation and another for each executed test. These spans measure
+wall time and use the same submission ID as the enclosing worker span.
 The worker span reports `queueAgeMs` from the original queue timestamp, including
 any age accumulated before a retry. Model spans record the outcome and the model
 and token counts when supplied by the provider.
@@ -90,10 +96,15 @@ for alert review. [Prometheus alerting rules](https://prometheus.io/docs/prometh
    `curl -fsS http://127.0.0.1:9464/metrics` returns samples on the host.
 2. In that checkout, create `.secrets/observability.env`, readable only by
    the operator, with `GRAFANA_ADMIN_PASSWORD` set to a strong password.
-   Run the following on the VPS from the checkout with an account that
-   can manage Docker.
+   Give the container users read access to the tracked monitoring
+   configuration after the deployment checkout, which uses a private
+   umask. Run the following from the checkout with an account that owns
+   the checkout and can manage Docker.
 
    ```sh
+   chmod a+rx docker/observability
+   find docker/observability/grafana -type d -exec chmod a+rx {} +
+   git ls-files -z -- docker/observability | xargs -0 chmod a+r
    docker compose --env-file .secrets/observability.env \
      -f docker/observability/compose.yaml up -d
    ```
@@ -115,3 +126,42 @@ The Linux Compose stack uses host networking so the collector can scrape
 the API process on the same machine. The metrics endpoint, Prometheus, and
 Grafana all bind to loopback. For a local Docker Desktop run, enable host
 networking in Docker Desktop first. [Docker host networking](https://docs.docker.com/engine/network/drivers/host/)
+
+### Worker replicas on the VPS
+
+Install the replica template and the primary worker drop-in from the
+repository root as a VPS operator with sudo. The replica drop-in points at
+the primary worker's existing host-specific override.
+
+```sh
+sudo install -m 0644 deploy/systemd/leetkob-worker-replica@.service \
+  /etc/systemd/system/leetkob-worker-replica@.service
+sudo install -d -m 0755 /etc/systemd/system/leetkob-worker-replica@.service.d
+sudo ln -s /etc/systemd/system/leetkob-worker.service.d/override.conf \
+  /etc/systemd/system/leetkob-worker-replica@.service.d/10-parent-settings.conf
+sudo install -m 0644 deploy/systemd/90-pa5-replicas.conf \
+  /etc/systemd/system/leetkob-worker.service.d/90-pa5-replicas.conf
+sudo systemctl daemon-reload
+sudo systemctl start leetkob-worker-replica@2.service leetkob-worker-replica@3.service
+systemctl is-active leetkob-worker.service \
+  leetkob-worker-replica@2.service leetkob-worker-replica@3.service
+```
+
+Install the separate fourth-worker drop-in to match the current VPS.
+
+```sh
+sudo install -m 0644 deploy/systemd/91-pa5-fourth-replica.conf \
+  /etc/systemd/system/leetkob-worker.service.d/91-pa5-fourth-replica.conf
+sudo systemctl daemon-reload
+sudo systemctl start leetkob-worker-replica@4.service
+systemctl is-active leetkob-worker-replica@4.service
+```
+
+The replicas follow the primary service through `Wants` and `PartOf`. The
+usual deploy script stops the group before a migration and starts it again
+afterward. [systemd unit dependencies](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html)
+
+To return to three workers, stop `leetkob-worker-replica@4.service`, remove
+`91-pa5-fourth-replica.conf` from the primary service's drop-in directory,
+and run `sudo systemctl daemon-reload`. To return to one worker, also stop
+replicas `@2` and `@3`, remove `90-pa5-replicas.conf`, and reload systemd.

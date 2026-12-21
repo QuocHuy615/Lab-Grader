@@ -29,6 +29,12 @@ VPS SSH secrets. Backend and worker settings belong in the deployment's ignored
 `.secrets/`. The frontend uses the same-origin `/api` proxy. The local
 configuration is documented in the [README](README.md#prerequisites--setup).
 
+The VPS uses four judge workers. The primary is `leetkob-worker.service`.
+Its drop-ins start replicas `@2`, `@3` and `@4` when the primary starts.
+The replica template uses `PartOf` so the existing deploy command also
+stops the replicas when it stops the primary. See the
+[worker setup and rollback](docs/observability.md#worker-replicas-on-the-vps).
+
 ## Roll back
 
 Record the last confirmed working SHA before deploying. If the release fails,
@@ -57,5 +63,51 @@ In a local rehearsal on 20 December 2026, the fixture log recorded 80
 synthetic submissions at 13:46:42 UTC. Prometheus saw five queued jobs and
 75 verdicts within 60 seconds (93.75%). The SLO alert became pending at
 13:48:36 UTC, and the queried alert history showed it firing at 13:50:41
-UTC. The fixture used a disposable database. Production dashboard and
-80-student load-test evidence are pending.
+UTC. The fixture used a disposable database.
+
+The VPS served release `22b3674f5a243b8d7fa94b3e9828782d43993d7d` over
+HTTPS on 20 December 2026. Migration `015_queue_metrics.sql` was
+recorded at 13:59:44 UTC and both metrics indexes were confirmed. An
+isolated Prometheus rehearsal on the VPS used the deployed rule file
+with 75 of 80 verdicts within the target. The alert was observed firing
+at 14:01:49 UTC, with a firing sample of 1 in the rehearsal's alert
+history. The rehearsal used synthetic metrics and left the live queue
+and production alert history untouched.
+
+At 14:17:00 UTC, Grafana loaded all six panels and read the live
+queue metric from Prometheus. The scrape target was up, both alert
+rules evaluated successfully, and the baseline was zero queued jobs
+with an oldest waiting age of zero seconds. The metrics listener,
+Prometheus, and Grafana were all verified on loopback.
+
+## Load test
+
+Prepare a fresh, open synthetic lab with one case that expects `42` followed
+by a newline. The script signs in as 80 different students and sends one C++17
+submission per student to that lab in a single burst.
+
+Place `BASE_URL`, `LOAD_LAB_ID`, and `LOAD_ACCOUNTS_JSON` in a private
+Docker env file. Use the API base `https://labgrader.pro.vn/api/` and a
+single-line JSON array of 80 distinct objects with `email` and `password`.
+Use fresh accounts for each counted run so the history check can identify
+duplicate submissions. Supply the file at runtime.
+
+```sh
+docker build -t leetkob-pa5-load ./load
+docker run --rm --env-file .secrets/pa5-load.env leetkob-pa5-load
+```
+
+On the VPS, an operator can create an isolated fixture and run the same
+client with the checkout's Node.js 22. Use a fresh private path for each
+fixture and keep it on the host.
+
+```sh
+umask 077
+node --import tsx load/seed.mjs create .secrets/pa5-load-fixture.json
+BASE_URL=https://labgrader.pro.vn/api/ \
+  LOAD_ACCOUNTS_FILE=.secrets/pa5-load-fixture.json node load/run.mjs
+node --import tsx load/seed.mjs lock .secrets/pa5-load-fixture.json
+```
+
+See [load/RESULT.md](load/RESULT.md) for the measured VPS run, the queue
+and latency data, and the SLO alert timeline.

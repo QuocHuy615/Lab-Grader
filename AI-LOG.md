@@ -455,3 +455,92 @@ Added a PostgreSQL snapshot of the queue and submission-to-verdict latency, a pr
 All 788 unit and HTTP tests and 118 PostgreSQL integration tests passed. The database test covers delayed retries, an overdue job without a result, a failed job, the 60-second boundary and an empty window. Prometheus rule tests cover 75 and 76 on-time results out of 80, no traffic, the two-minute firing delay and scrape failure. Grafana loaded the provisioned dashboard and all six panels.
 
 A disposable PostgreSQL fixture supplied 80 synthetic submissions and 75 on-time verdicts. Prometheus scraped the real PostgreSQL metrics reader, recorded 93.75% and showed the SLO alert firing in its persisted time series. Lint, formatting, typecheck and the workspace build passed.
+
+On the VPS, verified the database migration history before rollout,
+then checked both new indexes, the active API and worker, and the
+HTTPS version response after deployment. An isolated Prometheus
+process on the VPS scraped synthetic input, evaluated the deployed
+rule file, and recorded the alert firing at 93.75%. The smoke check
+queried the alert history and saved the matching fixture and firing
+timestamps on the VPS.
+
+The VPS deployment's private umask initially made the public
+configuration bind mounts unreadable by the container users. Fixed
+the read and directory traversal permissions on the tracked monitoring
+configuration, confirmed that the Grafana password file retained
+mode 600, and reloaded the Grafana datasource and dashboard.
+Grafana then loaded all six panels and queried the live Prometheus
+target. Both alert rules evaluated successfully and all three
+monitoring listeners were on loopback.
+
+## 2026-12-20 — PA5 load test
+
+Tool: Codex.
+
+Implemented a Docker-runnable client that authenticates 80 synthetic
+students, dispatches one submission per student in a single burst, and
+checks terminal verdicts and submission histories. A concurrent login
+burst would hit the existing per-client rate limit, so authentication
+runs in batches before the submission burst. Verified the image build,
+lint, formatting, typecheck, and all 788 unit and HTTP tests.
+
+Ran the client through public HTTPS on the VPS with the sandbox active.
+PostgreSQL confirmed 80 AC results, zero duplicates and zero failed jobs.
+Prometheus recorded 27 of 80 verdicts within 60 seconds and a live SLO alert.
+Jaeger contained 80 sandbox spans and zero model calls, consistent with
+the lab's empty model usage counter and $0 provider cost for this fixture.
+
+Captured the production Grafana dashboard for the stored run window and
+verified that all six panels rendered, including the firing alert.
+
+## 2026-12-21 — Three VPS judge workers and load-test rerun
+
+Tool: Codex.
+
+Added two systemd replicas that follow the primary worker's start and
+stop. The first replica template omitted `NODE_ENV=production` from the
+primary unit. An environment comparison caught the omission before the
+load run. Added the setting, reloaded systemd, and confirmed that all
+three processes used the same service environment and stayed active.
+
+Reused the same client and C++ workload with 80 fresh synthetic
+accounts. All 80 requests were accepted and returned AC, with no
+duplicates, failed jobs or HTTP 5xx responses. PostgreSQL recorded
+53 verdicts within 60 seconds and a p95 of 85.091 seconds. Prometheus
+recorded the production SLO alert firing at 66.25%. Jaeger showed that
+individual worker attempts took longer with concurrency while the
+overall queue drained faster.
+
+## 2026-12-21 — Four-worker VPS trial
+
+Tool: Codex.
+
+Trialed a fourth systemd worker with a time-limited supervisor that
+stopped the extra replica on a regression or an incomplete trial.
+Scheduled the burst to start after the previous cohort aged out of
+the production SLO window and confirmed that its alert cleared.
+
+All 80 submissions reached AC with zero duplicates and HTTP 5xx.
+Compared with three workers, p95 fell from 85.091 s to 77.659 s,
+and verdicts within 60 s increased from 53 to 56. The live alert
+fired at 70%, and sampled host CPU peaked at 90.8%. Kept the
+fourth replica and verified its systemd dependency and active state.
+
+## 2026-12-21 — Judge sandbox timing
+
+Tool: Codex.
+
+Compared the production Jaeger medians from the four-worker run. The
+`judge.sandbox` span took 4.205 s against 4.233 s for a worker attempt.
+The production trace groups container lifecycle, compilation and test
+execution in the same sandbox span.
+
+Timed the existing Docker driver locally on Docker Desktop with the same
+C++ source, single test case and sandbox limits. All 24 timed jobs returned
+AC across the one-job and four-job concurrency groups. In the four-job
+group, the per-job medians were 1.441 s for cleanup, 1.376 s for creation
+and startup, 0.701 s for compiler execution, 0.476 s for artifact
+transfer, and 0.245 s for test execution. Each job issued 16 Docker CLI
+commands, including eight for cleanup. The profiling wrapper preserved
+the sandbox policy and driver behavior. The measured phases are local
+timings and should be verified on the VPS before changing the driver.
