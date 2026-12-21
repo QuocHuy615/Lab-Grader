@@ -33,6 +33,7 @@ interface Details {
   model?: string;
   inputTokens?: number;
   outputTokens?: number;
+  estimatedCostVnd?: number;
 }
 
 interface Scope {

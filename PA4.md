@@ -4,7 +4,8 @@
 
 - **Public repository:** https://github.com/QuocHuy615/Lab-Grader
 - **Submitted tag:** `pa4`
-- **CI run on `pa4` tag:** `<TODO: https://github.com/QuocHuy615/Lab-Grader/actions/runs/<run-id>>`
+- **CI run on `pa4` tag:** [Passing GitHub Actions run](https://github.com/QuocHuy615/Lab-Grader/actions/runs/47123068314).
+- **Follow-up for PA5:** [Required checks on `main`](docs/pa5-main-required-checks.json) records the current branch rules after adding `eval-gate`.
 - **Public deployment (kept running from PA3):** https://labgrader.pro.vn
 
 ## 2. Eval Gate CI, Blocked PR, and Fork PR Handling
@@ -44,17 +45,14 @@ The dataset CLI now makes at most one verification call for each proposed semant
 ## 4. Model Host & Command for the Held-Out Run
 
 - **Provider:** `ckey` (`MODEL_PROVIDER=ckey`, fixed endpoint `https://api.xah.io/v1/chat/completions`)
-- **Required outbound host for held-out container proxy:** `api.xah.io` (or `generativelanguage.googleapis.com` if `MODEL_PROVIDER=gemini`)
-- **Build & run command:**
-  ```sh
-  docker build -f docker/checker/Dockerfile.live -t leetkob-checker:pa4 .
-  docker run --rm --memory 512m --memory-swap 512m --pids-limit 32 --cpus 1 \
-    --read-only --cap-drop ALL --security-opt no-new-privileges=true \
-    --mount "type=bind,source=/path/to/held-out,target=/data,readonly" \
-    --mount "type=bind,source=/path/to/output,target=/output" \
-    --env-file marking.env leetkob-checker:pa4 \
-    --data /data --predictions /output/held-out.jsonl
-  ```
+- **Live held-out command:** Run the checker from the repository checkout on a
+  host with Node.js 22 and Docker. Follow the
+  [checker commands in README](README.md#standalone-checker--evaluation),
+  replacing the dataset path with the grader's held-out directory. The
+  checker process holds the provider credentials and starts separate judge
+  containers for source analysis. Those containers retain the judge policy.
+- **Offline container:** The same README section documents the `MODEL_OFF=1`
+  command using the offline image and no network.
 
 ## 5. Where we stop it
 

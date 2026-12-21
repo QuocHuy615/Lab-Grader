@@ -442,9 +442,26 @@ test("pass sample is ceil(10 percent of pairs), stable on reads and pool restart
       [id],
     );
   }
-  for (const id of students) await submit(id, "AC", "pass", "pass");
+  const receipts = [];
+  for (const [index, id] of students.entries()) {
+    const receipt = await submit(id, "AC", "pass", "pass");
+    receipts.push(receipt);
+    const fixedSeed = `00000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`;
+    await admin.query(
+      "UPDATE leetkob.judge_results SET review_random=$1 WHERE submission_id=$2",
+      [fixedSeed, receipt.submissionId],
+    );
+  }
   const first = await store.list(labId, ta, { page: 1, pageSize: 100 });
   assert.equal(first.pagination.total, 3);
+  assert.deepEqual(
+    first.items
+      .map(
+        ({ submissionId, constraintId }) => `${submissionId}:${constraintId}`,
+      )
+      .sort(),
+    [8, 4, 9].map((seed) => `${receipts[seed - 1].submissionId}:C1`).sort(),
+  );
   const allResponse = await get(`/labs/${labId}/reviews?pageSize=100`);
   assert.equal(allResponse.status, 200);
   assert.equal((await allResponse.json()).pagination.total, 22);

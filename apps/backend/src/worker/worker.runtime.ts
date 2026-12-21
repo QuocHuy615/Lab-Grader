@@ -13,6 +13,7 @@ import {
   createModelAllowance,
 } from "./worker.repository.js";
 import { createHardRuleChecker } from "../checker/hard-rules.service.js";
+import { estimateCkeyCallVnd } from "../checker/model-pricing.js";
 import { processNextJob, runWorker } from "./worker.service.js";
 import { createSemanticChecker } from "../checker/semantic.service.js";
 import { createSourcePreparer } from "../checker/source-preparation.js";
@@ -134,6 +135,11 @@ export async function runProductionWorker(options: {
           ),
           provider,
           telemetry,
+          estimateCallVnd:
+            model.provider === "ckey"
+              ? (input, output) =>
+                  estimateCkeyCallVnd(model.model, input, output)
+              : undefined,
         });
         const semanticReport = await measureSubmissionStep(
           telemetry,
