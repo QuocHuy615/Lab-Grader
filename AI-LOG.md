@@ -572,3 +572,42 @@ to stored verdict and 60 of 80 verdicts within 60 seconds. Prometheus
 recorded the SLO alert firing at 75%. Jaeger returned all 80 phase
 traces, including 0.938 s p50 for cleanup and 1.318 s p50 for create
 and start combined.
+
+## 2026-12-21 — Combined sandbox launch
+
+Tool: Codex.
+
+Combined container creation and startup into a detached Docker launch with
+pulls disabled. The worker uses the same immutable local image, isolation
+arguments, placeholder process and sandbox supervisor. It waits for the
+bounded launch acknowledgement before cleanup, including on cancellation.
+An unacknowledged launch uses the existing owner-checked lookup by name.
+The new `sandbox.launch` span measures the combined operation.
+
+A concurrent local test run hit the worker-recovery test's existing
+execution deadline. The isolated recovery test and the full sequential
+Docker worker suite both passed with the deadline intact. Four local
+one-test jobs returned AC, used 12 Docker commands each and left no
+sandbox containers. All 791 unit and HTTP tests and the PR CI passed.
+
+Deployed the CI-tested release and reran 80 synthetic submissions with
+four workers. The VPS stored 80 AC results and recorded 64 verdicts
+within 60 s. Submission-to-verdict p95 was 71.825 s, and Jaeger found
+80 complete phase traces. Launch p50 was 1.181 s per job against 1.318 s
+for separate create and start in the previous run. Prometheus recorded
+the SLO alert firing at 80%.
+
+## 2026-12-21 — Filter live containers during orphan scans
+
+Tool: Codex.
+
+Read each container's expiry label with the Docker listing so worker
+scans skip individual inspections for containers with valid future
+expiries. Missing and invalid listing expiries still go through
+inspection. The removal path still checks scope, name, owner and
+expiry, removes by full ID, and verifies absence.
+
+Regression tests covered the one-call live scan, incomplete listing
+metadata and expiry revalidation before removal. All 793 unit and HTTP
+tests passed. A real Docker smoke test removed the expired container
+and preserved a live container and a container in another scope.

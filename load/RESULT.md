@@ -2,32 +2,33 @@
 
 ## Comparison across runs
 
-| Measure                                   |  1 worker, 20 Dec | 3 workers, 21 Dec | 4 workers, 21 Dec | 4 workers with cleanup optimization, 21 Dec |
-| ----------------------------------------- | ----------------: | ----------------: | ----------------: | ------------------------------------------: |
-| Accepted / completed AC                   |           80 / 80 |           80 / 80 |           80 / 80 |                                     80 / 80 |
-| Failed / duplicated / retried jobs        |         0 / 0 / 0 |         0 / 0 / 0 |         0 / 0 / 0 |                                   0 / 0 / 0 |
-| HTTP 5xx responses                        |                 0 |                 0 |                 0 |                                           0 |
-| API receive window                        |           4.878 s |           4.842 s |           5.394 s |                                     4.347 s |
-| Peak concurrently running jobs            |                 1 |                 3 |                 4 |                                           4 |
-| Peak queued jobs in lab samples           |                76 |                72 |                72 |                                          72 |
-| Peak queued jobs in Prometheus            |                77 |                68 |                71 |                                          64 |
-| Peak oldest queued job age in lab samples |         168.359 s |          84.328 s |          77.269 s |                                    72.158 s |
-| Submission to stored verdict p50          |          88.634 s |          46.271 s |          43.358 s |                                    42.160 s |
-| Submission to stored verdict p95          |         164.850 s |          85.091 s |          77.659 s |                                    74.193 s |
-| Worker attempt p50 / p95 from Jaeger      | 2.197 s / 2.344 s | 3.428 s / 4.026 s | 4.233 s / 4.740 s |                           3.901 s / 4.803 s |
-| First accepted submission to last verdict |         178.099 s |          94.511 s |          86.314 s |                                    81.278 s |
-| Peak sampled host CPU usage while judging |             35.7% |             80.1% |             90.8% |                                       89.0% |
-| Verdicts within 60 seconds                |    27/80 (33.75%) |    53/80 (66.25%) |    56/80 (70.00%) |                              60/80 (75.00%) |
-| 95% SLO                                   |            Missed |            Missed |            Missed |                                      Missed |
+| Measure                                   |          1 worker |         3 workers |         4 workers | 4, cleanup optimized | 4, launch and cleanup optimized |
+| ----------------------------------------- | ----------------: | ----------------: | ----------------: | -------------------: | ------------------------------: |
+| Accepted / completed AC                   |           80 / 80 |           80 / 80 |           80 / 80 |              80 / 80 |                         80 / 80 |
+| Failed / duplicated / retried jobs        |         0 / 0 / 0 |         0 / 0 / 0 |         0 / 0 / 0 |            0 / 0 / 0 |                       0 / 0 / 0 |
+| HTTP 5xx responses                        |                 0 |                 0 |                 0 |                    0 |                               0 |
+| API receive window                        |           4.878 s |           4.842 s |           5.394 s |              4.347 s |                         5.397 s |
+| Peak concurrently running jobs            |                 1 |                 3 |                 4 |                    4 |                               4 |
+| Peak queued jobs in lab samples           |                76 |                72 |                72 |                   72 |                              72 |
+| Peak queued jobs in Prometheus            |                77 |                68 |                71 |                   64 |                              68 |
+| Peak oldest queued job age in lab samples |         168.359 s |          84.328 s |          77.269 s |             72.158 s |                        70.820 s |
+| Submission to stored verdict p50          |          88.634 s |          46.271 s |          43.358 s |             42.160 s |                        38.929 s |
+| Submission to stored verdict p95          |         164.850 s |          85.091 s |          77.659 s |             74.193 s |                        71.825 s |
+| Worker attempt p50 / p95 from Jaeger      | 2.197 s / 2.344 s | 3.428 s / 4.026 s | 4.233 s / 4.740 s |    3.901 s / 4.803 s |               3.893 s / 4.554 s |
+| First accepted submission to last verdict |         178.099 s |          94.511 s |          86.314 s |             81.278 s |                        80.276 s |
+| Peak sampled host CPU usage while judging |             35.7% |             80.1% |             90.8% |                89.0% |                           88.0% |
+| Verdicts within 60 seconds                |    27/80 (33.75%) |    53/80 (66.25%) |    56/80 (70.00%) |       60/80 (75.00%) |                  64/80 (80.00%) |
+| 95% SLO                                   |            Missed |            Missed |            Missed |               Missed |                          Missed |
 
 The VPS kept four workers. Relative to three, three more submissions met
 60 seconds, p95 dropped by 7.432 seconds, and the workload still returned
 zero HTTP 5xx responses. Peak CPU rose by 10.7 percentage points. The run
 still fell 20 on-time verdicts short of the 76 required for the SLO.
 
-The optimized four-worker run completed four more verdicts within 60 seconds.
-Submission-to-verdict p95 fell by 3.466 seconds, and the queue drained
-5.036 seconds sooner. The latest run still fell 16 on-time verdicts short.
+The cleanup optimization added four on-time verdicts and reduced
+submission-to-verdict p95 by 3.466 seconds. Combining create and start
+then added four more on-time verdicts and reduced p95 by another 2.368
+seconds. The latest run fell 12 on-time verdicts short of the SLO.
 
 ## One-worker baseline
 
@@ -348,5 +349,88 @@ revoked after the run.
   "clientObservedP50Ms": 46868,
   "clientObservedP95Ms": 83729,
   "clientObservedDrainMs": 84192
+}
+```
+
+## Four-worker rerun after combining container creation and startup
+
+The burst started at **03:21:46.047 UTC (10:21:46.047 UTC+07)** on 21
+December 2026. After [PR #19](https://github.com/QuocHuy615/Lab-Grader/pull/19)
+passed CI, the same [public API](https://labgrader.pro.vn/api/) served
+release `fdb025d6537dde1467f74677c91a6d2dbdc842ed`. The test used 80
+distinct synthetic students in `lab-pa5-load-27f56c50f8a47474`, the same
+C++17 program and one test case. Four workers ran with the same judge
+image, sandbox policy, supervisor and execution time limits. All 80
+jobs reached AC with zero retries, duplicates, HTTP 5xx or model calls.
+
+Each compiler and test container now launches with one detached Docker
+command and starts the same placeholder process. The worker still
+waits for launch acknowledgement, checks the owner before removal and
+verifies the container is gone. A local four-job check observed
+12 Docker CLI calls per job, down from 14, and verified that no
+containers remained.
+
+### Sandbox timings on the VPS
+
+Jaeger returned 80 complete phase sets. The launch and cleanup rows sum
+the compiler and test container spans per job before calculating
+percentiles. The earlier release measured create and start separately
+and used the same per-job aggregation for their combined duration.
+
+| Phase                     |     p50 |     p95 |
+| ------------------------- | ------: | ------: |
+| Create and start combined | 1.181 s | 1.386 s |
+| Compile                   | 1.079 s | 1.459 s |
+| Read executable           | 0.192 s | 0.366 s |
+| Write executable          | 0.197 s | 0.305 s |
+| Run test                  | 0.208 s | 0.299 s |
+| Cleanup                   | 0.957 s | 1.235 s |
+| Whole sandbox             | 3.864 s | 4.522 s |
+
+The VPS launch p50 moved from 1.318 s to 1.181 s, a reduction of about
+10%. Compared with the cleanup-only release, the queue drained 1.002
+seconds sooner. Host CPU reached 88.0% at its sampled peak and averaged
+80.2% during samples with waiting or running jobs.
+
+### Alert and evidence
+
+| Time on 21 December 2026 (UTC) | Observation                                                 |
+| ------------------------------ | ----------------------------------------------------------- |
+| 03:21:46.142                   | API accepted the first submission                           |
+| 03:21:51.539                   | API accepted the last submission                            |
+| 03:23:06.246                   | Prometheus marked the SLO breach pending at 80%             |
+| 03:23:06.418                   | PostgreSQL stored the last verdict                          |
+| 03:25:08.700                   | The VPS sampler first observed the alert firing             |
+| 03:25:23.753                   | Observation ended with the queue empty and the alert firing |
+
+Prometheus remained up throughout the
+[launch optimization Grafana time range](http://127.0.0.1:3001/d/leetkob-queue-slo?from=1797823296047&to=1797823523753).
+The private VPS directory
+`~/.local/state/leetkob-load/lab-pa5-load-27f56c50f8a47474/` contains
+client logs, cohort samples, Prometheus history, trace phase summaries
+and worker status before and after the test. The synthetic accounts were
+locked and their sessions revoked after completion.
+
+```json
+{
+  "event": "load.summary",
+  "utc": "2026-12-21T03:23:13.010Z",
+  "target": 80,
+  "sent": 80,
+  "sentWindowMs": 26,
+  "accepted": 80,
+  "completed": 80,
+  "verdicts": { "AC": 80 },
+  "failed": 0,
+  "pending": 0,
+  "rejectedOrUnconfirmed": 0,
+  "createdTwice": 0,
+  "historyChecks": 80,
+  "login429": 0,
+  "http5xx": 0,
+  "requestStatuses": { "200": 631, "202": 80 },
+  "clientObservedP50Ms": 44927,
+  "clientObservedP95Ms": 79238,
+  "clientObservedDrainMs": 85783
 }
 ```
