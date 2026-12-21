@@ -611,3 +611,9 @@ Regression tests covered the one-call live scan, incomplete listing
 metadata and expiry revalidation before removal. All 793 unit and HTTP
 tests passed. A real Docker smoke test removed the expired container
 and preserved a live container and a container in another scope.
+
+The four-worker VPS rerun stored all 80 AC results with zero HTTP 5xx,
+duplicates or retries. The on-time verdict count rose from 64 to 69, and
+submission-to-verdict p95 dropped from 71.825 s to 63.742 s. Prometheus
+recorded the SLO alert firing at 86.25%, and Jaeger returned all 80
+phase traces.

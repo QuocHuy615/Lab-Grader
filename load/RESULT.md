@@ -2,23 +2,23 @@
 
 ## Comparison across runs
 
-| Measure                                   |          1 worker |         3 workers |         4 workers | 4, cleanup optimized | 4, launch and cleanup optimized |
-| ----------------------------------------- | ----------------: | ----------------: | ----------------: | -------------------: | ------------------------------: |
-| Accepted / completed AC                   |           80 / 80 |           80 / 80 |           80 / 80 |              80 / 80 |                         80 / 80 |
-| Failed / duplicated / retried jobs        |         0 / 0 / 0 |         0 / 0 / 0 |         0 / 0 / 0 |            0 / 0 / 0 |                       0 / 0 / 0 |
-| HTTP 5xx responses                        |                 0 |                 0 |                 0 |                    0 |                               0 |
-| API receive window                        |           4.878 s |           4.842 s |           5.394 s |              4.347 s |                         5.397 s |
-| Peak concurrently running jobs            |                 1 |                 3 |                 4 |                    4 |                               4 |
-| Peak queued jobs in lab samples           |                76 |                72 |                72 |                   72 |                              72 |
-| Peak queued jobs in Prometheus            |                77 |                68 |                71 |                   64 |                              68 |
-| Peak oldest queued job age in lab samples |         168.359 s |          84.328 s |          77.269 s |             72.158 s |                        70.820 s |
-| Submission to stored verdict p50          |          88.634 s |          46.271 s |          43.358 s |             42.160 s |                        38.929 s |
-| Submission to stored verdict p95          |         164.850 s |          85.091 s |          77.659 s |             74.193 s |                        71.825 s |
-| Worker attempt p50 / p95 from Jaeger      | 2.197 s / 2.344 s | 3.428 s / 4.026 s | 4.233 s / 4.740 s |    3.901 s / 4.803 s |               3.893 s / 4.554 s |
-| First accepted submission to last verdict |         178.099 s |          94.511 s |          86.314 s |             81.278 s |                        80.276 s |
-| Peak sampled host CPU usage while judging |             35.7% |             80.1% |             90.8% |                89.0% |                           88.0% |
-| Verdicts within 60 seconds                |    27/80 (33.75%) |    53/80 (66.25%) |    56/80 (70.00%) |       60/80 (75.00%) |                  64/80 (80.00%) |
-| 95% SLO                                   |            Missed |            Missed |            Missed |               Missed |                          Missed |
+| Measure                                   |          1 worker |         3 workers |         4 workers | 4, cleanup optimized | 4, launch and cleanup optimized | 4, orphan scan optimized |
+| ----------------------------------------- | ----------------: | ----------------: | ----------------: | -------------------: | ------------------------------: | -----------------------: |
+| Accepted / completed AC                   |           80 / 80 |           80 / 80 |           80 / 80 |              80 / 80 |                         80 / 80 |                  80 / 80 |
+| Failed / duplicated / retried jobs        |         0 / 0 / 0 |         0 / 0 / 0 |         0 / 0 / 0 |            0 / 0 / 0 |                       0 / 0 / 0 |                0 / 0 / 0 |
+| HTTP 5xx responses                        |                 0 |                 0 |                 0 |                    0 |                               0 |                        0 |
+| API receive window                        |           4.878 s |           4.842 s |           5.394 s |              4.347 s |                         5.397 s |                  5.100 s |
+| Peak concurrently running jobs            |                 1 |                 3 |                 4 |                    4 |                               4 |                        4 |
+| Peak queued jobs in lab samples           |                76 |                72 |                72 |                   72 |                              72 |                       72 |
+| Peak queued jobs in Prometheus            |                77 |                68 |                71 |                   64 |                              68 |                       72 |
+| Peak oldest queued job age in lab samples |         168.359 s |          84.328 s |          77.269 s |             72.158 s |                        70.820 s |                 62.041 s |
+| Submission to stored verdict p50          |          88.634 s |          46.271 s |          43.358 s |             42.160 s |                        38.929 s |                 35.986 s |
+| Submission to stored verdict p95          |         164.850 s |          85.091 s |          77.659 s |             74.193 s |                        71.825 s |                 63.742 s |
+| Worker attempt p50 / p95 from Jaeger      | 2.197 s / 2.344 s | 3.428 s / 4.026 s | 4.233 s / 4.740 s |    3.901 s / 4.803 s |               3.893 s / 4.554 s |        3.501 s / 3.977 s |
+| First accepted submission to last verdict |         178.099 s |          94.511 s |          86.314 s |             81.278 s |                        80.276 s |                 71.683 s |
+| Peak sampled host CPU usage while judging |             35.7% |             80.1% |             90.8% |                89.0% |                           88.0% |                    87.4% |
+| Verdicts within 60 seconds                |    27/80 (33.75%) |    53/80 (66.25%) |    56/80 (70.00%) |       60/80 (75.00%) |                  64/80 (80.00%) |           69/80 (86.25%) |
+| 95% SLO                                   |            Missed |            Missed |            Missed |               Missed |                          Missed |                   Missed |
 
 The VPS kept four workers. Relative to three, three more submissions met
 60 seconds, p95 dropped by 7.432 seconds, and the workload still returned
@@ -28,7 +28,10 @@ still fell 20 on-time verdicts short of the 76 required for the SLO.
 The cleanup optimization added four on-time verdicts and reduced
 submission-to-verdict p95 by 3.466 seconds. Combining create and start
 then added four more on-time verdicts and reduced p95 by another 2.368
-seconds. The latest run fell 12 on-time verdicts short of the SLO.
+seconds. Filtering live containers during orphan scans added five more
+on-time verdicts, reduced p95 by 8.083 seconds, and drained the queue
+8.593 seconds sooner. The latest run reached 86.25% and fell seven
+on-time verdicts short of the SLO.
 
 ## One-worker baseline
 
@@ -434,3 +437,58 @@ locked and their sessions revoked after completion.
   "clientObservedDrainMs": 85783
 }
 ```
+
+## Four-worker rerun after filtering live containers during orphan scans
+
+The burst started at **03:48:49.073 UTC (10:48:49.073 UTC+07)** on 21
+December 2026. [PR #20](https://github.com/QuocHuy615/Lab-Grader/pull/20)
+passed [CI](https://github.com/QuocHuy615/Lab-Grader/actions/runs/50722510023).
+The [public version endpoint](https://labgrader.pro.vn/api/version)
+confirmed release `e91b64ca47d64254445ca1f97aaf6c49418903b7`.
+
+The client ran on the same 4-vCPU VPS against public HTTPS. It used
+`lab-pa5-load-3ccb311fe7ce4c2b`, 80 fresh synthetic students and the same
+C++17 program with one test case. The client sent all 80 requests in
+25 ms. The same four systemd worker processes served the entire run.
+The sandbox kept its existing compiler, isolation policy and limits.
+The orphan scan skipped inspection for containers with valid future
+expiry labels. Before removing a candidate it still verified scope,
+name, owner and expiry, removed by full ID, and confirmed absence.
+
+PostgreSQL recorded **69/80 (86.25%)** verdicts within 60 seconds,
+seven short of the 76 required. The p50 and p95 from receipt to stored
+verdict were **35.986 s** and **63.742 s**. All 80 submissions reached AC
+with zero failures, duplicates, retries, HTTP 5xx or model calls.
+Host CPU averaged **78.1%** while the queue had waiting or running jobs
+and peaked at **87.4%**. The queue drained in **71.683 s**, measured from
+the first accepted submission to the last verdict.
+
+Jaeger returned 80 complete phase sets. Launch and cleanup timings
+sum the compile and test container spans for each job.
+
+| Phase                     |     p50 |     p95 |
+| ------------------------- | ------: | ------: |
+| Create and start combined | 1.088 s | 1.240 s |
+| Compile                   | 0.990 s | 1.211 s |
+| Read executable           | 0.174 s | 0.223 s |
+| Write executable          | 0.181 s | 0.240 s |
+| Run test                  | 0.194 s | 0.248 s |
+| Cleanup                   | 0.846 s | 0.956 s |
+| Whole sandbox             | 3.471 s | 3.956 s |
+| Whole worker attempt      | 3.501 s | 3.977 s |
+
+| Time on 21 December 2026 (UTC) | Observation                                                 |
+| ------------------------------ | ----------------------------------------------------------- |
+| 03:48:49.164                   | API accepted the first submission                           |
+| 03:48:54.264                   | API accepted the last submission                            |
+| 03:50:00.847                   | PostgreSQL stored the last verdict                          |
+| 03:50:06.246                   | Prometheus marked the SLO breach pending at 86.25%          |
+| 03:52:08.541                   | VPS sampler first observed the alert firing                 |
+| 03:52:26.593                   | Observation ended with the queue empty and the alert firing |
+
+Prometheus stayed up throughout the
+[Grafana time range](http://127.0.0.1:3001/d/leetkob-queue-slo?from=1797824929073&to=1797825146593).
+The private VPS directory
+`~/.local/state/leetkob-load/lab-pa5-load-3ccb311fe7ce4c2b/` contains the client
+log, database samples, Prometheus history and Jaeger phase summary. After
+the run, all 80 synthetic accounts were locked and their sessions revoked.
