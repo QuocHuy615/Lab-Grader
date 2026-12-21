@@ -492,3 +492,21 @@ the lab's empty model usage counter and $0 provider cost for this fixture.
 
 Captured the production Grafana dashboard for the stored run window and
 verified that all six panels rendered, including the firing alert.
+
+## 2026-12-21 — Three VPS judge workers and load-test rerun
+
+Tool: Codex.
+
+Added two systemd replicas that follow the primary worker's start and
+stop. The first replica template omitted `NODE_ENV=production` from the
+primary unit. An environment comparison caught the omission before the
+load run. Added the setting, reloaded systemd, and confirmed that all
+three processes used the same service environment and stayed active.
+
+Reused the same client and C++ workload with 80 fresh synthetic
+accounts. All 80 requests were accepted and returned AC, with no
+duplicates, failed jobs or HTTP 5xx responses. PostgreSQL recorded
+53 verdicts within 60 seconds and a p95 of 85.091 seconds. Prometheus
+recorded the production SLO alert firing at 66.25%. Jaeger showed that
+individual worker attempts took longer with concurrency while the
+overall queue drained faster.

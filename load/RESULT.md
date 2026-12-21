@@ -1,5 +1,7 @@
 # PA5 load-test result
 
+## One-worker baseline
+
 The public API accepted **80 of 80 submissions**, and the production worker
 stored **80 AC verdicts**. PostgreSQL recorded the burst in **4.878 seconds**.
 The queue finished in **178.099 seconds** from the first accepted submission.
@@ -88,7 +90,7 @@ Times on 20 December 2026 are in UTC.
 
 ![Grafana dashboard during the 80-student load test, showing queued jobs, oldest job age, verdict latency, SLO compliance, and the firing alert](grafana-load-80.png)
 
-The production Grafana capture shows the historical window from 14:32:25
+The one-worker Grafana capture shows the historical window from 14:32:25
 to 14:36:10 UTC on 20 December 2026. The six panels capture the queue
 draining, 27 of 80 verdicts within 60 seconds, and the SLO alert firing.
 
@@ -113,3 +115,85 @@ worker configuration was kept for this measurement.
 
 All 80 synthetic student accounts were locked and their sessions revoked
 after the run. The lab, submissions and verdicts remain as test evidence.
+
+## Three-worker rerun
+
+On 21 December 2026 at **01:55:59.216 UTC (08:55:59.216 UTC+07)**, the
+VPS submitted 80 solutions through the same
+[public API](https://labgrader.pro.vn/api/) at release
+`22b3674f5a243b8d7fa94b3e9828782d43993d7d`. The new synthetic lab
+`lab-pa5-load-29642a40ee6f2bc3` used the same client, C++17 program, one
+test case and Docker sandbox as the baseline. Both fixtures had zero
+model calls. The [systemd configuration](../deploy/systemd/leetkob-worker-replica@.service)
+added two replicas to the primary. Database sampling confirmed three
+jobs running concurrently, and all three workers stayed active through
+the observation.
+
+### Comparison
+
+| Measure                                       |  1 worker, 20 Dec | 3 workers, 21 Dec |
+| --------------------------------------------- | ----------------: | ----------------: |
+| Accepted / completed AC                       |           80 / 80 |           80 / 80 |
+| Failed / duplicated / HTTP 5xx / retried jobs |     0 / 0 / 0 / 0 |     0 / 0 / 0 / 0 |
+| API receive window                            |           4.878 s |           4.842 s |
+| Peak concurrently running jobs                |                 1 |                 3 |
+| Peak queued jobs in lab samples               |                76 |                72 |
+| Peak queued jobs in Prometheus                |                77 |                68 |
+| Peak oldest queued job age in lab samples     |         168.359 s |          84.328 s |
+| Submission to stored verdict p50              |          88.634 s |          46.271 s |
+| Submission to stored verdict p95              |         164.850 s |          85.091 s |
+| Worker attempt p50 / p95 from Jaeger          | 2.197 s / 2.344 s | 3.428 s / 4.026 s |
+| First accepted submission to last verdict     |         178.099 s |          94.511 s |
+| Peak sampled host CPU usage while judging     |             35.7% |             80.1% |
+| Verdicts within 60 seconds                    |    27/80 (33.75%) |    53/80 (66.25%) |
+| 95% SLO                                       |            Missed |            Missed |
+
+Three workers reduced p95 by about 48% and finished the burst about
+84 seconds sooner. The rerun still fell **23 on-time verdicts short** of
+the 76 required. Individual worker attempts took longer under concurrent
+load, while burst throughput reached about 1.88 times the baseline.
+Prometheus and the lab sampler sample at different intervals, which
+explains the different observed queue peaks.
+
+### Alert and evidence
+
+| Time on 21 December 2026 (UTC) | Observation                                                 |
+| ------------------------------ | ----------------------------------------------------------- |
+| 01:55:59.309                   | API accepted the first submission                           |
+| 01:56:04.151                   | API accepted the last submission                            |
+| 01:57:21.246                   | Prometheus marked the SLO breach pending at 66.25%          |
+| 01:57:33.820                   | PostgreSQL stored the last verdict                          |
+| 01:59:22.684                   | The VPS sampler first observed the alert firing             |
+| 01:59:34.723                   | Observation ended with the queue empty and the alert firing |
+
+The [three-worker Grafana time range](http://127.0.0.1:3001/d/leetkob-queue-slo?from=1797818149216&to=1797818374723)
+opens through the same SSH tunnel. Prometheus remained up and its
+`ALERTS` series recorded the firing state. The private VPS directory
+`~/.local/state/leetkob-load/lab-pa5-load-29642a40ee6f2bc3/` holds the
+client logs, PostgreSQL samples, historical Prometheus series, trace
+summary and worker status before and after the run. All 80 synthetic
+accounts were locked and their sessions revoked afterward.
+
+```json
+{
+  "event": "load.summary",
+  "utc": "2026-12-21T01:57:39.109Z",
+  "target": 80,
+  "sent": 80,
+  "sentWindowMs": 23,
+  "accepted": 80,
+  "completed": 80,
+  "verdicts": { "AC": 80 },
+  "failed": 0,
+  "pending": 0,
+  "rejectedOrUnconfirmed": 0,
+  "createdTwice": 0,
+  "historyChecks": 80,
+  "login429": 0,
+  "http5xx": 0,
+  "requestStatuses": { "200": 710, "202": 80 },
+  "clientObservedP50Ms": 54180,
+  "clientObservedP95Ms": 91840,
+  "clientObservedDrainMs": 98212
+}
+```
