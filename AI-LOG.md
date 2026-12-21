@@ -638,3 +638,23 @@ cleanups. Per job, forced removal took 615 ms p50 and 754 ms p95.
 Owner inspection and absence verification took 118 ms and 101 ms p50.
 The run stored all 80 AC results with zero HTTP 5xx, and 71 verdicts
 met the 60 s target. The production SLO alert fired at 88.75%.
+
+## 2026-12-21 — Local A/B for the Docker removal transport
+
+Tool: Codex.
+
+Ran four paired 20-job blocks per transport with four concurrent judge
+lanes on Windows Docker Desktop. The temporary harness used the same
+pinned judge image, C++17 program and test case. The API variant
+substituted a bounded Engine API delete over the existing local named
+pipe for the forced CLI removal. Both variants ran the existing owner
+inspection and post-removal absence check for each container. An initial
+attempt found a named-pipe path conversion error. Another timed out in
+the Docker CLI. The completed run used the original timeouts, returned
+160 AC verdicts across both variants and left no scoped containers.
+
+Removal p50 fell from 489 ms to 279 ms per job. Whole-judge p95 moved
+from 3.347 s to 3.294 s. Summed block time fell from 58.119 s to 57.543 s,
+and the API was faster in three of four block pairs. The roughly 1%
+aggregate improvement on Docker Desktop is insufficient evidence for
+a VPS deployment aimed at meeting the SLO.
