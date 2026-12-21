@@ -456,7 +456,9 @@ test("pass sample is ceil(10 percent of pairs), stable on reads and pool restart
   assert.equal(first.pagination.total, 3);
   assert.deepEqual(
     first.items
-      .map(({ submissionId, constraintId }) => `${submissionId}:${constraintId}`)
+      .map(
+        ({ submissionId, constraintId }) => `${submissionId}:${constraintId}`,
+      )
       .sort(),
     [8, 4, 9].map((seed) => `${receipts[seed - 1].submissionId}:C1`).sort(),
   );
