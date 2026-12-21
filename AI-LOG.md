@@ -525,3 +525,22 @@ Compared with three workers, p95 fell from 85.091 s to 77.659 s,
 and verdicts within 60 s increased from 53 to 56. The live alert
 fired at 70%, and sampled host CPU peaked at 90.8%. Kept the
 fourth replica and verified its systemd dependency and active state.
+
+## 2026-12-21 — Judge sandbox timing
+
+Tool: Codex.
+
+Compared the production Jaeger medians from the four-worker run. The
+`judge.sandbox` span took 4.205 s against 4.233 s for a worker attempt.
+The production trace groups container lifecycle, compilation and test
+execution in the same sandbox span.
+
+Timed the existing Docker driver locally on Docker Desktop with the same
+C++ source, single test case and sandbox limits. All 24 timed jobs returned
+AC across the one-job and four-job concurrency groups. In the four-job
+group, the per-job medians were 1.441 s for cleanup, 1.376 s for creation
+and startup, 0.701 s for compiler execution, 0.476 s for artifact
+transfer, and 0.245 s for test execution. Each job issued 16 Docker CLI
+commands, including eight for cleanup. The profiling wrapper preserved
+the sandbox policy and driver behavior. The measured phases are local
+timings and should be verified on the VPS before changing the driver.
