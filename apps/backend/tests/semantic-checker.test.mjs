@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createSemanticChecker } from "../src/checker/semantic.service.ts";
+import { estimateCkeyCallVnd } from "../src/checker/model-pricing.ts";
 const context = {
   statement: "Print input.",
   source: "// private\nint main(){}",
@@ -132,6 +133,25 @@ test("verbatim code quoted at the wrong line becomes unsure", async () => {
   assert.equal(result.decisions[0].verdict, "unsure");
   assert.equal(result.decisions[0].reason, "evidence-mismatch");
   assert.deepEqual(result.decisions[0].evidence, []);
+});
+
+test("model call telemetry includes the estimated tariff charge", async () => {
+  const finished = [];
+  await fixture({
+    estimateCallVnd: (input, output) =>
+      estimateCkeyCallVnd("thanhnhan9023/gemini-3.8-flash-high", input, output),
+    telemetry: {
+      start(event) {
+        assert.equal(event, "model.call");
+        return {
+          run: (operation) => operation(),
+          finish: (details) => finished.push(details),
+        };
+      },
+    },
+  }).check();
+  assert.equal(finished.length, 1);
+  assert.equal(finished[0].estimatedCostVnd, 26);
 });
 
 test("model unsure retains a distinct reason", async () => {

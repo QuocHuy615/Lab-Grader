@@ -42,6 +42,10 @@ interface SemanticRequestOptions {
   reserve: () => Promise<boolean>;
   provider: ModelProvider;
   telemetry?: SubmissionTelemetry;
+  estimateCallVnd?: (
+    inputTokens: number | null,
+    outputTokens: number | null,
+  ) => number | undefined;
 }
 
 export function createSemanticRequestChecker(options: SemanticRequestOptions) {
@@ -107,6 +111,10 @@ export function createSemanticRequestChecker(options: SemanticRequestOptions) {
         model: meta.model ?? undefined,
         inputTokens: meta.inputTokens ?? undefined,
         outputTokens: meta.outputTokens ?? undefined,
+        estimatedCostVnd: options.estimateCallVnd?.(
+          meta.inputTokens,
+          meta.outputTokens,
+        ),
       });
     }
     return {
