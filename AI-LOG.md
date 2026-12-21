@@ -754,3 +754,37 @@ Validation: The HTTP counter test checked 2xx, 4xx and 5xx responses without
 path labels. The model snapshot query ran against PostgreSQL. The dedicated
 admin, TA, two student accounts and one member of the separate load cohort
 authenticated over HTTPS and signed out.
+
+## 2026-12-21 — PA5 evidence for marking access and model usage
+
+Tool: Codex.
+
+Asked for: Give the marker read-only observability access over HTTPS and
+complete the PA5 AI-log evidence.
+
+Changed: Deployed a password-protected, read-only dashboard and submission
+lookup. The lookup shows structured logs and trace spans for the marking class
+and a synthetic walkthrough sample. The private `ACCESS.md` records the
+credentials and the sample ID.
+
+Rejected: Opening the monitoring services directly or giving the marker an
+operator SSH account. Kept the public interface limited to selected metrics
+and submission-scoped records.
+
+Validation: Verified the private archive credentials against the
+[HTTPS dashboard](https://labgrader.pro.vn/pa5-observe/). The sample
+`sub-3816c06659a04c0db5ecc6ac9afef65c` showed API and worker log records,
+with spans for the HTTP request, queue, sandbox, hard rules, model call and
+result persistence. The dashboard showed the alert firing samples from the
+[four-worker load run](load/RESULT.md#four-worker-rerun-with-docker-cleanup-step-timings).
+The deployment check also verified that a submission in another class returned
+`404`, an attempted write returned `405`, and the application still served
+the tagged release.
+
+Production model usage: The provider was CKEY and the model was
+`thanhnhan9023/gemini-3.8-flash-high`, with a cap of 200 calls per lab.
+The recorded walkthrough lab `lab-f1e186bf2629458dad6886a8d189097f` used two
+model calls. The stored semantic reports recorded 855 input tokens and 203
+output tokens. The separate load-test lab used zero model calls and incurred
+zero provider call cost. The walkthrough lab's monetary charge is unverified
+because the available records include token counts and lack itemized billing.
