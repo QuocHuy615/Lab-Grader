@@ -43,7 +43,6 @@ function renderMetrics(metrics: QueueMetrics): string {
       "Eligible submissions with a verdict persisted within 60 seconds.",
       [["", metrics.sloWithinTarget]],
     ),
-    "",
   ].join("\n");
 }
 
@@ -58,6 +57,7 @@ export function readQueueMetricsPort(value: string | undefined) {
 export function startQueueMetricsServer(
   readMetrics: () => Promise<QueueMetrics>,
   port: number,
+  readActivity?: () => Promise<string[]>,
 ) {
   const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
@@ -71,12 +71,15 @@ export function startQueueMetricsServer(
     }
 
     try {
-      const metrics = await readMetrics();
+      const [metrics, activity] = await Promise.all([
+        readMetrics(),
+        readActivity?.(),
+      ]);
       res
         .writeHead(200, {
           "Content-Type": "text/plain; version=0.0.4; charset=utf-8",
         })
-        .end(renderMetrics(metrics));
+        .end([renderMetrics(metrics), ...(activity ?? []), ""].join("\n"));
     } catch {
       res.writeHead(503).end();
     }

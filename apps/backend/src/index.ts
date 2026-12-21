@@ -14,6 +14,10 @@ import { createPostgresAdminClassStore } from "./modules/classes/admin-class.rep
 import { createPostgresAdminUserStore } from "./modules/users/admin-user.repository.js";
 import { createPostgresAppealStore } from "./modules/appeals/appeal.repository.js";
 import { createSubmissionTelemetry } from "./observability/submission-telemetry.js";
+import {
+  createHttpMetrics,
+  renderModelActivity,
+} from "./observability/activity-metrics.js";
 import { readQueueMetrics } from "./observability/queue-metrics.repository.js";
 import {
   readQueueMetricsPort,
@@ -43,11 +47,13 @@ const auth = pool
   : undefined;
 const demoDependencies = demo ? createDemoDependencies() : undefined;
 const submissionTelemetry = createSubmissionTelemetry("api");
+const httpMetrics = metricsPort === undefined ? undefined : createHttpMetrics();
 const app = createApp({
   labs: demoDependencies?.labs ?? [],
   reviews: demoDependencies?.reviews ?? [],
   buildCommit: readBuildCommit(),
   frontendUrl: process.env.FRONTEND_URL,
+  observeHttp: httpMetrics?.observe,
   authenticate: (token) =>
     demoDependencies?.authenticate(token) ?? auth?.authenticate(token),
   auth,
@@ -73,8 +79,18 @@ const server = app.listen(Number(portText), "127.0.0.1", (error) => {
 });
 
 const metricsServer =
-  pool && metricsPort !== undefined
-    ? startQueueMetricsServer(() => readQueueMetrics(pool), metricsPort)
+  pool && httpMetrics && metricsPort !== undefined
+    ? startQueueMetricsServer(
+        () => readQueueMetrics(pool),
+        metricsPort,
+        async () => [
+          ...httpMetrics.render(),
+          ...(await renderModelActivity(
+            pool,
+            Number(process.env.MODEL_LAB_CALL_LIMIT ?? 200),
+          )),
+        ],
+      )
     : undefined;
 metricsServer?.on("error", () => {
   console.error("Queue metrics listener could not start.");

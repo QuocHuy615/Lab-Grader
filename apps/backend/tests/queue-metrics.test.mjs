@@ -1,10 +1,30 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import { test } from "node:test";
+import express from "express";
+import { createHttpMetrics } from "../src/observability/activity-metrics.ts";
 import {
   readQueueMetricsPort,
   startQueueMetricsServer,
 } from "../src/observability/queue-metrics.server.ts";
+
+test("HTTP metrics count completed responses by status class without exposing paths", async (t) => {
+  const metrics = createHttpMetrics();
+  const app = express();
+  app.use(metrics.observe);
+  app.get("/example", (_request, response) => response.status(204).end());
+  app.get("/failure", (_request, response) => response.status(503).end());
+  const server = app.listen(0, "127.0.0.1");
+  t.after(() => new Promise((resolve) => server.close(resolve)));
+  await once(server, "listening");
+  const base = `http://127.0.0.1:${server.address().port}`;
+  for (const path of ["example", "different-student-path", "failure"])
+    await fetch(`${base}/${path}`);
+  const samples = metrics.render().join("\n");
+  for (const status of [2, 4, 5])
+    assert.ok(samples.includes(`{status_class="${status}xx"} 1`));
+  assert.doesNotMatch(samples, /different-student-path/);
+});
 
 test("metrics listener is optional and accepts only a valid dedicated port", () => {
   assert.equal(readQueueMetricsPort(undefined), undefined);
