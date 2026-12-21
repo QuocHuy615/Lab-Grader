@@ -1,16 +1,16 @@
 import { randomUUID } from "node:crypto";
 import {
-  measureSubmissionStep,
-  type SubmissionTelemetry,
-} from "../observability/submission-telemetry.js";
-import {
   createDockerCli,
   DockerCommandError,
   type DockerCli,
   type DockerCommandResult,
 } from "./docker.cli.js";
 import { createSandboxPolicy } from "./sandbox.policy.js";
-import type { SandboxPolicy } from "./sandbox.types.js";
+import {
+  runUntimedSandboxStep,
+  type SandboxPolicy,
+  type SandboxTiming,
+} from "./sandbox.types.js";
 
 class DockerContainerError extends Error {
   constructor(code: string) {
@@ -61,7 +61,7 @@ export interface ContainerScope {
 export function createDockerContainers(
   cli: DockerCli = createDockerCli(),
   scope?: ContainerScope,
-  telemetry?: SubmissionTelemetry,
+  measure: SandboxTiming = runUntimedSandboxStep,
 ) {
   if (scope && !/^[a-f0-9]{64}$/.test(scope.scope))
     throw new RangeError("Invalid sandbox scope.");
@@ -94,52 +94,48 @@ export function createDockerContainers(
     const record = owned.get(name);
     if (!record) return;
     if (record.removing) return record.removing;
-    const removing = measureSubmissionStep(
-      telemetry,
-      "sandbox.cleanup",
-      async () => {
-        // Even after user cancellation, wait for bounded create/start acknowledgement
-        // before deleting. Killing a CLI alone does not undo a daemon-side operation.
-        await record.pending.catch(() => {});
-        const id = record.id ?? (await locate(`name=^/${name}$`));
-        if (!id) throw new DockerContainerError("creation-uncertain");
-        const inspected = await cli(
-          [
-            "container",
-            "inspect",
-            "--format",
-            '{{json (index .Config.Labels "leetkob.sandbox.owner")}}',
-            id,
-          ],
-          metadataOptions,
-        );
-        // A failed inspect alone does not prove that a known container is gone.
-        if (
-          record.id &&
-          inspected.exitCode !== 0 &&
-          !(await locate(`id=${id}`))
-        ) {
-          owned.delete(name);
-          return;
-        }
-        const ownerText = ensure(inspected, "inspect-failed");
-        let owner: unknown;
-        try {
-          owner = JSON.parse(ownerText);
-        } catch {
-          throw new DockerContainerError("invalid-metadata");
-        }
-        // A name collision is not permission to remove the pre-existing container.
-        if (owner !== record.owner) {
-          owned.delete(name);
-          return;
-        }
-        await cli(["container", "rm", "--force", id], metadataOptions);
-        if (await locate(`id=${id}`))
-          throw new DockerContainerError("remove-failed");
+    const removing = measure("sandbox.cleanup", async () => {
+      // Even after user cancellation, wait for bounded create/start acknowledgement
+      // before deleting. Killing a CLI alone does not undo a daemon-side operation.
+      await record.pending.catch(() => {});
+      const id = record.id ?? (await locate(`name=^/${name}$`));
+      if (!id) throw new DockerContainerError("creation-uncertain");
+      const inspected = await cli(
+        [
+          "container",
+          "inspect",
+          "--format",
+          '{{json (index .Config.Labels "leetkob.sandbox.owner")}}',
+          id,
+        ],
+        metadataOptions,
+      );
+      // A failed inspect alone does not prove that a known container is gone.
+      if (
+        record.id &&
+        inspected.exitCode !== 0 &&
+        !(await locate(`id=${id}`))
+      ) {
         owned.delete(name);
-      },
-    );
+        return;
+      }
+      const ownerText = ensure(inspected, "inspect-failed");
+      let owner: unknown;
+      try {
+        owner = JSON.parse(ownerText);
+      } catch {
+        throw new DockerContainerError("invalid-metadata");
+      }
+      // A name collision is not permission to remove the pre-existing container.
+      if (owner !== record.owner) {
+        owned.delete(name);
+        return;
+      }
+      await cli(["container", "rm", "--force", id], metadataOptions);
+      if (await locate(`id=${id}`))
+        throw new DockerContainerError("remove-failed");
+      owned.delete(name);
+    });
     record.removing = removing;
     try {
       await removing;
@@ -190,22 +186,15 @@ export function createDockerContainers(
         ...policy.createArgs.slice(-3),
       ];
       const pending = (async () => {
-        const id = await measureSubmissionStep(
-          telemetry,
-          "sandbox.create",
-          async () => {
-            const id = ensure(
-              await cli(args, metadataOptions),
-              "create-failed",
-            );
-            if (!idPattern.test(id))
-              throw new DockerContainerError("invalid-container-id");
-            return id;
-          },
-        );
+        const id = await measure("sandbox.create", async () => {
+          const id = ensure(await cli(args, metadataOptions), "create-failed");
+          if (!idPattern.test(id))
+            throw new DockerContainerError("invalid-container-id");
+          return id;
+        });
         record.id = id;
         if (signal.aborted) throw new DockerCommandError("aborted");
-        await measureSubmissionStep(telemetry, "sandbox.start", async () =>
+        await measure("sandbox.start", async () =>
           ensure(await cli(["start", id], metadataOptions), "start-failed"),
         );
         if (signal.aborted) throw new DockerCommandError("aborted");

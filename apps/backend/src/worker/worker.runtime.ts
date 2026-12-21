@@ -51,8 +51,8 @@ export async function runProductionWorker(options: {
       }));
   const local = new AbortController();
   const execution = AbortSignal.any([signal, local.signal]);
-  const containers = createDockerContainers(cli, { scope }, telemetry);
-  const driver = createDockerSandboxDriver(cli, containers, telemetry);
+  const containers = createDockerContainers(cli, { scope }, telemetry?.measure);
+  const driver = createDockerSandboxDriver(cli, containers, telemetry?.measure);
   let background: Promise<void> | undefined;
   let backgroundFailure: unknown;
   try {

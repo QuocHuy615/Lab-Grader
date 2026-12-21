@@ -44,3 +44,11 @@ export interface SandboxDriver {
 }
 
 export type SandboxLimits = JudgePayload["limits"];
+
+export type SandboxTiming = <T>(
+  event: string,
+  operation: () => Promise<T>,
+) => Promise<T>;
+
+export const runUntimedSandboxStep: SandboxTiming = (_event, operation) =>
+  operation();
