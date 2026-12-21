@@ -226,6 +226,23 @@ test("stopped worker accepts HTTP submission; real worker judges it once across 
     for (const phase of phases) {
       assert.equal(phase.traceId, sandbox.traceId);
       assert.ok(Number.isFinite(phase.durationMs) && phase.durationMs >= 0);
+      if (phase.event === "sandbox.cleanup") {
+        const steps = events.filter(
+          ({ parentSpanId }) => parentSpanId === phase.spanId,
+        );
+        assert.deepEqual(
+          steps.map(({ event }) => event),
+          [
+            "sandbox.cleanup.inspect",
+            "sandbox.cleanup.remove",
+            "sandbox.cleanup.verify",
+          ],
+        );
+        for (const step of steps) {
+          assert.equal(step.traceId, sandbox.traceId);
+          assert.ok(Number.isFinite(step.durationMs) && step.durationMs >= 0);
+        }
+      }
     }
   } finally {
     await first.stop();
