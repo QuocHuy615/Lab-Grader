@@ -18,6 +18,7 @@ export function createApp(dependencies: AppDependencies) {
   app.disable("etag");
   app.enable("case sensitive routing");
   app.enable("strict routing");
+  if (dependencies.observeHttp) app.use(dependencies.observeHttp);
   const allowedOrigins = (
     dependencies.frontendUrl ??
     process.env.FRONTEND_URL ??

@@ -30,8 +30,10 @@ submission-to-verdict p95 by 3.466 seconds. Combining create and start
 then added four more on-time verdicts and reduced p95 by another 2.368
 seconds. Filtering live containers during orphan scans added five more
 on-time verdicts, reduced p95 by 8.083 seconds, and drained the queue
-8.593 seconds sooner. The latest run reached 86.25% and fell seven
-on-time verdicts short of the SLO.
+8.593 seconds sooner. That run reached 86.25% and fell seven on-time
+verdicts short of the SLO. The subsequent
+[cleanup timing run](#four-worker-rerun-with-docker-cleanup-step-timings)
+reached 88.75%.
 
 ## One-worker baseline
 
@@ -492,3 +494,94 @@ The private VPS directory
 `~/.local/state/leetkob-load/lab-pa5-load-3ccb311fe7ce4c2b/` contains the client
 log, database samples, Prometheus history and Jaeger phase summary. After
 the run, all 80 synthetic accounts were locked and their sessions revoked.
+
+## Four-worker rerun with Docker cleanup step timings
+
+The burst started at **04:14:42.684 UTC (11:14:42.684 UTC+07)** on 21
+December 2026. [PR #21](https://github.com/QuocHuy615/Lab-Grader/pull/21)
+passed [CI](https://github.com/QuocHuy615/Lab-Grader/actions/runs/50725375856).
+The [public version endpoint](https://labgrader.pro.vn/api/version)
+confirmed release `85d8b0b000de4ca0b96605023a3ae133e4165257`. The same four worker
+processes served the entire run on the 4-vCPU VPS.
+
+The client used lab `lab-pa5-load-fa243468f38caeea`, 80 fresh synthetic
+students, and the same C++17 source and single test case. The existing
+cleanup still checked the owner label, removed the container by full
+Docker ID, and verified absence. The new child spans measured those
+operations in the existing sandbox and cleanup spans.
+
+### Slowest cleanup operation
+
+Jaeger returned **80 complete submission traces and 160 container
+cleanups**. Per-job percentiles sum the compile and test container spans
+before calculating percentiles. Per-container percentiles use the 160
+individual spans for each operation.
+
+| Cleanup operation                                    | Per container p50 | Per container p95 | Per job p50 | Per job p95 |
+| ---------------------------------------------------- | ----------------: | ----------------: | ----------: | ----------: |
+| Read owner label with `docker container inspect`     |             58 ms |            101 ms |      118 ms |      166 ms |
+| Remove by full ID with `docker container rm --force` |            305 ms |            396 ms |      615 ms |      754 ms |
+| Verify absence with `docker container ls`            |             51 ms |             80 ms |      101 ms |      145 ms |
+
+**Removal was the slowest operation at both percentiles.** Its
+per-container p50 was 301 ms for compile containers and 309 ms for
+test containers. The full cleanup span summed per job was 849 ms p50
+and 1,068 ms p95. Each timing includes the CLI invocation and time
+waiting for Docker to respond.
+
+### Queue and SLO
+
+| Measure                                   | Previous four-worker run | Cleanup timing run |
+| ----------------------------------------- | -----------------------: | -----------------: |
+| Accepted / completed AC                   |                  80 / 80 |            80 / 80 |
+| Verdicts within 60 seconds                |         69 / 80 (86.25%) |   71 / 80 (88.75%) |
+| Submission to stored verdict p50          |                 35.986 s |           33.890 s |
+| Submission to stored verdict p95          |                 63.742 s |           63.314 s |
+| First accepted submission to last verdict |                 71.683 s |           71.699 s |
+| Peak/mean sampled host CPU while judging  |            87.4% / 78.1% |      85.3% / 77.3% |
+| Peak queued jobs in lab samples           |                       72 |                 72 |
+| Peak oldest queued job age in lab samples |                 62.041 s |           61.761 s |
+| HTTP 5xx responses                        |                        0 |                  0 |
+
+The run fell five verdicts short of the 95% SLO. PostgreSQL recorded
+zero failed, duplicated or retried jobs and zero model calls. Prometheus
+stayed up throughout the
+[Grafana time range](http://127.0.0.1:3001/d/leetkob-queue-slo?from=1797826482684&to=1797826700526).
+The alert became pending at 04:16:06.246 UTC. The VPS sampler first
+observed it firing at **04:18:08.489 UTC (11:18:08.489 UTC+07)**.
+
+The private VPS directory `~/.local/state/leetkob-load/lab-pa5-load-fa243468f38caeea/`
+contains the client log, database and CPU samples, Prometheus history,
+and `cleanup-timings.json`. After the run, all 80 synthetic accounts
+were locked and their sessions revoked.
+
+The HTTPS client sent all 80 submissions in 26 ms and received 80
+HTTP 202 responses. Its own polling p50/p95 was 39.770 s / 69.167 s.
+It verified all 80 submission histories and found zero duplicates.
+PostgreSQL and Jaeger recorded zero model calls for the single-case
+fixture, so this cohort incurred zero provider call cost. That is separate
+from the billing for a lab that uses semantic constraints.
+
+```json
+{
+  "event": "load.summary",
+  "utc": "2026-12-21T04:15:59.719Z",
+  "target": 80,
+  "sent": 80,
+  "sentWindowMs": 26,
+  "accepted": 80,
+  "completed": 80,
+  "verdicts": { "AC": 80 },
+  "failed": 0,
+  "pending": 0,
+  "rejectedOrUnconfirmed": 0,
+  "createdTwice": 0,
+  "historyChecks": 80,
+  "login429": 0,
+  "http5xx": 0,
+  "requestStatuses": { "200": 594, "202": 80 },
+  "clientObservedP50Ms": 39770,
+  "clientObservedP95Ms": 69167,
+  "clientObservedDrainMs": 75740
+}
+```

@@ -10,12 +10,14 @@ import type { ClassStudentStore } from "./modules/classes/class-student.types.js
 import type { AdminClassStore } from "./modules/classes/admin-class.types.js";
 import type { AdminUserStore } from "./modules/users/admin-user.types.js";
 import type { SubmissionTelemetry } from "./observability/submission-telemetry.js";
+import type { RequestHandler } from "express";
 
 export interface AppDependencies {
   labs: readonly Lab[];
   reviews: readonly Review[];
   buildCommit?: string;
   frontendUrl?: string;
+  observeHttp?: RequestHandler;
   // Resolve opaque credentials server-side; never trust roles supplied by callers.
   authenticate: (
     token: string,

@@ -44,10 +44,36 @@ workflow on `main`. Check HTTPS, the commit of the rollback build and a
 synthetic submission before calling the rollback complete. Restoring a database
 backup is a separate recovery operation.
 
+## Publishing and appeals
+
+- **FAQ-02 and FAQ-08** govern submission status and published feedback.
+  The student page polls while judging is pending. Constraint evidence and
+  deductions become visible after Publish.
+- **FAQ-09 through FAQ-12** govern unresolved reviews, sampled pass decisions,
+  scoring, and publication. Publish applies to the whole lab, after the
+  deadline and after the required decisions are complete. A repeated Publish
+  request has no further effect.
+- **FAQ-13 and FAQ-14** govern appeals. A student can appeal each published
+  deduction on their own counted submission once, within seven days. A TA
+  accepts or rejects it with a reason. The decision record keeps the actor,
+  time and scores. Acceptance removes the deduction and updates the grade.
+  A final appeal stays closed. TA score corrections are covered by FAQ-12.
+
+The [student appeal contract](docs/contract/submission-appeals.md) specifies
+`409` before publication and `404` for another student's submission. The
+[TA decision contract](docs/contract/appeal-decisions.md) describes validation
+and audit history. To demonstrate both decisions under FAQ-14, use two
+eligible deductions or separate submissions.
+
 ## Submission logs and traces
 
 See [submission observability](docs/observability.md) for the log fields,
 queue trace context and OTLP export setup.
+On the deployment host, the private tools are the
+[Grafana queue dashboard](http://127.0.0.1:3001/d/leetkob-queue-slo),
+[Prometheus alerts](http://127.0.0.1:9090/alerts) and
+[Jaeger trace search](http://127.0.0.1:16686/jaeger/search).
+Access for markers belongs in the private `ACCESS.md` submitted with the zip.
 
 ## Queue dashboard and SLO
 
@@ -111,3 +137,20 @@ node --import tsx load/seed.mjs lock .secrets/pa5-load-fixture.json
 
 See [load/RESULT.md](load/RESULT.md) for the measured VPS run, the queue
 and latency data, and the SLO alert timeline.
+The four-worker timing run stored all 80 AC verdicts in 71.699 seconds.
+Of those, 71 arrived within the 60-second target. The alert fired at 88.75%.
+The grader's private zip supplies a separate open lab and 80 accounts.
+The container runs with only that environment file and network access.
+The VPS observer records model calls and available token counts for the
+cohort. The provider does not return verified monetary charges in the
+observed model-call metadata.
+
+## Incident post-mortem
+
+- [Offline checker startup failure in CI](docs/postmortem/2026-12-21-offline-checker-import.md)
+
+## Walkthrough recording
+
+[PA5 walkthrough on the public deployment](https://labgrader.pro.vn/pa5-walkthrough.webm).
+The recording uses a separate synthetic class, leaving the marking accounts
+and lab available for the marking session.

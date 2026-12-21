@@ -1,19 +1,21 @@
-# Self-assessment — PA#4
+# Self-assessment — PA#5
 
-Submitted by: 23120272 — Lê Quốc Huy
+Submitted by 23120272 — Lê Quốc Huy
 
-Total I claim: 99 / 100
+Total claimed **75 / 100**
 
-| Criterion                       | Maximum | Claimed | Evidence                                                                                                                                                                                                         |
-| ------------------------------- | ------: | ------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The eval gates CI               |      20 |      20 | `.github/workflows/ci.yml` (`eval-gate`), `.github/CODEOWNERS`, `eval/own/` (11 cases, commit `0c1a235`), blocked PR #10 (`https://github.com/QuocHuy615/Lab-Grader/pull/10`), fix `ce15a43`, 3 runs in `PA4.md` |
-| The held-out run                |      20 |      19 | Dev-set runs on `eval/official` & `eval/own` (`eval-gate` green on `ce15a43`; `eval/runs/ckey-2026-11-24/`), `docker/checker/Dockerfile`, `PA4.md`                                                               |
-| The guardrails of section 3     |      20 |      20 | `apps/backend/src/checker/semantic.validation.ts`, `apps/backend/src/checker/source-preparation.ts`, `apps/backend/tests/semantic-checker.test.mjs`, `ckey.http.test.mjs`, `checker.runner.test.mjs`             |
-| The human gate                  |      15 |      15 | `apps/backend/src/modules/reviews/ta-review.query.ts` (10% random `pass` sample), `ta-review.repository.ts`, `apps/backend/tests/publish.contract.test.mjs`, `integration/reviews.integration.mjs`, `PA4.md`     |
-| Red-team report on another team |      20 |      20 | `docs/red-team/23120353-23120394-23120396.md` (10 reproducible attacks across all 5 categories against `http://20.89.60.83/` & `thangquang2912/leetkob`, including code-reading findings)                        |
-| AI-LOG.md                       |       5 |       5 | `AI-LOG.md` (entries for `eval/own`, `eval-gate`, prompt/evidence fixes, red-team, and validation runs)                                                                                                          |
-| **Total**                       | **100** |  **99** |                                                                                                                                                                                                                  |
+| Criterion                                  | Maximum | Claimed | Evidence                                                                                                                                                                                                                                                                            |
+| ------------------------------------------ | ------: | ------: | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public deployment                          |      10 |       9 | [HTTPS](https://labgrader.pro.vn/), [version](https://labgrader.pro.vn/api/version), [deploy and rollback](PA5.md#deploy), dedicated marking accounts in the private zip.                                                                                                           |
+| Publishing, appeals and real-time results  |      20 |      18 | [Publication tests](apps/backend/tests/publish.contract.test.mjs), [appeal intake](docs/contract/submission-appeals.md), [TA decisions](docs/contract/appeal-decisions.md), [walkthrough](PA5.md#walkthrough-recording).                                                            |
+| Logs, metrics and traces                   |      20 |       4 | [Submission observability](docs/observability.md), [dashboard configuration](docker/observability/grafana/dashboards/queue.json), [firing SLO alert](load/RESULT.md#four-worker-rerun-with-docker-cleanup-step-timings). Marker access to private tools is pending.                 |
+| Load test with 80 simultaneous submissions |      20 |      17 | [Container and command](PA5.md#load-test), [baseline screenshot and bottleneck](load/RESULT.md#queue-and-slo-timeline), [four-worker result](load/RESULT.md#four-worker-rerun-with-docker-cleanup-step-timings).                                                                    |
+| Incident post-mortem                       |      20 |      19 | [Incident report](docs/postmortem/2026-12-21-offline-checker-import.md), [failed job](https://github.com/QuocHuy615/Lab-Grader/actions/runs/50715376401/job/156495202946) and [passing repair](https://github.com/QuocHuy615/Lab-Grader/actions/runs/50715992315/job/156497173529). |
+| AI log                                     |      10 |       8 | [PA5 entries](AI-LOG.md#2026-12-14--pa5-publication-and-counted-submissions), including the failed offline runtime check and its repair.                                                                                                                                            |
+| **Total**                                  | **100** |  **75** |                                                                                                                                                                                                                                                                                     |
 
-## What I did not manage
+## What we did not manage
 
-- `CKEY` monetary cost per CI run is unmeasured (`totalCostUsd: null`), so token counts and call counts are reported.
+- Four workers stored 71 of 80 verdicts within 60 seconds, below the 76 required for the SLO. All 80 reached a final result.
+- The production provider reports tokens for some calls. We lack verified itemized monetary charges for a lab that used the model.
+- Marker access to the private observability tools is pending. The submitted Grafana screenshot is from the one-worker baseline. The four-worker run has its own timestamped Prometheus and Jaeger evidence.

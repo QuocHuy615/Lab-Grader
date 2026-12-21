@@ -78,6 +78,14 @@ zero. The latency panel includes verdicts recorded in the last 15 minutes
 and stays empty when there are none. Use the worker's Jaeger spans to
 isolate sandbox time from queue time when investigating a slow result.
 
+The API response-rate panel shows all completed responses plus 4xx and 5xx
+rates. Model panels use reports attached to completed verdicts over the last
+15 minutes. They show call count, provider errors, timeouts, p95 latency,
+semantic `unsure` share and provider-reported tokens. The call allowance
+panel compares the highest number of reservations in any lab with the
+configured per-lab cap. Token usage and call reservations track different
+amounts. Verified monetary charges require a billing record from the provider.
+
 The SLO is **at least 95% of accepted submissions receive a verdict within
 60 seconds**. Prometheus uses a rolling 15-minute cohort ending 60 seconds
 ago so every submission has the full minute to finish. A late verdict, a
