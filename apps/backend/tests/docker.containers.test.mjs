@@ -23,7 +23,7 @@ function harness(patch = {}) {
       if (override) return override;
     }
     if (args[0] === "image") return result(imageId + "\n");
-    if (args[0] === "create") {
+    if (args[0] === "run") {
       if (patch.conflict) {
         existing = { name: args[args.indexOf("--name") + 1], owner: "foreign" };
         return result("", 1);
@@ -32,9 +32,9 @@ function harness(patch = {}) {
         name: args[args.indexOf("--name") + 1],
         owner: args[args.indexOf("--label") + 1].split("=")[1],
       };
+      if (patch.launchFailure) return result("", 1);
       return result(containerId + "\n");
     }
-    if (args[0] === "start") return result(containerId + "\n");
     if (args[1] === "ls") return result(existing ? containerId + "\n" : "");
     if (args[1] === "inspect")
       return result(JSON.stringify(existing?.owner) + "\n");
@@ -58,12 +58,20 @@ test("resolves an existing local image without pulling or shell arguments", asyn
   ]);
   await assert.rejects(h.manager.resolveImage("--privileged"), RangeError);
 });
-test("creates canonical policy with a fresh owner label and verifies removal", async () => {
+test("launches with all canonical policy arguments and verifies removal", async () => {
   const h = harness();
   const p = policy();
   await h.manager.create(p, new AbortController().signal);
   const args = h.calls[0].args;
-  assert.equal(args[args.indexOf("--network") + 1], "none");
+  assert.equal(h.calls.length, 1);
+  const ownerIndex = args.indexOf("--label");
+  assert.deepEqual(args.slice(0, ownerIndex), [
+    "run",
+    "--detach",
+    "--pull=never",
+    ...p.createArgs.slice(1, -3),
+  ]);
+  assert.deepEqual(args.slice(-3), p.createArgs.slice(-3));
   assert.match(
     args[args.indexOf("--label") + 1],
     /^leetkob.sandbox.owner=[a-f0-9-]{36}$/,
@@ -107,45 +115,58 @@ test("pre-aborted creation has no side effects", async () => {
   });
   assert.equal(h.calls.length, 0);
 });
-test("cancellation waits for creation acknowledgement before cleanup and never starts it", async () => {
+test("cancellation waits for launch acknowledgement before removing the placeholder", async () => {
   const stop = new AbortController();
+  const launched = Promise.withResolvers();
+  const acknowledgement = Promise.withResolvers();
   const h = harness({
     command: async (args) => {
-      if (args[0] === "create") stop.abort();
+      if (args[0] === "run") {
+        launched.resolve();
+        await acknowledgement.promise;
+      }
     },
   });
   const p = policy();
-  await assert.rejects(h.manager.create(p, stop.signal), {
+  const pending = assert.rejects(h.manager.create(p, stop.signal), {
     name: "AbortError",
   });
-  assert.ok(!h.calls.some((c) => c.args[0] === "start"));
-  assert.ok(h.calls.some((c) => c.args[1] === "rm"));
+  await launched.promise;
+  stop.abort();
+  const cleanup = h.manager.remove(p.name);
+  assert.deepEqual(h.calls[0].args.slice(-2), ["sleep", "infinity"]);
+  assert.equal(h.calls.length, 1);
   assert.equal(h.calls[0].options.signal, undefined);
+  acknowledgement.resolve();
+  await Promise.all([pending, cleanup]);
+  assert.equal(h.calls.filter(({ args }) => args[1] === "rm").length, 1);
 });
-test("start failure removes the acknowledged container", async () => {
-  const h = harness({
-    command: async (args) => (args[0] === "start" ? result("", 1) : undefined),
-  });
+test("a failed launch removes its own partially created container by name", async () => {
+  const h = harness({ launchFailure: true });
+  const p = policy();
   await assert.rejects(
-    h.manager.create(policy(), new AbortController().signal),
-    /start-failed/,
+    h.manager.create(p, new AbortController().signal),
+    /launch-failed/,
   );
-  assert.ok(h.calls.some((c) => c.args[1] === "rm"));
+  assert.ok(h.calls.some(({ args }) => args.includes(`name=^/${p.name}$`)));
+  assert.ok(
+    h.calls.some(({ args }) => args[1] === "rm" && args.at(-1) === containerId),
+  );
 });
 test("name collision never deletes a container owned by someone else", async () => {
   const h = harness({ conflict: true });
   const p = policy();
   await assert.rejects(
     h.manager.create(p, new AbortController().signal),
-    /create-failed/,
+    /launch-failed/,
   );
   assert.ok(h.calls.some(({ args }) => args.includes(`name=^/${p.name}$`)));
   assert.ok(!h.calls.some((c) => c.args[1] === "rm"));
 });
-test("uncertain create timeout is not silently treated as successful cleanup", async () => {
+test("uncertain launch timeout is not silently treated as successful cleanup", async () => {
   const h = harness({
     command: async (args) => {
-      if (args[0] === "create") throw new DockerCommandError("timeout");
+      if (args[0] === "run") throw new DockerCommandError("timeout");
     },
   });
   await assert.rejects(
@@ -185,16 +206,16 @@ test("a failed inspect of a cached ID requires a separate absence check", async 
     assert.ok(!h.calls.some(({ args }) => args[1] === "rm"));
   }
 });
-test("an unacknowledged create can clean up its own container by name", async () => {
+test("an unacknowledged launch can clean up its own container by name", async () => {
   const h = harness({
     command: async (args) => {
-      if (args[0] === "create") throw new DockerCommandError("timeout");
+      if (args[0] === "run") throw new DockerCommandError("timeout");
       if (args[1] === "ls" && args.some((arg) => arg.startsWith("name=")))
         return result(containerId);
       if (args[1] === "inspect") {
-        const create = h.calls[0].args;
+        const launch = h.calls[0].args;
         return result(
-          JSON.stringify(create[create.indexOf("--label") + 1].split("=")[1]),
+          JSON.stringify(launch[launch.indexOf("--label") + 1].split("=")[1]),
         );
       }
     },
