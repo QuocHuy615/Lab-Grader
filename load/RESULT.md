@@ -1,5 +1,30 @@
 # PA5 load-test result
 
+## Comparison across all three runs
+
+| Measure                                   |  1 worker, 20 Dec | 3 workers, 21 Dec | 4 workers, 21 Dec |
+| ----------------------------------------- | ----------------: | ----------------: | ----------------: |
+| Accepted / completed AC                   |           80 / 80 |           80 / 80 |           80 / 80 |
+| Failed / duplicated / retried jobs        |         0 / 0 / 0 |         0 / 0 / 0 |         0 / 0 / 0 |
+| HTTP 5xx responses                        |                 0 |                 0 |                 0 |
+| API receive window                        |           4.878 s |           4.842 s |           5.394 s |
+| Peak concurrently running jobs            |                 1 |                 3 |                 4 |
+| Peak queued jobs in lab samples           |                76 |                72 |                72 |
+| Peak queued jobs in Prometheus            |                77 |                68 |                71 |
+| Peak oldest queued job age in lab samples |         168.359 s |          84.328 s |          77.269 s |
+| Submission to stored verdict p50          |          88.634 s |          46.271 s |          43.358 s |
+| Submission to stored verdict p95          |         164.850 s |          85.091 s |          77.659 s |
+| Worker attempt p50 / p95 from Jaeger      | 2.197 s / 2.344 s | 3.428 s / 4.026 s | 4.233 s / 4.740 s |
+| First accepted submission to last verdict |         178.099 s |          94.511 s |          86.314 s |
+| Peak sampled host CPU usage while judging |             35.7% |             80.1% |             90.8% |
+| Verdicts within 60 seconds                |    27/80 (33.75%) |    53/80 (66.25%) |    56/80 (70.00%) |
+| 95% SLO                                   |            Missed |            Missed |            Missed |
+
+The VPS kept four workers. Relative to three, three more submissions met
+60 seconds, p95 dropped by 7.432 seconds, and the workload still returned
+zero HTTP 5xx responses. Peak CPU rose by 10.7 percentage points. The run
+still fell 20 on-time verdicts short of the 76 required for the SLO.
+
 ## One-worker baseline
 
 The public API accepted **80 of 80 submissions**, and the production worker
@@ -129,25 +154,6 @@ added two replicas to the primary. Database sampling confirmed three
 jobs running concurrently, and all three workers stayed active through
 the observation.
 
-### Comparison
-
-| Measure                                       |  1 worker, 20 Dec | 3 workers, 21 Dec |
-| --------------------------------------------- | ----------------: | ----------------: |
-| Accepted / completed AC                       |           80 / 80 |           80 / 80 |
-| Failed / duplicated / HTTP 5xx / retried jobs |     0 / 0 / 0 / 0 |     0 / 0 / 0 / 0 |
-| API receive window                            |           4.878 s |           4.842 s |
-| Peak concurrently running jobs                |                 1 |                 3 |
-| Peak queued jobs in lab samples               |                76 |                72 |
-| Peak queued jobs in Prometheus                |                77 |                68 |
-| Peak oldest queued job age in lab samples     |         168.359 s |          84.328 s |
-| Submission to stored verdict p50              |          88.634 s |          46.271 s |
-| Submission to stored verdict p95              |         164.850 s |          85.091 s |
-| Worker attempt p50 / p95 from Jaeger          | 2.197 s / 2.344 s | 3.428 s / 4.026 s |
-| First accepted submission to last verdict     |         178.099 s |          94.511 s |
-| Peak sampled host CPU usage while judging     |             35.7% |             80.1% |
-| Verdicts within 60 seconds                    |    27/80 (33.75%) |    53/80 (66.25%) |
-| 95% SLO                                       |            Missed |            Missed |
-
 Three workers reduced p95 by about 48% and finished the burst about
 84 seconds sooner. The rerun still fell **23 on-time verdicts short** of
 the 76 required. Individual worker attempts took longer under concurrent
@@ -195,5 +201,68 @@ accounts were locked and their sessions revoked afterward.
   "clientObservedP50Ms": 54180,
   "clientObservedP95Ms": 91840,
   "clientObservedDrainMs": 98212
+}
+```
+
+## Four-worker rerun
+
+The client sent 80 submissions at **02:12:46.174 UTC (09:12:46.174 UTC+07)**
+on 21 December 2026 through the same
+[public API](https://labgrader.pro.vn/api/) at release
+`22b3674f5a243b8d7fa94b3e9828782d43993d7d`. The fresh synthetic lab
+`lab-pa5-load-da6219ca720192e3` reused the same client, C++17 program,
+single test case and Docker sandbox. The 80 Jaeger traces had zero model
+calls, consistent with the lab's stored usage counter.
+
+Worker `@4` ran as a time-limited trial. The trial was configured to stop
+the fourth worker if submission integrity regressed, HTTP 5xx appeared,
+fewer submissions met 60 seconds, or p95 exceeded the three-worker run.
+The previous cohort's SLO alert cleared before the new burst. The trial
+met the retention criteria, so the VPS installed the
+[fourth-worker drop-in](../deploy/systemd/91-pa5-fourth-replica.conf).
+The primary and all three replicas were active with zero restarts after
+the trial. The CPU measurements were sampled while jobs were queued or
+running. The observed mean was 81.8%, and the peak was 90.8%.
+
+### Alert and evidence
+
+| Time on 21 December 2026 (UTC) | Observation                                                 |
+| ------------------------------ | ----------------------------------------------------------- |
+| 02:12:46.294                   | API accepted the first submission                           |
+| 02:12:51.688                   | API accepted the last submission                            |
+| 02:14:06.246                   | Prometheus marked the SLO breach pending at 70%             |
+| 02:14:12.608                   | PostgreSQL stored the last verdict                          |
+| 02:16:09.229                   | The VPS sampler first observed the alert firing             |
+| 02:16:24.273                   | Observation ended with the queue empty and the alert firing |
+
+Prometheus stayed up in the
+[four-worker Grafana time range](http://127.0.0.1:3001/d/leetkob-queue-slo?from=1797819156174&to=1797819384273)
+and recorded the firing state in `ALERTS`. The private VPS directory
+`~/.local/state/leetkob-load/lab-pa5-load-da6219ca720192e3/` contains the
+client logs, PostgreSQL samples, Prometheus history, trace summary, and
+worker status before and after the trial. The synthetic students were
+locked and their sessions revoked after completion.
+
+```json
+{
+  "event": "load.summary",
+  "utc": "2026-12-21T02:14:17.818Z",
+  "target": 80,
+  "sent": 80,
+  "sentWindowMs": 34,
+  "accepted": 80,
+  "completed": 80,
+  "verdicts": { "AC": 80 },
+  "failed": 0,
+  "pending": 0,
+  "rejectedOrUnconfirmed": 0,
+  "createdTwice": 0,
+  "historyChecks": 80,
+  "login429": 0,
+  "http5xx": 0,
+  "requestStatuses": { "200": 684, "202": 80 },
+  "clientObservedP50Ms": 50653,
+  "clientObservedP95Ms": 84445,
+  "clientObservedDrainMs": 90527
 }
 ```

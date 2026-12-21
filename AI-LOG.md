@@ -510,3 +510,18 @@ duplicates, failed jobs or HTTP 5xx responses. PostgreSQL recorded
 recorded the production SLO alert firing at 66.25%. Jaeger showed that
 individual worker attempts took longer with concurrency while the
 overall queue drained faster.
+
+## 2026-12-21 — Four-worker VPS trial
+
+Tool: Codex.
+
+Trialed a fourth systemd worker with a time-limited supervisor that
+stopped the extra replica on a regression or an incomplete trial.
+Scheduled the burst to start after the previous cohort aged out of
+the production SLO window and confirmed that its alert cleared.
+
+All 80 submissions reached AC with zero duplicates and HTTP 5xx.
+Compared with three workers, p95 fell from 85.091 s to 77.659 s,
+and verdicts within 60 s increased from 53 to 56. The live alert
+fired at 70%, and sampled host CPU peaked at 90.8%. Kept the
+fourth replica and verified its systemd dependency and active state.
