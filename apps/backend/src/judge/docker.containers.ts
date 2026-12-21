@@ -45,7 +45,7 @@ function checkPolicy(policy: SandboxPolicy) {
 interface OwnedContainer {
   owner: string;
   pending: Promise<void>;
-  uncertain: boolean;
+  id?: string;
   removing?: Promise<void>;
 }
 
@@ -93,26 +93,28 @@ export function createDockerContainers(
       // Even after user cancellation, wait for bounded create/start acknowledgement
       // before deleting. Killing a CLI alone does not undo a daemon-side operation.
       await record.pending.catch(() => {});
-      const id = await locate(`name=^/${name}$`);
-      if (!id) {
-        if (record.uncertain)
-          throw new DockerContainerError("creation-uncertain");
+      const id = record.id ?? (await locate(`name=^/${name}$`));
+      if (!id) throw new DockerContainerError("creation-uncertain");
+      const inspected = await cli(
+        [
+          "container",
+          "inspect",
+          "--format",
+          '{{json (index .Config.Labels "leetkob.sandbox.owner")}}',
+          id,
+        ],
+        metadataOptions,
+      );
+      // A failed inspect alone does not prove that a known container is gone.
+      if (
+        record.id &&
+        inspected.exitCode !== 0 &&
+        !(await locate(`id=${id}`))
+      ) {
         owned.delete(name);
         return;
       }
-      const ownerText = ensure(
-        await cli(
-          [
-            "container",
-            "inspect",
-            "--format",
-            '{{json (index .Config.Labels "leetkob.sandbox.owner")}}',
-            id,
-          ],
-          metadataOptions,
-        ),
-        "inspect-failed",
-      );
+      const ownerText = ensure(inspected, "inspect-failed");
       let owner: unknown;
       try {
         owner = JSON.parse(ownerText);
@@ -160,7 +162,6 @@ export function createDockerContainers(
       const record: OwnedContainer = {
         owner: randomUUID(),
         pending: Promise.resolve(),
-        uncertain: true,
       };
       owned.set(policy.name, record);
       const args = [
@@ -183,7 +184,7 @@ export function createDockerContainers(
         const id = ensure(await cli(args, metadataOptions), "create-failed");
         if (!idPattern.test(id))
           throw new DockerContainerError("invalid-container-id");
-        record.uncertain = false;
+        record.id = id;
         if (signal.aborted) throw new DockerCommandError("aborted");
         ensure(await cli(["start", id], metadataOptions), "start-failed");
         if (signal.aborted) throw new DockerCommandError("aborted");
