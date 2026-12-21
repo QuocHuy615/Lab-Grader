@@ -596,3 +596,18 @@ within 60 s. Submission-to-verdict p95 was 71.825 s, and Jaeger found
 80 complete phase traces. Launch p50 was 1.181 s per job against 1.318 s
 for separate create and start in the previous run. Prometheus recorded
 the SLO alert firing at 80%.
+
+## 2026-12-21 — Filter live containers during orphan scans
+
+Tool: Codex.
+
+Read each container's expiry label with the Docker listing so worker
+scans skip individual inspections for containers with valid future
+expiries. Missing and invalid listing expiries still go through
+inspection. The removal path still checks scope, name, owner and
+expiry, removes by full ID, and verifies absence.
+
+Regression tests covered the one-call live scan, incomplete listing
+metadata and expiry revalidation before removal. All 793 unit and HTTP
+tests passed. A real Docker smoke test removed the expired container
+and preserved a live container and a container in another scope.

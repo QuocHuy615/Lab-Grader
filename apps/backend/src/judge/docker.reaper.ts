@@ -1,5 +1,13 @@
 import type { DockerCli } from "./docker.cli.js";
 
+function validExpiry(expires: unknown): expires is string {
+  return (
+    typeof expires === "string" &&
+    /^[0-9]{1,16}$/.test(expires) &&
+    Number.isSafeInteger(Number(expires))
+  );
+}
+
 export async function reapExpiredContainers(
   cli: DockerCli,
   scope: string,
@@ -19,16 +27,28 @@ export async function reapExpiredContainers(
       "--filter",
       "label=leetkob.sandbox.owner",
       "--format",
-      "{{.ID}}",
+      '{"id":{{json .ID}},"expires":{{json (.Label "leetkob.sandbox.expires")}}}',
     ],
     options,
   );
   if (listed.exitCode !== 0) throw new Error("Sandbox orphan listing failed.");
-  const ids = listed.stdout.toString().trim().split("\n").filter(Boolean);
-  if (ids.length > 100 || ids.some((id) => !/^[a-f0-9]{64}$/.test(id)))
-    throw new Error("Invalid sandbox orphan metadata.");
+  const rows = listed.stdout.toString().trim().split("\n").filter(Boolean);
+  if (rows.length > 100) throw new Error("Invalid sandbox orphan metadata.");
+  const containers = rows.map((row) => {
+    let data: { id: unknown; expires?: unknown } | null;
+    try {
+      data = JSON.parse(row);
+    } catch {
+      throw new Error("Invalid sandbox orphan metadata.");
+    }
+    if (typeof data?.id !== "string" || !/^[a-f0-9]{64}$/.test(data.id))
+      throw new Error("Invalid sandbox orphan metadata.");
+    return { id: data.id, expires: data.expires };
+  });
   let removed = 0;
-  for (const id of ids) {
+  for (const { id, expires } of containers) {
+    // Only a clearly unexpired listing can skip the checks before removal.
+    if (validExpiry(expires) && Number(expires) > now) continue;
     const inspected = await cli(
       [
         "container",
@@ -75,11 +95,7 @@ export async function reapExpiredContainers(
       )
     )
       continue;
-    if (
-      typeof data.expires !== "string" ||
-      !/^[0-9]{1,16}$/.test(data.expires) ||
-      !Number.isSafeInteger(Number(data.expires))
-    )
+    if (!validExpiry(data.expires))
       throw new Error("Invalid sandbox orphan expiry.");
     if (Number(data.expires) > now) continue;
     await cli(["container", "rm", "--force", id], options);
