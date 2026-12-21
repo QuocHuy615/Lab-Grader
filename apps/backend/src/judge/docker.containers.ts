@@ -21,6 +21,7 @@ const namePattern =
   /^leetkob-sandbox-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
 const idPattern = /^[a-f0-9]{64}$/;
 const metadataOptions = { timeoutMs: 10000, outputLimitBytes: 65536 };
+const launchOptions = { ...metadataOptions, timeoutMs: 20_000 };
 function ensure(result: DockerCommandResult, code: string) {
   if (result.exitCode !== 0) throw new DockerContainerError(code);
   return result.stdout.toString("utf8").trim();
@@ -95,7 +96,7 @@ export function createDockerContainers(
     if (!record) return;
     if (record.removing) return record.removing;
     const removing = measure("sandbox.cleanup", async () => {
-      // Even after user cancellation, wait for bounded create/start acknowledgement
+      // Even after user cancellation, wait for bounded launch acknowledgement
       // before deleting. Killing a CLI alone does not undo a daemon-side operation.
       await record.pending.catch(() => {});
       const id = record.id ?? (await locate(`name=^/${name}$`));
@@ -170,7 +171,10 @@ export function createDockerContainers(
       };
       owned.set(policy.name, record);
       const args = [
-        ...policy.createArgs.slice(0, -3),
+        "run",
+        "--detach",
+        "--pull=never",
+        ...policy.createArgs.slice(1, -3),
         "--label",
         `leetkob.sandbox.owner=${record.owner}`,
         ...(scope
@@ -186,17 +190,15 @@ export function createDockerContainers(
         ...policy.createArgs.slice(-3),
       ];
       const pending = (async () => {
-        const id = await measure("sandbox.create", async () => {
-          const id = ensure(await cli(args, metadataOptions), "create-failed");
+        // The validated startup command is only a placeholder. User code
+        // goes through the supervisor after Docker acknowledges the launch.
+        const id = await measure("sandbox.launch", async () => {
+          const id = ensure(await cli(args, launchOptions), "launch-failed");
           if (!idPattern.test(id))
             throw new DockerContainerError("invalid-container-id");
           return id;
         });
         record.id = id;
-        if (signal.aborted) throw new DockerCommandError("aborted");
-        await measure("sandbox.start", async () =>
-          ensure(await cli(["start", id], metadataOptions), "start-failed"),
-        );
         if (signal.aborted) throw new DockerCommandError("aborted");
       })();
       record.pending = pending;

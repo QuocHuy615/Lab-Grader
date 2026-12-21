@@ -213,13 +213,11 @@ test("stopped worker accepts HTTP submission; real worker judges it once across 
     assert.deepEqual(
       phases.map(({ event }) => event),
       [
-        "sandbox.create",
-        "sandbox.start",
+        "sandbox.launch",
         "sandbox.compile",
         "sandbox.artifact.read",
         "sandbox.cleanup",
-        "sandbox.create",
-        "sandbox.start",
+        "sandbox.launch",
         "sandbox.artifact.write",
         "sandbox.run",
         "sandbox.cleanup",
