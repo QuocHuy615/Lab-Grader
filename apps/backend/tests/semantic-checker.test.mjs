@@ -120,6 +120,20 @@ for (const evidence of [
     }).check();
     assert.equal(r.decisions[0].reason, "evidence-mismatch");
   });
+test("verbatim code quoted at the wrong line becomes unsure", async () => {
+  const code = "int auxiliary() { return 1; }";
+  const source = `${code}\nint main() { return 0; }`;
+  const result = await fixture({
+    prepare: async () => ({ code: source }),
+    provider: async () => ({
+      value: { ...answer, evidence: [{ line: 2, text: code }] },
+    }),
+  }).check({ ...context, source });
+  assert.equal(result.decisions[0].verdict, "unsure");
+  assert.equal(result.decisions[0].reason, "evidence-mismatch");
+  assert.deepEqual(result.decisions[0].evidence, []);
+});
+
 test("model unsure retains a distinct reason", async () => {
   const r = await fixture({
     provider: async () => ({
