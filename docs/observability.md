@@ -9,6 +9,12 @@ start a worker trace when claimed.
 
 The trace covers the HTTP request, queue insert, worker attempt, sandbox,
 constraint checks, individual model calls when used, and result persistence.
+The `judge.sandbox` span contains timings for `sandbox.create`,
+`sandbox.start`, `sandbox.compile`, `sandbox.artifact.read`,
+`sandbox.artifact.write`, `sandbox.run`, and `sandbox.cleanup`.
+A successfully compiled submission has one create/start/cleanup sequence
+for compilation and another for each executed test. These spans measure
+wall time and use the same submission ID as the enclosing worker span.
 The worker span reports `queueAgeMs` from the original queue timestamp, including
 any age accumulated before a retry. Model spans record the outcome and the model
 and token counts when supplied by the provider.

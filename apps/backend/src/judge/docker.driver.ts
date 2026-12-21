@@ -1,4 +1,8 @@
 import {
+  measureSubmissionStep,
+  type SubmissionTelemetry,
+} from "../observability/submission-telemetry.js";
+import {
   createDockerCli,
   DockerCommandError,
   type DockerCli,
@@ -41,6 +45,7 @@ interface ActiveContainer {
 export function createDockerSandboxDriver(
   cli: DockerCli = createDockerCli(),
   containers = createDockerContainers(cli),
+  telemetry?: SubmissionTelemetry,
 ) {
   const active = new Map<string, ActiveContainer>();
   function perform<T>(
@@ -243,11 +248,16 @@ export function createDockerSandboxDriver(
       )
         throw failure("invalid-source");
       return perform(policy, "compile", signal, async (executionSignal) => {
-        const observed = await execution(
-          policy,
-          compileCommand,
-          Buffer.from(source, "utf8"),
-          executionSignal,
+        const observed = await measureSubmissionStep(
+          telemetry,
+          "sandbox.compile",
+          () =>
+            execution(
+              policy,
+              compileCommand,
+              Buffer.from(source, "utf8"),
+              executionSignal,
+            ),
         );
         const diagnosticBytes =
           observed.stdout.byteLength + observed.stderrBytes;
@@ -257,17 +267,24 @@ export function createDockerSandboxDriver(
             stopCause: observed.stopCause,
             diagnosticBytes,
           };
-        const binary = await cli(
-          ["exec", policy.name, "/bin/cat", "/work/main"],
-          {
-            signal: executionSignal,
-            timeoutMs: 10000,
-            outputLimitBytes: maxArtifactBytes,
+        const binary = await measureSubmissionStep(
+          telemetry,
+          "sandbox.artifact.read",
+          async () => {
+            const result = await cli(
+              ["exec", policy.name, "/bin/cat", "/work/main"],
+              {
+                signal: executionSignal,
+                timeoutMs: 10000,
+                outputLimitBytes: maxArtifactBytes,
+              },
+            );
+            if (result.exitCode !== 0 || !isElf(result.stdout))
+              throw failure("invalid-executable");
+            return result.stdout;
           },
         );
-        if (binary.exitCode !== 0 || !isElf(binary.stdout))
-          throw failure("invalid-executable");
-        return { exitCode: 0, diagnosticBytes, artifact: binary.stdout };
+        return { exitCode: 0, diagnosticBytes, artifact: binary };
       });
     },
 
@@ -283,28 +300,36 @@ export function createDockerSandboxDriver(
       return perform(policy, "run", signal, async (executionSignal) => {
         // This script is constant. Executable bytes and testcase input travel only
         // through separate stdin streams; no archive is extracted on the host.
-        const copied = await cli(
-          [
-            "exec",
-            "--interactive",
-            policy.name,
-            "sh",
-            "-c",
-            "umask 077; cat > /work/main && chmod 0500 /work/main",
-          ],
-          {
-            input: artifact,
-            signal: executionSignal,
-            timeoutMs: 10000,
-            outputLimitBytes: 65536,
+        await measureSubmissionStep(
+          telemetry,
+          "sandbox.artifact.write",
+          async () => {
+            const copied = await cli(
+              [
+                "exec",
+                "--interactive",
+                policy.name,
+                "sh",
+                "-c",
+                "umask 077; cat > /work/main && chmod 0500 /work/main",
+              ],
+              {
+                input: artifact,
+                signal: executionSignal,
+                timeoutMs: 10000,
+                outputLimitBytes: 65536,
+              },
+            );
+            if (copied.exitCode !== 0) throw failure("copy-failed");
           },
         );
-        if (copied.exitCode !== 0) throw failure("copy-failed");
-        return execution(
-          policy,
-          ["/work/main"],
-          Buffer.from(input, "utf8"),
-          executionSignal,
+        return measureSubmissionStep(telemetry, "sandbox.run", () =>
+          execution(
+            policy,
+            ["/work/main"],
+            Buffer.from(input, "utf8"),
+            executionSignal,
+          ),
         );
       });
     },
