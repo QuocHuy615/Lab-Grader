@@ -149,6 +149,30 @@ observed model-call metadata.
 
 - [Offline checker startup failure in CI](docs/postmortem/2026-12-21-offline-checker-import.md)
 
+## Follow-up from PA3 and PA4 feedback
+
+- The [PA3 CI link](PA3.md#3-repository-tag-and-ci-run) identifies the passing
+  tag run. The [required checks snapshot](docs/pa5-main-required-checks.json)
+  records the active `main` rules after adding `eval-gate`.
+- Added separate tests for [valid text at the wrong evidence line](apps/backend/tests/semantic-checker.test.mjs)
+  and the [exact pass sample with fixed seeds](apps/backend/integration/reviews.integration.mjs).
+  The [held-out command](README.md#standalone-checker--evaluation) runs
+  the live checker on the Docker host, where it can launch the judge sandbox.
+- The CKEY model `thanhnhan9023/gemini-3.8-flash-high` is priced at
+  520 VND per million input tokens and 1,300 VND per million output tokens,
+  with a 26 VND minimum per request, per the
+  [CKEY model listing](https://ckey.vn/llm-api/m/thanhnhan9023/gemini-3.8-flash-high)
+  and the rate supplied by the operator. The two stored walkthrough calls
+  used 855 input and 203 output tokens in total. Their combined token charge
+  before the minimum is 0.7085 VND, so each falls below 26 VND.
+  Applying the minimum per call gives **52 VND estimated**. An 80-submission
+  lab with one model request per submission costs at least **2,080 VND**
+  at this rate. Provider billing has not been reconciled.
+- The follow-up worker code writes `estimatedCostVnd` in each priced
+  `model.call` event when the provider reports both token counts. Unpriced
+  models and missing usage have unknown cost. The deployed PA5 tag
+  predates this instrumentation.
+
 ## Walkthrough recording
 
 [PA5 walkthrough on the public deployment](https://labgrader.pro.vn/pa5-walkthrough.webm).

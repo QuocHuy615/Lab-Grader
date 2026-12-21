@@ -23,7 +23,7 @@ These accounts hold synthetic test data only and are intentionally provided for 
 
 - **Public repository:** https://github.com/QuocHuy615/Lab-Grader
 - **Submitted tag:** `pa3`
-- **CI run on `pa3` tag (including sandbox attack tests and `checker-model-off`):** `<TODO: https://github.com/QuocHuy615/Lab-Grader/actions/runs/<run-id>>`
+- **CI run on `pa3` tag:** [Passing GitHub Actions run](https://github.com/QuocHuy615/Lab-Grader/actions/runs/46267558352).
 
 ## 4. Checker Command, Docker Build, and `MODEL_OFF=1` Switch
 

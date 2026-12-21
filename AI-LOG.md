@@ -788,3 +788,30 @@ model calls. The stored semantic reports recorded 855 input tokens and 203
 output tokens. The separate load-test lab used zero model calls and incurred
 zero provider call cost. The walkthrough lab's monetary charge is unverified
 because the available records include token counts and lack itemized billing.
+
+## 2026-12-21 — Follow-up on PA3 and PA4 grading feedback
+
+Tool: Codex.
+
+Asked for: Address the earlier milestone feedback on required CI checks,
+test coverage, held-out commands and production model costs.
+
+Changed: Replaced the CI placeholders with the passing tag runs. Added
+`eval-gate` to the GitHub ruleset for `main` and captured the effective
+required-check rule as JSON. Added independent tests for exact evidence at
+the wrong line and the expected set of pass samples with fixed SQL seeds.
+Documented the Docker-host checker invocation and added a tariff estimate
+to worker model-call telemetry using the CKEY rates supplied by the operator.
+
+Rejected: Applying the 26 VND minimum once to the whole lab. The
+per-request pricing test covers the minimum and keeps missing usage unknown.
+The first fixed-seed fixture used the application role to write the seed.
+PostgreSQL rejected the update, so the fixture now uses the test database's
+owner connection. Production privileges stay as before.
+
+Validation: All 12 review integration tests passed. The documented checker
+entry point produced predictions for 11 practice solutions and 22 pairs in
+model-off mode. The production walkthrough's two recorded calls estimate
+52 VND using the new tariff, based on 855 input and 203 output tokens. The
+rate calculation is separate from provider billing. The public GitHub
+branch-rules response lists all five required checks.

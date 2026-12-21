@@ -1,0 +1,36 @@
+{
+  "source": "https://api.github.com/repos/QuocHuy615/Lab-Grader/rules/branches/main?per_page=100",
+  "branch": "main",
+  "required_status_check_rule": {
+    "type": "required_status_checks",
+    "parameters": {
+      "strict_required_status_checks_policy": false,
+      "do_not_enforce_on_create": false,
+      "required_status_checks": [
+        {
+          "context": "lint",
+          "integration_id": 15368
+        },
+        {
+          "context": "format:check",
+          "integration_id": 15368
+        },
+        {
+          "context": "typecheck",
+          "integration_id": 15368
+        },
+        {
+          "context": "test",
+          "integration_id": 15368
+        },
+        {
+          "context": "eval-gate",
+          "integration_id": 15368
+        }
+      ]
+    },
+    "ruleset_source_type": "Repository",
+    "ruleset_source": "QuocHuy615/Lab-Grader",
+    "ruleset_id": 26621814
+  }
+}
