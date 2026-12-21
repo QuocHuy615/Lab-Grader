@@ -120,3 +120,32 @@ The Linux Compose stack uses host networking so the collector can scrape
 the API process on the same machine. The metrics endpoint, Prometheus, and
 Grafana all bind to loopback. For a local Docker Desktop run, enable host
 networking in Docker Desktop first. [Docker host networking](https://docs.docker.com/engine/network/drivers/host/)
+
+### Three workers on the VPS
+
+Install the replica template and the primary worker drop-in from the
+repository root as a VPS operator with sudo. The replica drop-in points at
+the primary worker's existing host-specific override.
+
+```sh
+sudo install -m 0644 deploy/systemd/leetkob-worker-replica@.service \
+  /etc/systemd/system/leetkob-worker-replica@.service
+sudo install -d -m 0755 /etc/systemd/system/leetkob-worker-replica@.service.d
+sudo ln -s /etc/systemd/system/leetkob-worker.service.d/override.conf \
+  /etc/systemd/system/leetkob-worker-replica@.service.d/10-parent-settings.conf
+sudo install -m 0644 deploy/systemd/90-pa5-replicas.conf \
+  /etc/systemd/system/leetkob-worker.service.d/90-pa5-replicas.conf
+sudo systemctl daemon-reload
+sudo systemctl start leetkob-worker-replica@2.service leetkob-worker-replica@3.service
+systemctl is-active leetkob-worker.service \
+  leetkob-worker-replica@2.service leetkob-worker-replica@3.service
+```
+
+The two replicas follow the primary service through `Wants` and `PartOf`.
+The usual deploy script stops the group before a migration and starts
+it again afterward. [systemd unit dependencies](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html)
+
+To return to one worker, stop the two replicas, remove the primary
+service's `90-pa5-replicas.conf` drop-in, and run `sudo systemctl
+daemon-reload`. The replicas stay inactive on the next deploy until the
+drop-in is restored.

@@ -1,0 +1,19 @@
+[Unit]
+Description=LeeTKOB Judge Worker Replica %i
+After=network-online.target docker.service leetkob-worker.service
+Wants=network-online.target
+Requires=docker.service
+Requisite=leetkob-worker.service
+PartOf=leetkob-worker.service
+
+[Service]
+Environment=NODE_ENV=production
+Type=exec
+User=deploy
+Group=deploy
+SupplementaryGroups=docker
+WorkingDirectory=/home/deploy/Lab-Grader
+ExecStart=/usr/bin/node /home/deploy/Lab-Grader/apps/backend/dist/worker/index.js
+Restart=on-failure
+KillMode=mixed
+TimeoutStopSec=90

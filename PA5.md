@@ -29,6 +29,12 @@ VPS SSH secrets. Backend and worker settings belong in the deployment's ignored
 `.secrets/`. The frontend uses the same-origin `/api` proxy. The local
 configuration is documented in the [README](README.md#prerequisites--setup).
 
+The VPS uses three judge workers. The primary remains
+`leetkob-worker.service`. Its drop-in starts replicas `@2` and `@3` when
+the primary starts. The replica template uses `PartOf` so the existing
+deploy command also stops the replicas when it stops the primary.
+See the [worker setup and rollback](docs/observability.md#three-workers-on-the-vps).
+
 ## Roll back
 
 Record the last confirmed working SHA before deploying. If the release fails,
